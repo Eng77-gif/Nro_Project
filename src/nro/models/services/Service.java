@@ -1230,14 +1230,15 @@ public class Service {
     /** Khoảng cách tối thiểu giữa 2 thông báo (con báo tin) của cùng người chơi: client vẽ bong bóng mới đè lên bong bóng cũ. */
     private static final long NOTICE_GAP = 2500;
     private static final java.util.Map<Long, long[]> NOTICE_LAST = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final java.util.Map<Long, String> NOTICE_PENDING = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<Long, java.util.ArrayDeque<String>> NOTICE_PENDING = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final int NOTICE_QUEUE = 3; // giữ tối đa 3 thông báo chờ, dồn dập hơn thì bỏ cái cũ nhất
     private static final java.util.concurrent.ScheduledExecutorService NOTICE_EXEC = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "notice-gap");
         t.setDaemon(true);
         return t;
     });
 
-    /** Thông báo con báo tin; đến dồn dập (đổi quà, mở hộp liên tục) thì giữ lại và chỉ hiện cái mới nhất sau khoảng cách NOTICE_GAP. */
+    /** Thông báo con báo tin; đến dồn dập thì xếp hàng (tối đa NOTICE_QUEUE, trùng thì bỏ) và hiện lần lượt cách nhau NOTICE_GAP. */
     public void sendThongBao(Player pl, String thongBao) {
         if (pl == null) {
             return;
@@ -1246,12 +1247,25 @@ public class Service {
         long[] last = NOTICE_LAST.computeIfAbsent(pl.id, k -> new long[]{0});
         synchronized (last) {
             long wait = last[0] + NOTICE_GAP - now;
-            if (wait <= 0 && !NOTICE_PENDING.containsKey(pl.id)) {
+            java.util.ArrayDeque<String> q = NOTICE_PENDING.get(pl.id);
+            if (wait <= 0 && (q == null || q.isEmpty())) {
                 last[0] = now;
                 sendThongBaoNow(pl, thongBao);
                 return;
             }
-            if (NOTICE_PENDING.put(pl.id, thongBao) == null) { // chưa có lịch gửi: hẹn lúc hết khoảng cách
+            if (q == null) {
+                q = new java.util.ArrayDeque<>();
+                NOTICE_PENDING.put(pl.id, q);
+            }
+            if (thongBao.equals(q.peekLast())) {
+                return;
+            }
+            boolean idle = q.isEmpty();
+            q.addLast(thongBao);
+            while (q.size() > NOTICE_QUEUE) {
+                q.pollFirst();
+            }
+            if (idle) { // chưa có lịch gửi: hẹn lúc hết khoảng cách
                 NOTICE_EXEC.schedule(() -> flushNotice(pl), Math.max(wait, 50), java.util.concurrent.TimeUnit.MILLISECONDS);
             }
         }
@@ -1263,10 +1277,19 @@ public class Service {
             return;
         }
         synchronized (last) {
-            String text = NOTICE_PENDING.remove(pl.id);
-            if (text != null && pl.session != null && !pl.beforeDispose) {
-                last[0] = System.currentTimeMillis();
-                sendThongBaoNow(pl, text);
+            java.util.ArrayDeque<String> q = NOTICE_PENDING.get(pl.id);
+            String text = q == null ? null : q.pollFirst();
+            if (text == null) {
+                return;
+            }
+            if (pl.session == null || pl.beforeDispose) {
+                q.clear();
+                return;
+            }
+            last[0] = System.currentTimeMillis();
+            sendThongBaoNow(pl, text);
+            if (!q.isEmpty()) {
+                NOTICE_EXEC.schedule(() -> flushNotice(pl), NOTICE_GAP, java.util.concurrent.TimeUnit.MILLISECONDS);
             }
         }
     }
