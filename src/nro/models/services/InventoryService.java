@@ -1306,7 +1306,7 @@ public class InventoryService {
                 // option 274: #% cơ hội ra Chống lạnh khi mở dòng ẩn (CT Goku cận vô cực)
                 for (int k = item.itemOptions.size() - 1; k >= 0; k--) {
                     Item.ItemOption c = item.itemOptions.get(k);
-                    if (c.optionTemplate.id == 274) {
+                    if (c.optionTemplate.id == 260) {
                         item.itemOptions.remove(k);
                         if (k < option210Index) {
                             option210Index--;

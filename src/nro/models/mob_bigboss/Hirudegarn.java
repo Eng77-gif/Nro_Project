@@ -110,7 +110,7 @@ public class Hirudegarn extends BigBoss {
                 if (((pl.mabuEgg != null && pl.mabuEgg.getSecondDone() <= 0) || (pl.pet != null && pl.pet.typePet == 1))
                         && nro.models.services.InventoryService.gI().findItemBag(pl, 1852) == null && Util.isTrue(20, 100)) {
                     ItemMap it = new ItemMap(this.zone, 1852, 1, x, y, pl.id);
-                    it.options.add(new ItemOption(250, 0));
+                    it.options.add(new ItemOption(253, 0));
                     Service.gI().dropItemMap(this.zone, it);
                     Service.gI().sendThongBao(pl, "Hirudegarn rơi Bình hút năng lượng cho bạn! Tích đủ 3000 Kilis ở Sa mạc hoang vu rồi dùng để đổi đệ tử 2");
                 }

@@ -244,8 +244,8 @@ public class NPoint {
     public int nearGiap, nearNe, nearSdcm, nearPetDame; // cặp cải trang đứng gần nhau (updateNearSets)
     public boolean nearTrongLuc; // đứng gần người mặc CT có dòng 24 (trọng lực): chậm 70% tốc độ chạy
     public boolean nearLoLang; // đứng gần người mặc Zenitsu (1090): 30% hụt khi đánh quái
-    public int skhBeerus; // số món SKH Thần hủy diệt Beerus đang mặc (option 115)
-    public int skhChampa; // số món SKH Thần hủy diệt Champa đang mặc (option 257)
+    public int skhBeerus; // số món SKH Thần hủy diệt Beerus đang mặc (option 268)
+    public int skhChampa; // số món SKH Thần hủy diệt Champa đang mặc (option 254)
 
     public boolean isGogeta;
     /** Hợp thể đặc biệt (Gogeta SSJ4: CT Goku SSJ4 + CT Cađíc SSJ4; Gogeta SSJ Blue: CT Goku SSJ Blue + CT Cađíc SSJ Blue, sư phụ và đệ tử mặc khác nhau): +5% HP, +5% sức đánh. */
@@ -429,7 +429,6 @@ public class NPoint {
                             this.tlxgcc += io.param;
                             break;
                         case 100: //+#% vàng từ quái
-                        case 268: //+#% vàng rơi
                             this.tlGold += io.param;
                             break;
                         case 101: //+#% TN,SM
@@ -448,12 +447,10 @@ public class NPoint {
                             this.wearingVoHinh = true;
                             break;
                         case 106: //Không ảnh hưởng bởi cái lạnh
-                        case 279: //Chống lạnh (tên như ảnh chính thức)
                             this.isKhongLanh = true;
                             break;
                         case 111:
                         case 108: //#% Né đòn
-                        case 278: //Né đòn +#% (tên hiển thị như ảnh chính thức)
                             this.tlNeDon += io.param;
                             break;
                         case 109: //Hôi, giảm #% HP
@@ -463,26 +460,26 @@ public class NPoint {
                             this.khangTDHS = true;
                             break;
                         case 226:
-                        case 275: //Cool: +#% sức đánh bản thân và đồng minh (như Đẹp 117)
+                        case 250: //Cool: +#% sức đánh bản thân và đồng minh (như Đẹp 117)
                         case 117: //Đẹp +#% SĐ cho mình và người xung quanh
                             if (io.param > this.tlSexyDame) {
                                 this.tlSexyDame = io.param;
                             }
                             break;
-                        case 269: //Ngầu +#% giảm sát thương cho người xung quanh
+                        case 259: //Ngầu +#% giảm sát thương cho người xung quanh
                             if (io.param > this.tlNgauGiam) {
                                 this.tlNgauGiam = io.param;
                             }
                             break;
-                        case 270: //Wow: Tăng #% Chí mạng cho người xung quanh
+                        case 262: //Wow: Tăng #% Chí mạng cho người xung quanh
                             if (io.param > this.tlWowCrit) {
                                 this.tlWowCrit = io.param;
                             }
                             break;
-                        case 271: //Cơ hội hạ độc đối thủ
+                        case 169: //Cơ hội hạ độc đối thủ
                             this.haDoc = true;
                             break;
-                        case 272: //Hấp thụ sức mạnh rồi bộc phá
+                        case 168: //Hấp thụ sức mạnh rồi bộc phá
                             this.bocPha = true;
                             break;
                         case 147: //+#% sức đánh
@@ -559,7 +556,7 @@ public class NPoint {
                     teleport = true;
                 }
                 for (ItemOption io : item.itemOptions) {
-                    if ((io.optionTemplate.id == 115 || io.optionTemplate.id == 257) && (this.player.inventory.itemsBody.indexOf(item) > 4)) {
+                    if ((io.optionTemplate.id == 268 || io.optionTemplate.id == 254) && (this.player.inventory.itemsBody.indexOf(item) > 4)) {
                         continue; // set kích hoạt chỉ tính trên 5 món trang bị
                     }
                     addOption(io);
@@ -926,7 +923,7 @@ public class NPoint {
             if (in(new int[]{1208, 1209, 1210}, ct.template.id)) { // dòng mô tả (không có option riêng)
                 d += Math.min(10, 3 * otherKindsNear(BUNMA_TOC, near));
             }
-            int p256 = optParam(ct, 256);
+            int p256 = optParam(ct, 290);
             if (p256 > 0) {
                 d += Math.min(12, p256 * otherKindsNear(HAU_GAI, near));
             }
@@ -1213,28 +1210,25 @@ public class NPoint {
             case 44:
                 this.tlQuaiDat += io.param;
                 break;
-            case 273:
+            case 42:
                 this.tlQuaiBay += io.param;
                 break;
-            case 251: //Sát thương cuối +#%
+            case 263: //Sát thương cuối +#%
                 this.tlSTCuoi += io.param;
                 break;
-            case 252: //Chống năng lượng xấu
+            case 287: //Chống năng lượng xấu
                 this.isChongNLX = true;
                 break;
-            case 253: //+#% TN, SM cho đệ tử khi sư phụ mặc
-                this.tlTNSMDeTu += io.param;
-                break;
-            case 254: //Khi HP dưới 50% tăng #% sức đánh trong 3 giây
+            case 288: //Khi HP dưới 50% tăng #% sức đánh trong 3 giây
                 this.tlAkazaRage = Math.max(this.tlAkazaRage, io.param);
                 break;
-            case 90: //Ảo Thuật
+            case 282: //Ảo Thuật
                 this.tlAoThuat = Math.max(this.tlAoThuat, io.param);
                 break;
-            case 115: //Set Thần hủy diệt Beerus
+            case 268: //Set Thần hủy diệt Beerus
                 this.skhBeerus++;
                 break;
-            case 257: //Set Thần hủy diệt Champa
+            case 254: //Set Thần hủy diệt Champa
                 this.skhChampa++;
                 break;
             case 236: //+#% May mắn
@@ -1269,10 +1263,10 @@ public class NPoint {
                 this.isSocolaXq = true;
                 this.tlSocolaYeu = Math.max(this.tlSocolaYeu, io.param);
                 break;
-            case 262: //Biến người xung quanh thành Zombi mỗi 30 giây
+            case 292: //Biến người xung quanh thành Zombi mỗi 30 giây
                 this.halloweenXq = 0;
                 break;
-            case 263: //Biến người xung quanh thành Bí Ngô mỗi 30 giây
+            case 163: //Biến người xung quanh thành Bí Ngô mỗi 30 giây
                 this.halloweenXq = 2;
                 break;
             case 32: //Không bị hóa Xương
@@ -1308,9 +1302,9 @@ public class NPoint {
             case 227: //Giảm #% tác dụng của các đòn khống chế khi dùng khiên năng lượng
                 this.tlGiamKhongChe += io.param;
                 break;
-            case 256: //+#% sức đánh, tối đa 12% khi ở gần Lý Tiểu Nương : Hầu Gái xanh, hồng, bikini (tính trong updateNearSets)
+            case 290: //+#% sức đánh, tối đa 12% khi ở gần Lý Tiểu Nương : Hầu Gái xanh, hồng, bikini (tính trong updateNearSets)
                 break;
-            case 265: //Giảm #% sức đánh người xung quanh
+            case 294: //Giảm #% sức đánh người xung quanh
                 this.giamSDXungQuanh = Math.max(this.giamSDXungQuanh, io.param);
                 break;
             case 2: //HP, KI+#000
@@ -1423,7 +1417,6 @@ public class NPoint {
                 this.tlxgcc += io.param;
                 break;
             case 100: //+#% vàng từ quái
-            case 268: //+#% vàng rơi
                 this.tlGold += io.param;
                 break;
             case 101: //+#% TN,SM
@@ -1442,12 +1435,10 @@ public class NPoint {
                 this.wearingVoHinh = true;
                 break;
             case 106: //Không ảnh hưởng bởi cái lạnh
-            case 279: //Chống lạnh (tên như ảnh chính thức)
                 this.isKhongLanh = true;
                 break;
             case 111:
             case 108: //#% Né đòn
-            case 278: //Né đòn +#% (tên hiển thị như ảnh chính thức)
                 this.tlNeDon += io.param;
                 break;
             case 109: //Hôi, giảm #% HP
@@ -1460,26 +1451,26 @@ public class NPoint {
                 this.khangTDHS = true;
                 break;
             case 226:
-            case 275: //Cool: +#% sức đánh bản thân và đồng minh (như Đẹp 117)
+            case 250: //Cool: +#% sức đánh bản thân và đồng minh (như Đẹp 117)
             case 117: //Đẹp +#% SĐ cho mình và người xung quanh
                 if (io.param > this.tlSexyDame) {
                     this.tlSexyDame = io.param;
                 }
                 break;
-            case 269: //Ngầu +#% giảm sát thương cho người xung quanh
+            case 259: //Ngầu +#% giảm sát thương cho người xung quanh
                 if (io.param > this.tlNgauGiam) {
                     this.tlNgauGiam = io.param;
                 }
                 break;
-            case 270: //Wow: Tăng #% Chí mạng cho người xung quanh
+            case 262: //Wow: Tăng #% Chí mạng cho người xung quanh
                 if (io.param > this.tlWowCrit) {
                     this.tlWowCrit = io.param;
                 }
                 break;
-            case 271: //Cơ hội hạ độc đối thủ
+            case 169: //Cơ hội hạ độc đối thủ
                 this.haDoc = true;
                 break;
-            case 272: //Hấp thụ sức mạnh rồi bộc phá
+            case 168: //Hấp thụ sức mạnh rồi bộc phá
                 this.bocPha = true;
                 break;
             case 147: //+#% sức đánh

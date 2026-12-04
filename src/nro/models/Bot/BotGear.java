@@ -202,7 +202,7 @@ final class BotGear {
             java.util.Map.entry(97, 12), java.util.Map.entry(10, 35), java.util.Map.entry(204, 15), java.util.Map.entry(19, 6),
             java.util.Map.entry(95, 10), java.util.Map.entry(104, 6), java.util.Map.entry(80, 8), java.util.Map.entry(81, 4),
             java.util.Map.entry(148, 2), java.util.Map.entry(114, 2), java.util.Map.entry(101, 3), java.util.Map.entry(236, 1),
-            java.util.Map.entry(268, 1), java.util.Map.entry(100, 1), java.util.Map.entry(253, 2));
+            java.util.Map.entry(100, 1), java.util.Map.entry(160, 2)); // mã chính thức: vàng rơi 100, TN SM đệ tử 160
 
     /** Lối chơi của bot (cố định theo mã bot): 0 sức đánh, 1 HP / trâu, 2 cân bằng. */
     static int style(Bot b) {

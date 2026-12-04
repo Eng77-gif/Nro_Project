@@ -961,10 +961,10 @@ public class Event2026Service {
 
     /** Dòng set Beerus (115), mô tả 2/4/5 món (163, 167, 168) và không giao dịch (30). */
     public static void addSkhBeerusOptions(List<Item.ItemOption> options) {
-        options.add(new Item.ItemOption(115, 0));
-        options.add(new Item.ItemOption(163, 0));
-        options.add(new Item.ItemOption(167, 0));
-        options.add(new Item.ItemOption(168, 0));
+        options.add(new Item.ItemOption(268, 0));
+        options.add(new Item.ItemOption(265, 0));
+        options.add(new Item.ItemOption(266, 0));
+        options.add(new Item.ItemOption(267, 0));
         options.add(new Item.ItemOption(30, 0));
     }
 
@@ -992,10 +992,10 @@ public class Event2026Service {
 
     /** Dòng set Champa (257), mô tả 2/4/5 món (258, 259, 260). */
     public static void addSkhChampaOptions(List<Item.ItemOption> options) {
+        options.add(new Item.ItemOption(254, 0));
+        options.add(new Item.ItemOption(255, 0));
+        options.add(new Item.ItemOption(256, 0));
         options.add(new Item.ItemOption(257, 0));
-        options.add(new Item.ItemOption(258, 0));
-        options.add(new Item.ItemOption(259, 0));
-        options.add(new Item.ItemOption(260, 0));
     }
 
     public void openSkhBeerusMenu(Player pl) {

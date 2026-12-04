@@ -293,7 +293,7 @@ public class BotEndgame {
             }
         }
         Item jar = InventoryService.gI().findItemBag(b, JAR);
-        if (jar != null && !jar.hasOption(250, 3000) && Util.isTrue(60, 100)) {
+        if (jar != null && !jar.hasOption(253, 3000) && Util.isTrue(60, 100)) {
             go(b, zoneOf(MAP_KILIS), "Hút Kilis", -1);
             return true;
         }
@@ -368,7 +368,7 @@ public class BotEndgame {
     /** Bình hút đủ 3000 Kilis, đệ đạt 40 tỷ: đổi đệ tử 2 (UseItem, như người chơi dùng bình). */
     private static void changePet(Bot b) {
         Item jar = InventoryService.gI().findItemBag(b, JAR);
-        if (jar != null && jar.hasOption(250, 3000) && b.pet != null && b.pet.nPoint.power >= 40_000_000_000L
+        if (jar != null && jar.hasOption(253, 3000) && b.pet != null && b.pet.nPoint.power >= 40_000_000_000L
                 && b.pet.typePet != 2 && b.pet.typePet != 3 && b.pet.typePet != 4) {
             nro.models.services_func.UseItem.gI().botChangePet(b, jar);
             Service.gI().chat(b, "đổi được đệ tử 2 rồi ae");

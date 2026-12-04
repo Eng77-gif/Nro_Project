@@ -37,8 +37,8 @@ public class SetClothes {
 
     public byte worldcup;
     public byte setDHD;
-    public byte champa; // Set Thần hủy diệt Champa (option 257)
-    public byte beerus; // Set Thần hủy diệt Beerus (option 115)
+    public byte champa; // Set Thần hủy diệt Champa (option 254)
+    public byte beerus; // Set Thần hủy diệt Beerus (option 268)
 
     public boolean godClothes;
     public int ctHaiTac = -1;
@@ -132,19 +132,6 @@ public class SetClothes {
                         isActSet = true;
                         cadic++;
                         break;
-                    case 253:
-                        isActSet = true;
-                        kaioken++;
-                        break;
-                    case 250:
-                        isActSet = true;
-                        lienHoan++;
-                        break;
-                    case 252:
-                    case 255:
-                        isActSet = true;
-                        giamSatThuong++;
-                        break;
 
                     case 21:
                         if (io.param == 80) {
@@ -172,11 +159,11 @@ public class SetClothes {
                         isActSet = true;
                         cadicM++;
                         break;
-                    case 257:
+                    case 254: // Set Thần hủy diệt Champa (mã chính thức)
                         isActSet = true;
                         champa++;
                         break;
-                    case 115:
+                    case 268: // Set Thần hủy diệt Beerus (mã chính thức)
                         isActSet = true;
                         beerus++;
                         break;

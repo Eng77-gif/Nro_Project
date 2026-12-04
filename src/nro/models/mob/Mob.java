@@ -213,12 +213,12 @@ public class Mob {
                     Item item = InventoryService.gI().findItemBag(plAtt, 1852);
                     if (item != null) {
                         boolean updated = false;
-                        Item.ItemOption kilisOption = item.getOptionById(250);
+                        Item.ItemOption kilisOption = item.getOptionById(253);
                         if (kilisOption != null) {
                             kilisOption.param += 1;
                             updated = true;
                         } else {
-                            item.itemOptions.add(new Item.ItemOption(250, 1));
+                            item.itemOptions.add(new Item.ItemOption(253, 1));
                             updated = true;
                         }
 

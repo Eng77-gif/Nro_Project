@@ -368,52 +368,62 @@ public final class Manager {
         ResultSet rs = null;
         try (Connection ConnectionDatabase = LocalManager.getConnection()) {
             nro.models.database.MapRenumMigration.run(ConnectionDatabase); // dồn số map 183-190 -> 167-174 (trước mọi migration)
-            nro.models.database.Dot48Migration.run(ConnectionDatabase);
-            nro.models.database.Dot52Migration.run(ConnectionDatabase);
-            nro.models.database.Dot56Migration.run(ConnectionDatabase);
-            nro.models.database.Dot77Migration.run(ConnectionDatabase);
-            nro.models.database.Dot85Migration.run(ConnectionDatabase);
-            nro.models.database.Dot86Migration.run(ConnectionDatabase);
-            nro.models.database.Dot87Migration.run(ConnectionDatabase);
-            nro.models.database.Dot92Migration.run(ConnectionDatabase);
-            nro.models.database.Dot89Migration.run(ConnectionDatabase);
-            nro.models.database.Dot96Migration.run(ConnectionDatabase);
-            nro.models.database.Dot98Migration.run(ConnectionDatabase);
-            nro.models.database.Dot101Migration.run(ConnectionDatabase);
-            nro.models.database.Dot102Migration.run(ConnectionDatabase);
-            nro.models.database.Dot103Migration.run(ConnectionDatabase);
-            nro.models.database.Dot104Migration.run(ConnectionDatabase);
-            nro.models.database.Dot105Migration.run(ConnectionDatabase);
-            nro.models.database.Dot106Migration.run(ConnectionDatabase);
-            nro.models.database.Dot107Migration.run(ConnectionDatabase);
-            nro.models.database.Dot108Migration.run(ConnectionDatabase);
-            nro.models.database.Dot109Migration.run(ConnectionDatabase);
-            nro.models.database.Dot110Migration.run(ConnectionDatabase);
-            nro.models.database.Dot111Migration.run(ConnectionDatabase);
-            nro.models.database.Dot112Migration.run(ConnectionDatabase);
-            nro.models.database.Dot113Migration.run(ConnectionDatabase);
-            nro.models.database.Dot114Migration.run(ConnectionDatabase);
-            nro.models.database.Dot115Migration.run(ConnectionDatabase);
-            nro.models.database.Dot116Migration.run(ConnectionDatabase);
-            nro.models.database.Dot117Migration.run(ConnectionDatabase);
-            nro.models.database.Dot118Migration.run(ConnectionDatabase);
-            nro.models.database.Dot119Migration.run(ConnectionDatabase);
-            nro.models.database.Dot120Migration.run(ConnectionDatabase);
-            nro.models.database.Dot121Migration.run(ConnectionDatabase);
-            nro.models.database.Dot122Migration.run(ConnectionDatabase);
-            nro.models.database.Dot123Migration.run(ConnectionDatabase);
-            nro.models.database.Dot124Migration.run(ConnectionDatabase);
-            nro.models.database.Dot125Migration.run(ConnectionDatabase);
-            nro.models.database.Dot126Migration.run(ConnectionDatabase);
-            nro.models.database.Dot127Migration.run(ConnectionDatabase);
-            nro.models.database.Dot128Migration.run(ConnectionDatabase);
-            nro.models.database.Dot129Migration.run(ConnectionDatabase);
-            nro.models.database.Dot130Migration.run(ConnectionDatabase);
-            nro.models.database.Dot131Migration.run(ConnectionDatabase);
-            nro.models.database.Dot132Migration.run(ConnectionDatabase);
-            nro.models.database.Dot133Migration.run(ConnectionDatabase);
+            // Các đợt cập nhật cũ viết theo mã option CŨ: sau khi đã chuyển sang bảng option chính thức thì không chạy lại
+            // (nhiều đợt tự chạy mỗi lần khởi động, sẽ ghi / xoá nhầm dòng). Máy mới cài: chạy đủ rồi mới chuyển mã.
+            if (!nro.models.database.OptionRemapMigration.done(ConnectionDatabase)) {
+                nro.models.database.Dot48Migration.run(ConnectionDatabase);
+                nro.models.database.Dot52Migration.run(ConnectionDatabase);
+                nro.models.database.Dot56Migration.run(ConnectionDatabase);
+                nro.models.database.Dot77Migration.run(ConnectionDatabase);
+                nro.models.database.Dot85Migration.run(ConnectionDatabase);
+                nro.models.database.Dot86Migration.run(ConnectionDatabase);
+                nro.models.database.Dot87Migration.run(ConnectionDatabase);
+                nro.models.database.Dot92Migration.run(ConnectionDatabase);
+                nro.models.database.Dot89Migration.run(ConnectionDatabase);
+                nro.models.database.Dot96Migration.run(ConnectionDatabase);
+                nro.models.database.Dot98Migration.run(ConnectionDatabase);
+                nro.models.database.Dot101Migration.run(ConnectionDatabase);
+                nro.models.database.Dot102Migration.run(ConnectionDatabase);
+                nro.models.database.Dot103Migration.run(ConnectionDatabase);
+                nro.models.database.Dot104Migration.run(ConnectionDatabase);
+                nro.models.database.Dot105Migration.run(ConnectionDatabase);
+                nro.models.database.Dot106Migration.run(ConnectionDatabase);
+                nro.models.database.Dot107Migration.run(ConnectionDatabase);
+                nro.models.database.Dot108Migration.run(ConnectionDatabase);
+                nro.models.database.Dot109Migration.run(ConnectionDatabase);
+                nro.models.database.Dot110Migration.run(ConnectionDatabase);
+                nro.models.database.Dot111Migration.run(ConnectionDatabase);
+                nro.models.database.Dot112Migration.run(ConnectionDatabase);
+                nro.models.database.Dot113Migration.run(ConnectionDatabase);
+                nro.models.database.Dot114Migration.run(ConnectionDatabase);
+                nro.models.database.Dot115Migration.run(ConnectionDatabase);
+                nro.models.database.Dot116Migration.run(ConnectionDatabase);
+                nro.models.database.Dot117Migration.run(ConnectionDatabase);
+                nro.models.database.Dot118Migration.run(ConnectionDatabase);
+                nro.models.database.Dot119Migration.run(ConnectionDatabase);
+                nro.models.database.Dot120Migration.run(ConnectionDatabase);
+                nro.models.database.Dot121Migration.run(ConnectionDatabase);
+                nro.models.database.Dot122Migration.run(ConnectionDatabase);
+                nro.models.database.Dot123Migration.run(ConnectionDatabase);
+                nro.models.database.Dot124Migration.run(ConnectionDatabase);
+                nro.models.database.Dot125Migration.run(ConnectionDatabase);
+                nro.models.database.Dot126Migration.run(ConnectionDatabase);
+                nro.models.database.Dot127Migration.run(ConnectionDatabase);
+                nro.models.database.Dot128Migration.run(ConnectionDatabase);
+                nro.models.database.Dot129Migration.run(ConnectionDatabase);
+                nro.models.database.Dot130Migration.run(ConnectionDatabase);
+                nro.models.database.Dot131Migration.run(ConnectionDatabase);
+                nro.models.database.Dot132Migration.run(ConnectionDatabase);
+                nro.models.database.Dot133Migration.run(ConnectionDatabase);
+            }
             nro.models.database.Dot139Migration.run(ConnectionDatabase);
             nro.models.database.Dot140Migration.run(ConnectionDatabase);
+            try { // đổi mã option sang bảng chính thức (1 lần, có sao lưu); lỗi thì không chạy server với dữ liệu lẫn mã cũ / mới
+                nro.models.database.OptionRemapMigration.run(ConnectionDatabase);
+            } catch (RuntimeException e) {
+                Logger.error(e.getMessage() + "\nServer dừng để tránh hỏng đồ người chơi. Gửi lỗi này cho người sửa server.\n");
+                System.exit(1);
+            }
             //load part
             ps = ConnectionDatabase.prepareStatement("select * from part order by id");
             rs = ps.executeQuery();
@@ -815,12 +825,17 @@ public final class Manager {
             }
 
             //load item option template
-            ps = ConnectionDatabase.prepareStatement("select id, name from item_option_template");
+            ps = ConnectionDatabase.prepareStatement("select * from item_option_template order by id");
             rs = ps.executeQuery();
+            boolean hasType = false;
+            for (int c = 1; c <= rs.getMetaData().getColumnCount(); c++) {
+                hasType |= rs.getMetaData().getColumnName(c).equalsIgnoreCase("type");
+            }
             while (rs.next()) {
                 ItemOptionTemplate optionTemp = new ItemOptionTemplate();
                 optionTemp.id = rs.getInt("id");
                 optionTemp.name = rs.getString("name");
+                optionTemp.type = hasType ? rs.getInt("type") : 0; // loại dòng như bảng chính thức (màu / kiểu hiển thị ở client)
                 ITEM_OPTION_TEMPLATES.add(optionTemp);
             }
             nro.models.item.OptionIdMap.build(ITEM_OPTION_TEMPLATES);

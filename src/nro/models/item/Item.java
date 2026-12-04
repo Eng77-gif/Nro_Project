@@ -77,7 +77,7 @@ public class Item {
     }
 
     /** Dòng "Đi cùng ... tăng ..." cũ: giờ là kích hoạt ẩn (NPoint.applyHiddenCombos), gỡ khỏi đồ khi tải. */
-    public static final java.util.Set<Integer> HIDDEN_COMBO_OPTS = java.util.Set.of(39, 42, 91, 92, 169, 172, 255, 264);
+    public static final java.util.Set<Integer> HIDDEN_COMBO_OPTS = java.util.Set.of(280, 281, 283, 284, 285, 286, 289, 293); // mã sau khi chuyển bảng option chính thức (trước 39, 42, 91, 92, 169, 172, 255, 264)
 
     public static void stripHiddenCombos(java.util.List<Item> items) {
         for (Item it : items) {
@@ -89,7 +89,7 @@ public class Item {
 
     /** Dòng set của 6 bộ SKH cao cấp: Beerus, Gohan, Nail, Cađic M, Thần Vũ Trụ, Champa. */
     private static boolean isTopSkhOpt(int id) {
-        return id == 115 || id == 233 || (id >= 237 && id <= 248) || (id >= 257 && id <= 260);
+        return id == 268 || id == 233 || (id >= 237 && id <= 248) || (id >= 254 && id <= 257); // Beerus 268, Champa 254 - 257 (mã chính thức)
     }
 
     /**
@@ -107,7 +107,7 @@ public class Item {
             }
             int id = io.optionTemplate.id;
             top |= isTopSkhOpt(id);
-            champa |= id >= 257 && id <= 260;
+            champa |= id >= 254 && id <= 257;
             price |= id == 213;
             trades |= id == 232;
         }

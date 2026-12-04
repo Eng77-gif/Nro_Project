@@ -30,12 +30,13 @@ public final class OptionIdMap {
 
     // 68 (Dùng để nâng cấp áo - Đá Titan) đang có item dùng nên thay bằng 41. 205 (Zenitsu) / 178 (Cải trang Gohan) có item dùng nên bỏ,
     // thêm 46, 182, 185, 187, 230, 249: không item / shop / đồ người chơi / ký gửi / code nào dùng (kiểm tra 25/11/2026)
-    private static final int[] SPARE = {201, 202, 203, 195, 197, 192, 229, 62, 208, 67, 41, 69, 225, 45, 181, 190, 215, 158, 46, 182, 185, 187, 230, 249};
-    /** Option >= 255 trùng nghĩa với option < 255 có sẵn: gửi thẳng id đó, không tốn ô. */
-    private static final java.util.Map<Integer, Integer> ALIAS = java.util.Map.of(
-            268, 100, // +#% vàng rơi = +#% vàng từ quái
-            278, 108, // Né đòn +#% = #% Né đòn
-            279, 106); // Chống lạnh = Không ảnh hưởng bởi cái lạnh
+    // 04/12/2026 chuyển sang bảng option chính thức (0 - 268): thêm 39, 90, 91, 92, 115, 167, 172 (nghĩa chính thức của các mã này server không dùng)
+    private static final int[] SPARE = {201, 202, 203, 195, 197, 192, 229, 62, 208, 67, 41, 69, 225, 45, 181, 190, 215, 158, 46, 182, 185, 187, 230, 249,
+        39, 90, 91, 92, 115, 167, 172};
+    /** Option >= 255 trùng nghĩa với option < 255 có sẵn: gửi thẳng id đó, không tốn ô (bảng chính thức không còn trùng). */
+    private static final java.util.Map<Integer, Integer> ALIAS = java.util.Map.of();
+    /** Option >= 255 của bảng chính thức mà server không dùng: không cấp ô (261 Sát thương chuẩn 5-10%, 264 Hạn sử dụng: #). */
+    private static final java.util.Set<Integer> NO_SLOT = java.util.Set.of(261, 264);
 
     private static volatile int[] toClient = new int[0];
     private static volatile ItemOptionTemplate[] slots = new ItemOptionTemplate[0];
@@ -67,6 +68,10 @@ public final class OptionIdMap {
             Integer alias = ALIAS.get(t.id);
             if (alias != null) {
                 map[t.id] = alias;
+                continue;
+            }
+            if (NO_SLOT.contains(t.id) || t.name == null || t.name.isEmpty()) { // mã trống giữ bảng liền mạch: không cấp ô
+                map[t.id] = 0;
                 continue;
             }
             if (spare >= SPARE.length) {

@@ -68,14 +68,15 @@ public class Dot139Migration {
             for (int[][] t : titles) {
                 StringBuilder js = new StringBuilder("[");
                 for (int i = 1; i < t.length; i++) {
-                    js.append(i > 1 ? "," : "").append("{\"param\":").append(t[i][1]).append(",\"id\":").append(t[i][0]).append("}");
+                    js.append(i > 1 ? "," : "").append("{\"param\":").append(t[i][1]).append(",\"id\":").append(OptionRemapMigration.cur(con, t[i][0])).append("}");
                 }
                 update(con, "update data_badges set Options = '" + js + "]' where idItem = " + t[0][0]);
                 update(con, "delete from item_template_option where template_id = " + t[0][0]);
                 update(con, "delete o from item_shop_option o join item_shop s on s.id = o.item_shop_id where s.tab_id = 44 and s.temp_id = " + t[0][0]);
                 for (int i = 1; i < t.length; i++) {
-                    update(con, "insert into item_template_option (template_id, option_id, param, param_max, chance, group_id) values (" + t[0][0] + ", " + t[i][0] + ", " + t[i][1] + ", " + t[i][1] + ", 100, 0)");
-                    update(con, "insert into item_shop_option (item_shop_id, option_id, param) select id, " + t[i][0] + ", " + t[i][1] + " from item_shop where tab_id = 44 and temp_id = " + t[0][0]);
+                    int op = OptionRemapMigration.cur(con, t[i][0]); // chạy mỗi lần khởi động: mã cũ -> mã chính thức sau khi đã chuyển bảng
+                    update(con, "insert into item_template_option (template_id, option_id, param, param_max, chance, group_id) values (" + t[0][0] + ", " + op + ", " + t[i][1] + ", " + t[i][1] + ", 100, 0)");
+                    update(con, "insert into item_shop_option (item_shop_id, option_id, param) select id, " + op + ", " + t[i][1] + " from item_shop where tab_id = 44 and temp_id = " + t[0][0]);
                 }
             }
             // Vé riêng tư: thêm 2 map bản sao (Thung lũng Maima 11 -> 189, Rừng nguyên sinh 17 -> 190), không cổng / NPC; 3 map riêng tư mỗi map 50 khu
@@ -165,7 +166,7 @@ public class Dot139Migration {
                 if (first) { // dòng chỉ số: đặt 1 lần, admin sửa sau đó thì giữ
                     update(con, "delete from item_shop_option where item_shop_id in (select id from item_shop" + where + ")");
                     for (int k = 3; k + 1 < r.length; k += 2) {
-                        update(con, "insert into item_shop_option (item_shop_id, option_id, param) select id, " + r[k] + ", " + r[k + 1] + " from item_shop" + where);
+                        update(con, "insert into item_shop_option (item_shop_id, option_id, param) select id, " + OptionRemapMigration.cur(con, r[k]) + ", " + r[k + 1] + " from item_shop" + where);
                     }
                 }
             }
@@ -506,7 +507,8 @@ public class Dot139Migration {
     };
     /** Mọi dòng chỉ số 2 đợt dùng (xoá rồi ghi lại); dòng khác như không giao dịch 30, bay 85 giữ nguyên. Dùng chung với ItemService.refreshTitle. */
     public static final java.util.Set<Integer> STAT_SET = java.util.Set.of(116, 10, 33, 176, 193, 196, 265, 147, 149, 5, 7, 8, 14, 29, 47, 50, 77, 80, 81, 83, 94, 95, 97, 100, 101, 103, 104, 106, 108,
-            114, 117, 126, 43, 44, 273, 274, 226, 253, 148, 154, 155, 183, 191, 199, 200, 204, 210, 221, 236, 268, 269, 270, 271, 272);
+            114, 117, 126, 43, 44, 273, 274, 226, 253, 148, 154, 155, 183, 191, 199, 200, 204, 210, 221, 236, 268, 269, 270, 271, 272,
+            42, 160, 168, 169, 259, 260, 262, 294); // + mã mới sau khi chuyển sang bảng option chính thức (OptionRemapMigration)
     private static final String STAT_IDS = STAT_SET.toString().replace("[", "").replace("]", "");
 
     private static void eventItemStats(Connection con) throws Exception {

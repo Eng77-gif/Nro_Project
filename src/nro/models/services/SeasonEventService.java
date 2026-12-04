@@ -2651,7 +2651,7 @@ public class SeasonEventService implements Runnable {
     /** Icon "điểm sự kiện" hiện cạnh giá ở cửa hàng đổi điểm Quy Lão (icon vật phẩm Ngôi sao). */
     public static final int ICON_EVENT_POINT = 14116; // đồng xu NRO như bản chính thức
     /** Dòng "Vĩnh viễn" hiện trong cửa hàng sự kiện */
-    public static final int OPT_VINH_VIEN = 266;
+    public static final int OPT_VINH_VIEN = 295; // dòng riêng server (bảng chính thức không có), trước 266
 
     /** Mua 1 món trong cửa hàng sự kiện: đi qua công thức đổi (trừ tiền / điểm, hạn dùng, điểm top, điểm sự kiện). */
     /** Đồ đổi / mua ở sự kiện thêm dòng "Không giao dịch" (option 30), kể cả CT, đeo lưng, pet, ván bay, bóng mờ; tiền tệ (vàng, thỏi vàng, ngọc rồng) không thêm. */
