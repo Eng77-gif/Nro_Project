@@ -221,7 +221,7 @@ status() {
 # ---------- RAM ----------
 to_mb() { case $1 in *[gG]) echo $(( ${1%?} * 1024 ));; *[mM]) echo ${1%?};; esac; }
 ram_val() {  # đọc + sửa giá trị lưu sai (vd "8000" thiếu đơn vị, Java hiểu là 8000 byte)
-    local r; r=$(tr -d ' \r\n' < "$RAM_FILE" 2>/dev/null)
+    local r; [ -f "$RAM_FILE" ] && r=$(tr -d ' \r\n' < "$RAM_FILE")
     [[ $r =~ ^[0-9]+$ ]] && r=${r}m
     [[ $r =~ ^[0-9]+[mMgG]$ ]] || r=512m
     local mb=$(to_mb "$r") tot=$(mem_total)
@@ -338,6 +338,22 @@ set_pass() {
 
 # ---------- dữ liệu GitHub ----------
 SB="java -cp 20.jar nro.models.data.SqlBackup"
+# nạp bản mã hoá; sai mật khẩu thì cho nhập lại mật khẩu của máy đã đẩy bản đó (vd VPS), chỉ giữ mật khẩu mới khi giải mã được
+import_retry() {
+    local n k
+    for n in 1 2 3 4; do
+        spin "Giải mã và nạp database" $SB import && { rm -f backup.key.old; return 0; }
+        [ $n = 4 ] && break
+        read -rsp "  Nhập mật khẩu mã hoá của máy đã đẩy bản này (Enter để bỏ qua): " k; echo
+        [ -n "$k" ] || break
+        [ ${#k} -ge 6 ] || { err "Mật khẩu quá ngắn."; continue; }
+        [ -f backup.key.old ] || cp backup.key backup.key.old
+        printf '%s\n' "$k" > backup.key; chmod 600 backup.key
+    done
+    [ -f backup.key.old ] && mv -f backup.key.old backup.key
+    err "Chưa nạp được, dữ liệu máy này giữ nguyên."
+    return 1
+}
 gh_menu() {
     local c k u t
     echo "  ${B}Dữ liệu GitHub${C0} ${DIM}(database mã hoá: $( [ -f backup.key ] && echo "${G}đã bật" || echo "${R}chưa có mật khẩu")${C0}${DIM})${C0}"
@@ -358,7 +374,8 @@ gh_menu() {
            spin "Tải bản mới từ GitHub" git pull --ff-only
            config_db
            [ -f sql/team2026.sql.enc ] || { err "GitHub chưa có sql/team2026.sql.enc."; return; }
-           spin "Giải mã và nạp database" $SB import && ok "Đã nạp dữ liệu từ GitHub."
+           row "Bản trên GitHub:" "$(git log -1 --format='%cd' --date=format:'%d/%m/%Y %H:%M' -- sql/team2026.sql.enc)"
+           import_retry && ok "Đã nạp dữ liệu từ GitHub."
            [ $was = 1 ] && start ;;
         4) echo "  Tạo token: github.com > Settings > Developer settings > Personal access tokens"
            echo "  (quyền Contents: Read and write cho repo này)."
