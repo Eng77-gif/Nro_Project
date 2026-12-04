@@ -30,6 +30,11 @@ public class SoiHecQuyn extends Boss {
         super(BossID.SOI_HEC_QUYN1, BossesData.SOI_HEC_QUYN);
     }
 
+    /** Boss mini đi lang thang, không đánh được (vd. Xinbatô xin nước). */
+    protected SoiHecQuyn(int id, nro.models.boss.BossData data) throws Exception {
+        super(id, data);
+    }
+
     @Override
     public void joinMap() {
         if (zoneFinal != null) {
@@ -57,7 +62,7 @@ public class SoiHecQuyn extends Boss {
 
                 // Lọc các zone thỏa mãn điều kiện: số lượng người chơi <= 10 và không có boss
                 for (Zone zone : this.zone.map.zones) {
-                    if (zone.getNumOfPlayers() <= 10 && !BossManager.gI().checkBosses(zone, BossID.SOI_HEC_QUYN)) {
+                    if (zone.getNumOfPlayers() <= 10 && !BossManager.gI().checkBosses(zone, (int) this.id)) {
                         availableZones.add(zone);
                     }
                 }

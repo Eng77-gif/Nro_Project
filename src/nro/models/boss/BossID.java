@@ -47,6 +47,7 @@ public class BossID {
     public static final int KING_KONG = -37;
 
     public static final int XEN_BO_HUNG = -100;
+    public static final int XINBATO_NUOC = -98;
     public static final int SIEU_BO_HUNG = -101;
     public static final int XEN_CON_1 = -102;
     public static final int XEN_CON_2 = -103;

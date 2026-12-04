@@ -1274,6 +1274,22 @@ public class BossesData {
             REST_10_M //second rest
     );
 
+    /** Xinbatô xin 99 Bình nước (video bản chính thức): đi lang thang map thường như Sói hẹc quyn. */
+    public static final BossData XINBATO_NUOC = new BossData(
+            "Xinbatô", //name
+            ConstPlayer.TRAI_DAT, //gender
+            new short[]{359, 360, 361, -1, -1, -1}, //outfit {head, body, leg, bag, aura, eff}
+            1, //dame
+            new long[]{10000}, //hp
+            SOI_HEC_QUYN.getMapJoin(), //map join: các map thường như Sói
+            new int[][]{
+                {Skill.KAMEJOKO, 7, 5000},},
+            new String[]{}, //text chat 1
+            new String[]{"|-1|Đường ống nước quê tôi bị vỡ", "|-1|Bản làng thì sắp chết khát", "|-1|Mau tìm 99 bình nước cho Xinbatô"}, //text chat 2
+            new String[]{}, //text chat 3
+            REST_10_M //second rest
+    );
+
     public static final BossData O_DO = new BossData(
             "Ở dơ", //name
             ConstPlayer.TRAI_DAT, //gender

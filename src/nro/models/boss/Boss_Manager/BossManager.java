@@ -160,6 +160,7 @@ public class BossManager implements Runnable {
         this.createBoss(BossID.SOI_HEC_QUYN1, 2);
         this.createBoss(BossID.AN_TROM, 5);
         this.createBoss(BossID.O_DO1, 5);
+        this.createBoss(BossID.XINBATO_NUOC, 2);
         this.createBoss(BossID.BABY, 2);
         this.createBoss(BossID.BROLY_SUPER, 1);
         // Mặt Trời: chỉ trong Sự kiện Hè (season_event 5, Đợt 102)
@@ -373,6 +374,8 @@ public class BossManager implements Runnable {
                     new nro.models.boss.event.Halloween.Zombie();
                 case BossID.SOI_HEC_QUYN1 ->
                     new SoiHecQuyn();
+                case BossID.XINBATO_NUOC ->
+                    new nro.models.boss.Boss_mini.XinbatoNuoc();
                 case BossID.O_DO1 ->
                     new Odo();
                 case BossID.Virut ->

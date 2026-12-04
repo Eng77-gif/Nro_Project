@@ -661,6 +661,10 @@ public class Mob {
             if (itemTask != null) {
                 itemReward.add(itemTask);
             }
+            if (!player.isBot && player.nPoint != null && player.nPoint.power >= 1_500_000 && Util.isTrue(1, 100)) { // Bình nước cho Xinbatô (1%)
+                itemReward.add(new ItemMap(this.zone, nro.models.boss.Boss_mini.XinbatoNuoc.BINH_NUOC, 1, this.location.x + Util.nextInt(-10, 10),
+                        this.zone.map.yPhysicInTop(this.location.x, this.location.y), player.id));
+            }
             // +% vàng từ quái: option 100 / 155 và nội tại 23
             int goldBonus = player.nPoint != null ? player.nPoint.tlGold : 0;
             if (player.playerIntrinsic != null && player.playerIntrinsic.intrinsic != null && player.playerIntrinsic.intrinsic.id == 23) {

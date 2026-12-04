@@ -835,6 +835,9 @@ public class UseItem {
                             case 460:
                                 XuongCho(pl, item);
                                 break;
+                            case nro.models.boss.Boss_mini.XinbatoNuoc.BINH_NUOC: // đưa 99 Bình nước cho Xinbatô
+                                nro.models.boss.Boss_mini.XinbatoNuoc.give(pl, item);
+                                break;
                             case 962:
                                 C5(pl, item);
                                 break;
