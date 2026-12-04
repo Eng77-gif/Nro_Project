@@ -1271,7 +1271,7 @@ public class Service {
         }
     }
 
-    private void sendThongBaoNow(Player pl, String thongBao) {
+    public void sendThongBaoNow(Player pl, String thongBao) {
         Message msg;
         try {
             msg = new Message(-25);

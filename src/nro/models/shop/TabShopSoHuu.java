@@ -59,7 +59,7 @@ public class TabShopSoHuu extends TabShop {
                 if (days > 0 && days < 3650) {
                     it.options.add(new Item.ItemOption(93, days));
                 } else if (permanent(player, temp.idEffect)) {
-                    it.options.add(new Item.ItemOption(93, 10000)); // danh hiệu vĩnh viễn hiện HSD 10000 ngày
+                    it.options.add(new Item.ItemOption(93, 10005)); // danh hiệu vĩnh viễn hiện HSD 10005 ngày (theo ảnh)
                 }
                 this.itemShops.add(it);
             }

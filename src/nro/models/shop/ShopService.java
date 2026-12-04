@@ -1162,7 +1162,8 @@ public class ShopService {
             Service.gI().sendThongBao(pl, "Vui lòng đợi " + (pl.lastTimeChangeBadges - System.currentTimeMillis()) / 1000 + " giây nữa");
             return;
         }
-        if (pl.badges.idBadges == BagesTemplate.fineIdEffectbyIdItem(is.temp.id)) {
+        int idEffect = BagesTemplate.fineIdEffectbyIdItem(is.temp.id);
+        if (pl.dataBadges != null && pl.dataBadges.stream().anyMatch(d -> d.idBadGes == idEffect && d.isUse)) { // pl.badges.idBadges không được gán, luôn 0
             Service.gI().sendThongBao(pl, "Danh hiệu đang được sữ dụng, hãy chọn danh hiệu khác");
             pl.lastTimeChangeBadges = System.currentTimeMillis() + 3000;
             return;
@@ -1173,8 +1174,8 @@ public class ShopService {
         }
         pl.inventory.subGem(CHANGE_BADGE_GEM);
         Service.gI().sendMoney(pl);
-        BadgesService.turnOnBadges(pl, BagesTemplate.fineIdEffectbyIdItem(is.temp.id));
-        Service.gI().sendThongBao(pl, "Đã đổi danh hiệu sang " + is.temp.name);
+        BadgesService.turnOnBadges(pl, idEffect);
+        Service.gI().sendThongBaoNow(pl, "Đã đổi danh hiệu sang " + is.temp.name); // gửi ngay, không chờ / bị thông báo khác thay
         pl.lastTimeChangeBadges = System.currentTimeMillis() + 3000;
         pl.nPoint.calPoint();
         pl.nPoint.setHp(pl.nPoint.hpMax);
