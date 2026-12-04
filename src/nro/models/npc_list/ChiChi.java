@@ -41,15 +41,24 @@ public class ChiChi extends Npc {
         SeasonEventService sv = SeasonEventService.gI();
         List<String> act = new ArrayList<>();
         List<String> label = new ArrayList<>();
-        List<SeasonEventService.Top> tops = sv.currentTops();
-        for (int i = 0; i < tops.size(); i++) {
-            act.add("TOP" + i);
-            label.add("Top\n" + sv.topName(tops.get(i)));
+        if (sv.isBlackFriday()) { // theo bản chính thức: nút đầu tiên
+            act.add("BF");
+            label.add("Black Friday\nSale off");
         }
+        // các top đang đua và vừa kết thúc xếp chung theo thứ tự bản chính thức
+        List<SeasonEventService.Top> tops = sv.currentTops();
         List<SeasonEventService.Top> ended = sv.endedTops();
+        List<Object[]> topBtns = new ArrayList<>();
+        for (int i = 0; i < tops.size(); i++) {
+            topBtns.add(new Object[]{sv.topSortKey(tops.get(i)), "TOP" + i, "Top\n" + sv.topName(tops.get(i))});
+        }
         for (int i = 0; i < ended.size(); i++) {
-            act.add("END" + i);
-            label.add("Top\n" + sv.topName(ended.get(i)));
+            topBtns.add(new Object[]{sv.topSortKey(ended.get(i)), "END" + i, "Top\n" + sv.topName(ended.get(i))});
+        }
+        topBtns.sort(java.util.Comparator.comparingInt(o -> (Integer) o[0]));
+        for (Object[] o : topBtns) {
+            act.add((String) o[1]);
+            label.add((String) o[2]);
         }
         if (ended.isEmpty() && tops.isEmpty() && sv.hasTopRewardBox(player)) {
             act.add("CLAIM");
@@ -105,8 +114,10 @@ public class ChiChi extends Npc {
             switch (a) {
                 case "CLAIM" ->
                     sv.deliverTopRewards(player);
+                case "BF" ->
+                    sv.openEventShop(player, false, 1);
                 case "SHOP" ->
-                    sv.openEventShop(player, false);
+                    sv.openEventShop(player, false, sv.isBlackFriday() ? 2 : 0);
                 case "HSD" -> {
                     int n = sv.destroyTimedItems(player, false, true);
                     if (n == 0) {

@@ -2560,7 +2560,26 @@ public class SeasonEventService implements Runnable {
 
     /** Cửa hàng sự kiện dạng shop: Chi Chi bán nhóm "Cửa hàng" (ngọc / vàng / hồng ngọc), Quy Lão nhóm "Đổi điểm" (điểm sự kiện). */
     public void openEventShop(Player pl, boolean quyLao) {
+        openEventShop(pl, quyLao, 0);
+    }
+
+    /** Khoá xếp nút top ở Chi Chi (đang đua lẫn vừa kết thúc): theo sự kiện, trong sự kiện theo TOP_ORDER rồi theo mã. */
+    public int topSortKey(Top t) {
+        return t.season.id * 1000 + TOP_ORDER.getOrDefault(t.id, 100 + t.id % 1000);
+    }
+
+    /** bf: 0 = mọi sự kiện đang chạy, 1 = chỉ Black Friday (nút Black Friday Sale off), 2 = bỏ Black Friday (nút Cửa hàng). */
+    public void openEventShop(Player pl, boolean quyLao, int bf) {
         Season s = current();
+        if (!quyLao && bf != 0) {
+            Season pick = null;
+            for (Season se : activeByStart()) {
+                if (BLACK_FRIDAY_NAME.equals(se.name) == (bf == 1)) {
+                    pick = se;
+                }
+            }
+            s = pick != null ? pick : s;
+        }
         if (quyLao && s != null) { // 2 sự kiện cùng bật: cửa hàng đổi điểm Quy Lão theo sự kiện mới nhất
             List<Season> act = activeByStart();
             s = act.get(act.size() - 1);
@@ -2576,11 +2595,14 @@ public class SeasonEventService implements Runnable {
         nro.models.shop.TabShop tab = new nro.models.shop.TabShop();
         tab.shop = shop;
         tab.id = -1;
-        tab.name = quyLao ? "Đổi\nthưởng" : BLACK_FRIDAY_NAME.equals(s.name) ? "Black\nFriday" : "Shop\nsự kiện";
+        tab.name = quyLao ? "Đổi\nthưởng" : bf == 1 || (bf == 0 && BLACK_FRIDAY_NAME.equals(s.name)) ? "Black\nFriday" : "Shop\nsự kiện";
         Map<Integer, Exchange> map = new LinkedHashMap<>();
         // Chi Chi: 2 sự kiện cùng bật thì đồ sự kiện trước ở trên, sự kiện sau ở dưới
         List<Exchange> all = new ArrayList<>();
         for (Season se : quyLao ? List.of(s) : activeByStart()) {
+            if (!quyLao && bf != 0 && BLACK_FRIDAY_NAME.equals(se.name) != (bf == 1)) {
+                continue;
+            }
             all.addAll(se.exchanges);
         }
         for (Exchange e : all) {
