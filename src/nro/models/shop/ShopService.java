@@ -1174,7 +1174,7 @@ public class ShopService {
         pl.inventory.subGem(CHANGE_BADGE_GEM);
         Service.gI().sendMoney(pl);
         BadgesService.turnOnBadges(pl, BagesTemplate.fineIdEffectbyIdItem(is.temp.id));
-        Service.gI().sendThongBao(pl, "Đã đổi danh hiệu sang " + is.temp.name + " (-" + CHANGE_BADGE_GEM + " ngọc)");
+        Service.gI().sendThongBao(pl, "Đã đổi danh hiệu sang " + is.temp.name);
         pl.lastTimeChangeBadges = System.currentTimeMillis() + 3000;
         pl.nPoint.calPoint();
         pl.nPoint.setHp(pl.nPoint.hpMax);
