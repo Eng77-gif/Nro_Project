@@ -521,6 +521,9 @@ public class SeasonEventService implements Runnable {
         refreshClosedTops();
         dropExpiredRewards();
         closeHiddenTops(d); // sau refresh: top đã chốt rồi thì không chốt lại (giữ ngày chốt, hạn nhận quà)
+        if (testDate == null) {
+            fixClosedDates();
+        }
         closeTopsEarly(d);
         syncNpcs();
         syncMobs();
@@ -645,9 +648,43 @@ public class SeasonEventService implements Runnable {
     /** Ẩn hẳn khỏi Chi Chi (bản chính thức 04/12: Hộp quà 20-11, Giấy tốt nghiệp); quà chưa nhận lấy ở nút "Nhận thưởng Sự kiện Đua Top". */
     private static final Map<Integer, LocalDate> HIDDEN_TOPS = Map.of(801, LocalDate.of(2026, 12, 4), 805, LocalDate.of(2026, 12, 4));
 
+    /** Ngày chốt top theo bản chính thức (ảnh 05/12: Black Friday còn 6 ngày nhận giải, Hộp quà 20-11 VIP 2 ngày, Giao 7 viên ngọc rồng 5 ngày):
+     *  hạn chót nhận = ngày chốt + CLAIM_DAYS, quà chưa nhận theo cùng hạn. */
+    private static final Map<Integer, LocalDate> CLOSED_AT_FIX = Map.of(2201, LocalDate.of(2026, 12, 4), 803, LocalDate.of(2026, 11, 30),
+            802, LocalDate.of(2026, 12, 3));
+
+    /** Các mốc ngày ở trên chỉ cho mùa 2026 (mã top dùng lại mỗi năm): chỉ áp trong 30 ngày kể từ mốc. */
+    private static boolean inWindow(LocalDate d, LocalDate from) {
+        return from != null && !d.isBefore(from) && d.isBefore(from.plusDays(30));
+    }
+
     private boolean hiddenTop(Top t) {
-        LocalDate from = HIDDEN_TOPS.get(t.id);
-        return from != null && !today().isBefore(from);
+        return inWindow(today(), HIDDEN_TOPS.get(t.id));
+    }
+
+    private void fixClosedDates() {
+        try (Connection con = LocalManager.getConnection()) {
+            ensureRewardItemTable(con);
+            for (Map.Entry<Integer, LocalDate> e : CLOSED_AT_FIX.entrySet()) {
+                java.sql.Timestamp at = java.sql.Timestamp.valueOf(e.getValue().atStartOfDay());
+                java.sql.Timestamp lo = java.sql.Timestamp.valueOf(e.getValue().minusDays(10).atStartOfDay());
+                java.sql.Timestamp hi = java.sql.Timestamp.valueOf(e.getValue().plusDays(10).atStartOfDay());
+                for (String sql : new String[]{"update season_event_top_closed set closed_at = ? where top_id = ? and closed_at <> ? and closed_at between ? and ?",
+                    "update season_event_reward_pending set created_at = ? where top_id = ? and created_at <> ? and created_at between ? and ?",
+                    "update season_event_reward_item set created_at = ? where top_id = ? and created_at <> ? and created_at between ? and ?"}) {
+                    try (PreparedStatement ps = con.prepareStatement(sql)) {
+                        ps.setTimestamp(1, at);
+                        ps.setInt(2, e.getKey());
+                        ps.setTimestamp(3, at);
+                        ps.setTimestamp(4, lo);
+                        ps.setTimestamp(5, hi);
+                        ps.executeUpdate();
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Logger.error("Không chỉnh được ngày chốt top: " + e.getMessage() + "\n");
+        }
     }
 
     private void closeHiddenTops(LocalDate d) {
@@ -656,7 +693,7 @@ public class SeasonEventService implements Runnable {
         }
         for (Map.Entry<Integer, LocalDate> e : CLOSE_TOPS_AT.entrySet()) {
             Top t = tops.get(e.getKey());
-            if (t != null && t.season != null && t.season.active && !d.isBefore(e.getValue()) && !closedTops.contains(t.id)) {
+            if (t != null && t.season != null && t.season.active && inWindow(d, e.getValue()) && !closedTops.contains(t.id)) {
                 closeTop(t);
                 closedTops.add(t.id);
             }
@@ -2156,7 +2193,7 @@ public class SeasonEventService implements Runnable {
         } catch (Exception ignored) {
         }
         return "Sự kiện đua Top " + topName(t) + " nhận quà khủng\nKết thúc và trao giải sau: Đã kết thúc.\nHạn chót nhận giải: (" + left
-                + " ngày nữa)\nĐến gặp Chi Chi để nhận giải nhé";
+                + " ngày nữa)\nĐến gặp Chi Chi để nhận giải nhé\nChi tiết xem tại diễn đàn, fanpage.";
     }
 
     /** "Xem điểm" của đua top đã chốt: hạng / điểm lúc chốt. */
