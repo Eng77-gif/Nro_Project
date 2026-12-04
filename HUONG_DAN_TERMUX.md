@@ -21,12 +21,22 @@ Menu bấm 1 phím (không cần Enter), trạng thái tự làm mới mỗi 15 
  8 ⚙ Đổi RAM             (chọn mức có sẵn; nhập số không đơn vị = MB)
  9 ✎ Đổi mật khẩu panel  0 ✕ Thoát (server vẫn chạy nền)
 ```
+Thêm phím **G** (dữ liệu GitHub), **L** (hết lag), **N** (chạy ngầm, xem dưới).
 Mật khẩu panel (tài khoản `admin`) tạo sẵn và hiện ngay trên menu. Gõ thẳng cũng được: `nro start`, `nro stop`, `nro restart`, `nro log`, `nro update`, `nro backup`, `nro restore`, `nro ram`, `nro pass`, `nro ip`.
 
 ## Dữ liệu qua GitHub (phím G)
 Database mã hoá bằng mật khẩu chung (`backup.key`), lưu ở `sql/team2026.sql.enc` trên GitHub; server tự đẩy sau mỗi lần bảo trì.
 - **1** đặt mật khẩu (mọi máy dùng cùng mật khẩu), **2** đẩy ngay, **3** tải từ GitHub và nạp đè máy này, **4** lưu token GitHub để máy này đẩy được.
 - Máy mới: cài như trên, bấm **G** → 1 nhập mật khẩu → 3.
+
+## Chạy ngầm không cần cửa sổ nổi (phím N, làm 1 lần)
+Android 11+ (không cần root, không cần máy tính): menu `nro` bấm **N** (hoặc `nro ngam`).
+1. Cài đặt > Tuỳ chọn nhà phát triển > **Gỡ lỗi không dây**: Bật (phải đang nối wifi).
+2. Bấm **Ghép nối thiết bị bằng mã ghép nối**, nhập cổng + mã 6 số vào Termux (chỉ lúc này cần chia đôi màn hình, vì bảng mã tự đóng khi rời Cài đặt).
+3. Termux tự nối ADB vào chính máy rồi: tắt đóng băng app nền, tắt giới hạn tiến trình con (Android 12+ hay giết server), bỏ tối ưu pin, cho Termux chạy nền.
+4. Khởi động lại điện thoại 1 lần, rồi tắt Gỡ lỗi không dây. Cài đặt vẫn giữ, từ đó ẩn Termux / mở game server vẫn chạy.
+
+Android 10 trở xuống không cần bước này (chỉ cần wakelock + Pin: Không hạn chế).
 
 ## Tự chạy khi bật máy
 Cài thêm app **Termux:Boot** (F-Droid), mở nó 1 lần. Script đã tự đăng ký, bật máy là server tự chạy.

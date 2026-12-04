@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# Quản lý server NRO trên Termux. Gõ `nro` để mở menu, hoặc: nro setup|start|stop|restart|log|update|backup|restore|ram|ip
+# Quản lý server NRO trên Termux. Gõ `nro` để mở menu, hoặc: nro setup|start|stop|restart|log|update|backup|restore|ram|ip|ngam
 DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 cd "$DIR" || exit 1
 # Java / MariaDB trên Termux không tự biết múi giờ Android (chạy theo UTC, lệch 7 tiếng với dữ liệu từ VPS)
@@ -416,11 +416,81 @@ lag_help() {
        process restrictions, Android 14+): ${B}Bật${C0}
   ${G}4${C0} Xiaomi / Oppo / Vivo: Tự khởi chạy Termux = Bật,
      khoá Termux trong đa nhiệm (biểu tượng ổ khoá)
-  ${G}5${C0} Chắc chắn nhất: ${B}chia đôi màn hình${C0} hoặc cửa sổ nổi,
-     Termux luôn hiện thì Android không dừng được
+  ${G}5${C0} Chắc chắn nhất, không cần cửa sổ nổi: phím ${B}N${C0} Chạy ngầm
+     (tự làm bước 3 + bỏ tối ưu pin qua Gỡ lỗi không dây, 1 lần)
 
   Làm xong khởi động lại server (phím 3).
 EOF
+}
+
+# Chạy ngầm không cần cửa sổ nổi / chia đôi màn hình: Termux tự nối ADB qua "Gỡ lỗi không dây" của chính máy (Android 11+,
+# không cần root / máy tính) rồi gỡ các giới hạn làm Android dừng / giết server khi Termux ở nền:
+# tắt đóng băng app nền, tắt giới hạn tiến trình con (phantom process killer, Android 12+), bỏ tối ưu pin, cho chạy nền.
+# Cài đặt giữ sau khi khởi động lại máy, làm 1 lần là đủ.
+adb_dev() { adb devices 2>/dev/null | awk 'NR>1 && $2=="device"{print $1; exit}'; }
+ngam_cmds() {  # ngam_cmds <serial>: trả về lỗi nếu không lệnh nào chạy được
+    local d=$1 c okc=0
+    for c in \
+        "device_config set_sync_disabled_for_tests persistent" \
+        "device_config put activity_manager max_phantom_processes 2147483647" \
+        "settings put global settings_enable_monitor_phantom_procs false" \
+        "settings put global cached_apps_freezer disabled" \
+        "dumpsys deviceidle whitelist +com.termux" \
+        "cmd appops set com.termux RUN_IN_BACKGROUND allow" \
+        "cmd appops set com.termux RUN_ANY_IN_BACKGROUND allow" \
+        "cmd appops set com.termux WAKE_LOCK allow" \
+        "am set-standby-bucket com.termux active"; do
+        if adb -s "$d" shell "$c" >/dev/null 2>&1; then okc=$((okc + 1)); else row "  bỏ qua (máy không hỗ trợ):" "${DIM}$c${C0}"; fi
+    done
+    [ $okc -gt 0 ]
+}
+ngam() {
+    local sdk d pp code cp
+    sdk=$(getprop ro.build.version.sdk 2>/dev/null); sdk=${sdk:-0}
+    command -v termux-wake-lock >/dev/null && termux-wake-lock
+    if [ "$sdk" -lt 30 ]; then
+        warn "Android dưới 11 không có Gỡ lỗi không dây, cũng không có giới hạn tiến trình con:"
+        warn "chỉ cần wakelock (đã bật) + Pin: Không hạn chế cho Termux (phím L)."; return
+    fi
+    command -v adb >/dev/null || spin "Cài android-tools (adb)" pkg install -y android-tools \
+        || { err "Không cài được android-tools."; return 1; }
+    d=$(adb_dev)
+    if [ -z "$d" ]; then
+        printf '%s\n' \
+            "  ${Y}${B}Nối ADB lần đầu (chỉ làm 1 lần)${C0}" \
+            "  ${G}1${C0} Cài đặt > Tuỳ chọn nhà phát triển > ${B}Gỡ lỗi không dây${C0}: Bật (phải đang nối wifi)" \
+            "  ${G}2${C0} Bấm ${B}Ghép nối thiết bị bằng mã ghép nối${C0}" \
+            "     ${DIM}(bảng mã tự đóng khi rời Cài đặt: chỉ lúc ghép nối này chia đôi màn hình Cài đặt + Termux)${C0}" \
+            "  ${G}3${C0} Nhập cổng và mã 6 số trong bảng đó:"
+        read -rp "     Cổng ghép nối (số sau dấu : ): " pp
+        read -rp "     Mã ghép nối 6 số: " code
+        [[ $pp =~ ^[0-9]+$ && $code =~ ^[0-9]{6}$ ]] || { err "Cổng / mã không đúng."; return 1; }
+        adb pair "127.0.0.1:$pp" "$code" 2>&1 | grep -qi "success" || { err "Ghép nối lỗi (mã hết hạn? làm lại bước 2)."; return 1; }
+        ok "Đã ghép nối"
+        sleep 2
+        d=$(adb_dev)  # adb mới tự nối sau khi ghép
+        if [ -z "$d" ]; then
+            cp=$(adb mdns services 2>/dev/null | awk '/_adb-tls-connect/{print $NF; exit}'); cp=${cp##*:}
+            if [ -z "$cp" ]; then
+                echo "  ${G}4${C0} Ở màn hình Gỡ lỗi không dây, nhập cổng trong ${B}Địa chỉ IP và cổng${C0} (số sau dấu :)"
+                read -rp "     Cổng: " cp
+            fi
+            [[ $cp =~ ^[0-9]+$ ]] || { err "Cổng không đúng."; return 1; }
+            adb connect "127.0.0.1:$cp" >/dev/null 2>&1
+            d=$(adb_dev)
+        fi
+        [ -n "$d" ] || { err "Không nối được ADB, thử lại phím N."; return 1; }
+    fi
+    ok "Đã nối ADB ($d)"
+    if ngam_cmds "$d"; then
+        date +%F > "$DIR/.termux_ngam"
+        ok "Đã gỡ giới hạn chạy nền cho Termux, không cần cửa sổ nổi nữa."
+        warn "Khởi động lại điện thoại 1 lần để tắt hẳn đóng băng app nền, rồi tắt Gỡ lỗi không dây."
+        warn "Xiaomi / Oppo / Vivo: vẫn bật Tự khởi chạy + khoá Termux trong đa nhiệm (phím L, bước 4)."
+    else
+        err "Không chạy được lệnh nào qua ADB."
+    fi
+    adb disconnect >/dev/null 2>&1
 }
 
 key() { printf "$(c256 16)\e[48;5;%sm${B} %s ${C0}" "$1" "$2"; }   # nút phím có nền màu
@@ -441,6 +511,7 @@ menu() {
         section "CÀI ĐẶT"
         two 147 8 "Đổi RAM" 147 9 "Mật khẩu"
         two 34 G "Dữ liệu GitHub" 208 L "Hết lag"
+        if [ -f "$DIR/.termux_ngam" ]; then two 240 N "${DIM}Chạy ngầm: đã bật${C0}"; else two 46 N "${G}Chạy ngầm${C0}"; fi
         two 240 0 "Thoát"
         echo
         printf "  ${DIM}Bấm số để chọn · tự làm mới mỗi 15 giây${C0} "; read -rsn1 -t 15 c || continue
@@ -456,6 +527,7 @@ menu() {
             8) ram; pause ;;
             9) set_pass; pause ;;
             l|L) lag_help; pause ;;
+            n|N) ngam; pause ;;
             g|G) gh_menu; pause ;;
             0) printf '\e[H\e[2J'; echo; draw_art 0; echo; ok "Server vẫn chạy nền. Gõ ${B}nro${C0} để mở lại menu."; exit 0 ;;
         esac
@@ -465,5 +537,5 @@ menu() {
 case "$1" in
     setup) setup ;; start) start ;; stop) stop ;; restart) stop; start ;;
     log) view_log ;; update) update ;; backup) backup ;; restore) restore ;;
-    ram) ram ;; ip) ip_info ;; pass) set_pass ;; github) gh_menu ;; start-menu) start; menu ;; *) menu ;;
+    ram) ram ;; ip) ip_info ;; pass) set_pass ;; github) gh_menu ;; ngam) ngam ;; start-menu) start; menu ;; *) menu ;;
 esac

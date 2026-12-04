@@ -22,6 +22,7 @@ logs/
 /backup/
 .termux_db_ok
 .termux_ram
+.termux_ngam
 __pycache__/
 .termux_panel
 /backup.key
