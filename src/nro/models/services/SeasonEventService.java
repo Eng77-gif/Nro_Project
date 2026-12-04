@@ -2162,6 +2162,17 @@ public class SeasonEventService implements Runnable {
     }
 
     /** Phát quà top đang chờ khi người chơi vào game. */
+    /** Quà "Set Gohan cấp 12" (Black Friday TOP 1): món cấp 12 lưu theo bản Trái Đất, nhận đúng hành tinh người nhận, kèm Set Gohan (option 233). */
+    private static Item setGohan12(Player pl, int itemId) {
+        int[][] td = ItemService.SKH_TIERS[0];
+        for (int type = 0; type < td.length; type++) {
+            if (td[type][11] == itemId) {
+                return ItemService.gI().createItemSKH(ItemService.SKH_TIERS[Math.max(0, Math.min(2, pl.gender))][type][11], 233);
+            }
+        }
+        return null;
+    }
+
     /** Nhận quà đua top: mở bảng quà (Nhận / Xoá / Nhận tất) thay vì tự phát. */
     public void deliverTopRewards(Player pl) {
         if (pl == null || !pl.isPl()) {
@@ -2417,7 +2428,10 @@ public class SeasonEventService implements Runnable {
                         if (item < 0) {
                             Event2026Service.gI().giveCurrency(pl, item, (int) r[1]);
                         } else {
-                            Item it = topRewardItem(item, (int) r[1], (int) r[2], (int) r[3], (int) r[4]);
+                            Item it = setGohan12(pl, item);
+                            if (it == null) {
+                                it = topRewardItem(item, (int) r[1], (int) r[2], (int) r[3], (int) r[4]);
+                            }
                             boolean stack = it.template.isUpToUp && InventoryService.gI().findItemBag(pl, item) != null;
                             if (!stack && InventoryService.gI().getCountEmptyBag(pl) <= 0) {
                                 Service.gI().sendThongBao(pl, "Hành trang đã đầy");

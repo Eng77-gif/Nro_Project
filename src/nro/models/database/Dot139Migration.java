@@ -1526,6 +1526,14 @@ public class Dot139Migration {
             }
             update(con, "insert into server_migration (name) values ('su_kien_black_friday')");
         }
+        if (!exists(con, "select 1 from server_migration where name = 'black_friday_set_gohan_12'")) {
+            // TOP 1 Black Friday đạt 41.250 điểm: Set Gohan cấp 12 = 5 món cấp 12 (Áo jean Calic / Quần / Găng / Giày / Rađa cấp 12, nhận đúng hành tinh) kèm Set Gohan
+            update(con, "delete from season_event_top_reward where min_point = 41250 and top_id in (select id from season_event_top where name = 'Hộp quà Black Friday')");
+            for (int id : new int[]{233, 245, 257, 269, 281}) {
+                update(con, "insert into season_event_top_reward (top_id, rank_from, rank_to, item_id, qty, hsd_days, min_point) select id, 1, 1, " + id + ", 1, '', 41250 from season_event_top where name = 'Hộp quà Black Friday'");
+            }
+            update(con, "insert into server_migration (name) values ('black_friday_set_gohan_12')");
+        }
         if (!exists(con, "select 1 from server_migration where name = 'mo_lai_ct_dr_myuu'")) {
             // mở lại Cải trang Dr Myuu (trước gỡ vì chưa có hình; anh bổ sung icon / part sau), chỉ số theo ảnh
             update(con, "update item_template set NAME = 'Cải trang Dr Myuu', description = 'Vật phẩm sự kiện', TYPE = 5, gender = 3, icon_id = 12098 where id = 1415");
