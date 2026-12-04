@@ -31,7 +31,7 @@ public class GiftCodeService {
 
     public void giftCode(Player player, String code) {
         if (!nro.models.player_badges.BadgesService.hasFanCung(player)) {
-            Service.gI().sendThongBao(player, "Cần có Danh hiệu Fan cứng (còn hạn) mới nhập được giftcode");
+            Service.gI().sendThongBao(player, "Cần có danh hiệu Fan cứng để nhập giftcode");
             return;
         }
         GiftCode giftcode = GiftCodeManager.gI().checkUseGiftCode(player, code);
