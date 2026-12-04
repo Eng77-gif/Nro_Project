@@ -2869,3 +2869,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Nạp web (từ 10.000đ, có ngọc) tặng 1 Hộp quà đầu tháng [2011] (không giao dịch, HSD 30 ngày); mở ra 100-1000 hồng ngọc + Danh hiệu Fan cứng [1299] 30 ngày. Offline / đầy hành trang thì nhận khi vào game lại (cột web_topup.box_given, đơn cũ không tặng bù).
 - Hộp quà đầu tháng: chỉ tặng khi đơn nạp web cộng từ 10 ngọc trở lên (WebServer.BOX_MIN_GEM).
 - Giftcode: chỉ nhập được khi có Danh hiệu Fan cứng còn hạn (BadgesService.hasFanCung, dùng chung với shop Black Friday).
+- Nạp web (từ 10 ngọc): Danh hiệu Fan cứng 30 ngày vào thẳng mục danh hiệu (như Đại Gia Mới Nhú, không cần hành trang trống); Hộp quà đầu tháng chỉ còn 100-1000 hồng ngọc. box_given: 0 chưa nhận, 2 đã nhận danh hiệu chờ hộp, 1 xong.

@@ -958,13 +958,18 @@ public class WebServer {
             return;
         }
         try {
-            for (Map<String, Object> r : PanelApi.rows("select id from web_topup where account_id = ? and status = 1 and box_given = 0", pl.getSession().userId)) {
+            // box_given: 0 = chưa nhận gì, 2 = đã nhận danh hiệu (hộp chờ hành trang trống), 1 = xong
+            for (Map<String, Object> r : PanelApi.rows("select id from web_topup where account_id = ? and status = 1 and box_given in (0, 2)", pl.getSession().userId)) {
                 synchronized (pl) {
+                    if (PanelApi.update("update web_topup set box_given = 2 where id = ? and box_given = 0", r.get("id")) > 0) {
+                        nro.models.player_badges.BadgesService.giveBadge(pl, 228, 30); // Fan cứng 30 ngày vào thẳng mục danh hiệu
+                        nro.models.services.Service.gI().sendThongBao(pl, "Bạn nhận được Danh hiệu Fan cứng (30 ngày)");
+                    }
                     if (nro.models.services.InventoryService.gI().getCountEmptyBag(pl) <= 0) {
                         nro.models.services.Service.gI().sendThongBao(pl, "Hành trang đầy, chưa nhận được Hộp quà đầu tháng (nhận ở lần vào game sau)");
                         return;
                     }
-                    if (PanelApi.update("update web_topup set box_given = 1 where id = ? and box_given = 0", r.get("id")) <= 0) {
+                    if (PanelApi.update("update web_topup set box_given = 1 where id = ? and box_given = 2", r.get("id")) <= 0) {
                         continue; // đã nhận ở luồng khác
                     }
                     nro.models.item.Item it = nro.models.services.Event2026Service.gI().createItem(HOP_QUA_DAU_THANG, 1, 30);
