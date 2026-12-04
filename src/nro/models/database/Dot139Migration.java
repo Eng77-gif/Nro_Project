@@ -1471,6 +1471,13 @@ public class Dot139Migration {
             update(con, "update item_template_option set chance = 20 where option_id = 106 and template_id in (1590, 1746)");
             update(con, "insert into server_migration (name) values ('ct_ssj_blue_chong_lanh_20')");
         }
+        if (!exists(con, "select 1 from server_migration where name = 'mo_lai_ct_dr_myuu'")) {
+            // mở lại Cải trang Dr Myuu (trước gỡ vì chưa có hình; anh bổ sung icon / part sau), chỉ số theo ảnh
+            update(con, "update item_template set NAME = 'Cải trang Dr Myuu', description = 'Vật phẩm sự kiện', TYPE = 5, gender = 3, icon_id = 12098 where id = 1415");
+            update(con, "delete from item_template_option where template_id = 1415");
+            writeStats(con, new int[][][]{{{1415}, {50, 20}, {77, 20}, {103, 20}, {3, 100}, {4, 2}, {5, 15}}});
+            update(con, "insert into server_migration (name) values ('mo_lai_ct_dr_myuu')");
+        }
         if (!exists(con, "select 1 from server_migration where name = 'stats_anh_0412'")) {
             // theo ảnh: CT Black Goku (HP 24, KI 29, giảm 12% sát thương, 20% né đòn), Cải trang Super Píc (SĐ 24, HP / KI 25, giảm 50% khống chế khi dùng khiên)
             writeStats(con, new int[][][]{
