@@ -58,10 +58,21 @@ public class TabShopSoHuu extends TabShop {
                 it.options.removeIf(o -> o == null || o.optionTemplate == null || o.optionTemplate.id == 93);
                 if (days > 0 && days < 3650) {
                     it.options.add(new Item.ItemOption(93, days));
+                } else if (permanent(player, temp.idEffect)) {
+                    it.options.add(new Item.ItemOption(93, 10000)); // danh hiệu vĩnh viễn hiện HSD 10000 ngày
                 }
                 this.itemShops.add(it);
             }
         }
         this.name = tabShop.name + this.itemShops.size();
+    }
+
+    private static boolean permanent(Player player, int idEffect) {
+        for (nro.models.player_badges.BadgesData d : player.dataBadges) {
+            if (d.idBadGes == idEffect) {
+                return d.timeofUseBadges - System.currentTimeMillis() >= 3650L * 24 * 60 * 60 * 1000;
+            }
+        }
+        return false;
     }
 }

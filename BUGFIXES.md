@@ -2873,3 +2873,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Fan cứng từ nạp web cộng dồn ngày: mỗi lần nạp +30 ngày vào hạn còn lại (BadgesService.giveBadge(..., stack=true)).
 - Shop Danh hiệu (tab 44): xếp theo ảnh (Kẻ thao túng sói ... Perfect, Mùa đông không lạnh cuối), bỏ dòng "Hoàn thành #%" (option 220).
 - Ẩn Mùa đông không lạnh (1765) khỏi shop Danh hiệu; nhận quà đua top Giáng sinh thì vào thẳng mục danh hiệu (hiệu ứng 255, theo số ngày của hạng), không ra vật phẩm.
+- Tab Sở hữu danh hiệu: danh hiệu vĩnh viễn (không hạn sử dụng) hiện dòng Hạn sử dụng 10000 ngày.
