@@ -508,9 +508,7 @@ public class SeasonEventService implements Runnable {
                     for (Top t : s.tops) {
                         if (!closedTops.contains(t.id)) { // đã chốt sớm (15 ngày trước khi hết) thì không chốt lại
                             closeTop(t);
-                        } else {
-                            dropTopRewards(t); // hết sự kiện: quà top (đã chốt sớm) chưa nhận thì mất
-                        }
+                        } // quà top chưa nhận giữ tới hạn chót nhận giải (CLAIM_DAYS ngày sau khi chốt), quá hạn mới xoá (dropExpiredRewards)
                     }
                     clearCounters(s);
                 }
@@ -518,24 +516,24 @@ public class SeasonEventService implements Runnable {
         }
         closeHalloweenTopsOnce(d);
         refreshClosedTops();
+        dropExpiredRewards();
         closeHiddenTops(d); // sau refresh: top đã chốt rồi thì không chốt lại (giữ ngày chốt, hạn nhận quà)
         closeTopsEarly(d);
         syncNpcs();
         syncMobs();
     }
 
-    /** Hết sự kiện: xoá quà đua top chưa nhận của top này. */
-    private void dropTopRewards(Top t) {
-        try (Connection con = LocalManager.getConnection()) {
+    /** Qua hạn chót nhận giải (CLAIM_DAYS ngày sau khi chốt top) mà chưa nhận: xoá quà. */
+    private void dropExpiredRewards() {
+        try (Connection con = LocalManager.getConnection(); java.sql.Statement st = con.createStatement()) {
             ensureRewardItemTable(con);
-            for (String sql : new String[]{"delete from season_event_reward_pending where top_id = ?", "delete from season_event_reward_item where top_id = ?"}) {
-                try (PreparedStatement ps = con.prepareStatement(sql)) {
-                    ps.setInt(1, t.id);
-                    ps.executeUpdate();
-                }
+            int n = st.executeUpdate("delete from season_event_reward_pending where created_at < now() - interval " + CLAIM_DAYS + " day");
+            n += st.executeUpdate("delete from season_event_reward_item where created_at < now() - interval " + CLAIM_DAYS + " day");
+            if (n > 0) {
+                Logger.success("Xoá " + n + " quà đua top quá hạn nhận\n");
             }
         } catch (Exception e) {
-            Logger.error("Không xoá được quà top " + t.name + ": " + e.getMessage() + "\n");
+            Logger.error("Không xoá được quà top quá hạn: " + e.getMessage() + "\n");
         }
     }
 
@@ -591,9 +589,9 @@ public class SeasonEventService implements Runnable {
 
     /** Đua top kết thúc (tự chốt) từ ngày ghi kèm như bản chính thức (04/12: Hộp quà 20-11 / VIP / Giấy tốt nghiệp).
      *  Top đã kết thúc vẫn hiện ở Chi Chi (Top 100, Xem điểm, nhận giải) trong hạn nhận giải, trừ HIDDEN_TOPS.
-     *  Không chốt sớm top của sự kiện sắp hết (vd Black Friday): hết sự kiện thì quà top đã chốt sớm mà chưa nhận bị xoá. */
+     *  05/12: Hộp quà Black Friday. Quà chưa nhận chỉ xoá khi qua hạn chót nhận giải. */
     private static final Map<Integer, LocalDate> CLOSE_TOPS_AT = Map.of(801, LocalDate.of(2026, 12, 4), 803, LocalDate.of(2026, 12, 4),
-            805, LocalDate.of(2026, 12, 4));
+            805, LocalDate.of(2026, 12, 4), 2201, LocalDate.of(2026, 12, 5));
     /** Ẩn hẳn khỏi Chi Chi (bản chính thức 04/12: Hộp quà 20-11, Giấy tốt nghiệp); quà chưa nhận lấy ở nút "Nhận thưởng Sự kiện Đua Top". */
     private static final Map<Integer, LocalDate> HIDDEN_TOPS = Map.of(801, LocalDate.of(2026, 12, 4), 805, LocalDate.of(2026, 12, 4));
 
@@ -2079,10 +2077,7 @@ public class SeasonEventService implements Runnable {
                     if (active.contains(id)) {
                         continue;
                     }
-                    for (Season se : seasons.values()) {
-                        if (!se.active) {
-                            continue; // hết sự kiện: tự tắt các nút top ở Chi Chi (quà chưa nhận vẫn nhận ở nút "Nhận thưởng Sự kiện Đua Top")
-                        }
+                    for (Season se : seasons.values()) { // hết sự kiện vẫn hiện tới hạn chót nhận giải (query chỉ lấy top chốt trong CLAIM_DAYS ngày)
                         for (Top t : se.tops) {
                             if (t.id == id && !hiddenTop(t)) {
                                 out.add(t);
@@ -2295,18 +2290,19 @@ public class SeasonEventService implements Runnable {
     private void expandPending(Connection con, Player pl) throws Exception {
         ensureRewardItemTable(con);
         List<long[]> pend = new ArrayList<>();
-        try (PreparedStatement ps = con.prepareStatement("select id, top_id, rank_no, points from season_event_reward_pending where player_id = ? and (created_at is null or created_at > now() - interval " + CLAIM_DAYS + " day)")) {
+        try (PreparedStatement ps = con.prepareStatement("select id, top_id, rank_no, points, created_at from season_event_reward_pending where player_id = ? and (created_at is null or created_at > now() - interval " + CLAIM_DAYS + " day)")) {
             ps.setLong(1, pl.id);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    pend.add(new long[]{rs.getInt("id"), rs.getInt("top_id"), rs.getInt("rank_no"), rs.getLong("points")});
+                    java.sql.Timestamp ca = rs.getTimestamp("created_at");
+                    pend.add(new long[]{rs.getInt("id"), rs.getInt("top_id"), rs.getInt("rank_no"), rs.getLong("points"), ca == null ? System.currentTimeMillis() : ca.getTime()});
                 }
             }
         }
         for (long[] p : pend) {
             Top t = tops.get((int) p[1]);
             if (t != null) {
-                try (PreparedStatement ins = con.prepareStatement("insert into season_event_reward_item (player_id, top_id, rank_no, item_id, qty, days) values (?, ?, ?, ?, ?, ?)")) {
+                try (PreparedStatement ins = con.prepareStatement("insert into season_event_reward_item (player_id, top_id, rank_no, item_id, qty, days, created_at) values (?, ?, ?, ?, ?, ?, ?)")) {
                     for (int i = 0; i < t.rewards.size(); i++) {
                         int[] r = t.rewards.get(i);
                         if (p[2] >= r[0] && p[2] <= r[1] && p[3] >= r[4]) {
@@ -2317,6 +2313,7 @@ public class SeasonEventService implements Runnable {
                             ins.setInt(4, r[2]);
                             ins.setInt(5, r[3]);
                             ins.setInt(6, days.length > 0 ? days[0] : 0);
+                            ins.setTimestamp(7, new java.sql.Timestamp(p[4])); // giữ ngày chốt top: hạn chót nhận tính từ lúc chốt
                             ins.addBatch();
                         }
                     }
@@ -2607,9 +2604,14 @@ public class SeasonEventService implements Runnable {
             }
             s = pick != null ? pick : s;
         }
-        if (quyLao && s != null) { // 2 sự kiện cùng bật: cửa hàng đổi điểm Quy Lão theo sự kiện mới nhất
+        if (quyLao && s != null) { // 2 sự kiện cùng bật: cửa hàng đổi điểm Quy Lão theo sự kiện mới nhất, trừ Black Friday (bản chính thức: Quy Lão vẫn shop 20/11)
             List<Season> act = activeByStart();
             s = act.get(act.size() - 1);
+            for (Season se : act) {
+                if (!BLACK_FRIDAY_NAME.equals(se.name)) {
+                    s = se;
+                }
+            }
         }
         if (s == null) {
             Service.gI().sendThongBaoOK(pl, "Hiện chưa có sự kiện nào.\n" + upcomingText());
