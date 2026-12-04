@@ -2878,3 +2878,5 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Shop Black Friday: bỏ điều kiện trên 10 tỷ sức mạnh / có Fan cứng, ai cũng mua được.
 - Shop Black Friday: điều kiện trên 10 tỷ sức mạnh / có Fan cứng chỉ áp dụng cho 13 món giảm giá (549, Frost 1/2/3, Porata, Capsule đặc biệt, Môtô Bunma, Cột nhà, 584, 524, 525, Phiếu sao vàng, Cá Chà Bá); các món khác ai cũng mua.
 - Thông báo info me (con báo tin): đến dồn dập thì xếp hàng tối đa 3 cái, hiện lần lượt cách 2,5 giây (trùng thì bỏ), thay cho chỉ giữ cái mới nhất làm mất thông báo trước (vd. nạp web: Fan cứng bị Hộp quà đè, lên hành tinh Cold mất dòng 'Bạn đã đến hành tinh Cold').
+- Điểm sự kiện (điểm Quy Lão) chỉ có qua nạp web: bỏ cộng điểm khi hạ boss, đổi quà shop sự kiện, đổi thỏi vàng.
+- Quà có hạn trong hộp (cải trang, đeo lưng, ván bay, pet...): tỉ lệ ra vĩnh viễn 1%; CT Berus (2082), CT Nappa Aura (2075): 0,1%.

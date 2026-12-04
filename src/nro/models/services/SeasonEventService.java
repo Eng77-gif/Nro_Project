@@ -1399,9 +1399,6 @@ public class SeasonEventService implements Runnable {
         if (e.bonusItem > 0) {
             sb.append(", ").append(e.bonusRate).append("% thêm ").append(ItemService.gI().getTemplate(e.bonusItem).name);
         }
-        if (e.eventPoint > 0) {
-            sb.append(", ").append(e.eventPoint).append(" điểm sự kiện");
-        }
         Top t = tops.get(e.topId);
         if (t != null && e.topPoint > 0) {
             sb.append(", ").append(e.topPoint).append(" điểm top ").append(t.name.replace("\n", " "));
@@ -1773,9 +1770,6 @@ public class SeasonEventService implements Runnable {
         if (t != null && e.topPoint > 0) {
             addTopPoint(t, pl, e.topPoint);
         }
-        if (e.eventPoint > 0) {
-            pl.event.addEventPoint(e.eventPoint);
-        }
         InventoryService.gI().sendItemBags(pl);
         Service.gI().sendThongBao(pl, msg);
     }
@@ -1887,10 +1881,6 @@ public class SeasonEventService implements Runnable {
             if (bonus > 0) {
                 InventoryService.gI().addItemBag(pl, noTrade(Event2026Service.gI().createItem(e.bonusItem, bonus, 0)));
                 got.add("x" + bonus + " " + ItemService.gI().getTemplate(e.bonusItem).name);
-            }
-            if (e.eventPoint > 0) {
-                pl.event.addEventPoint(e.eventPoint * times);
-                got.add(e.eventPoint * times + " điểm sự kiện");
             }
             teachersDayAfter(pl, e, times, got);
             Top t = tops.get(e.topId);

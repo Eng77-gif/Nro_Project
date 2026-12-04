@@ -1555,6 +1555,13 @@ public class Dot139Migration {
             writeStats(con, new int[][][]{{{1415}, {50, 20}, {77, 20}, {103, 20}, {3, 100}, {4, 2}, {5, 15}}});
             update(con, "insert into server_migration (name) values ('mo_lai_ct_dr_myuu')");
         }
+        if (!exists(con, "select 1 from server_migration where name = 'hop_qua_vinh_vien_1b'")) {
+            // quà trong hộp có hạn (cải trang, đeo lưng, ván bay, pet): 1% ra vĩnh viễn; CT Berus (2082), CT Nappa Aura (2075): 0,1%
+            update(con, "update item_box_reward r join item_template t on t.id = r.item_id set r.perm_rate = 1 where r.hsd_days <> '' "
+                    + "and (r.perm_rate > 0 or t.type in (5, 11, 23) or (t.type = 27 and (t.NAME like 'Pet%' or t.id in (909, 910))))");
+            update(con, "update item_box_reward set perm_rate = 0.1 where hsd_days <> '' and item_id in (2075, 2082)");
+            update(con, "insert into server_migration (name) values ('hop_qua_vinh_vien_1b')");
+        }
         if (!exists(con, "select 1 from server_migration where name = 'an_mua_dong_khong_lanh'")) {
             // Mùa đông không lạnh chỉ nhận qua đua top Giáng sinh (vào thẳng mục danh hiệu), ẩn khỏi shop Danh hiệu
             update(con, "update item_shop set is_sell = 0 where tab_id = 44 and temp_id = 1765");

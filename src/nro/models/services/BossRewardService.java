@@ -123,9 +123,7 @@ public class BossRewardService {
             }
             int qty = Util.nextInt(r.qtyMin, r.qtyMax);
             if (r.itemId == -4) {
-                pl.event.addEventPoint(qty);
-                Service.gI().sendThongBao(pl, "+" + qty + " điểm sự kiện (hạ " + boss.name + ")");
-                continue;
+                continue; // điểm sự kiện (Quy Lão) chỉ có qua nạp web
             }
             int itemId = r.itemId == -1 ? 190 : r.itemId;
             int x = boss.location.x + (dx += 15) * (dx / 15 % 2 == 0 ? 1 : -1) / 2;
