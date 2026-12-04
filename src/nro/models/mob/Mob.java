@@ -381,7 +381,7 @@ public class Mob {
         }
         int distance = 100;
         try {
-            List<Player> players = this.zone.getNotBosses();
+            List<Player> players = new ArrayList<>(this.zone.getNotBosses()); // bản sao: người chơi vào / rời khu lúc quái đang tìm mục tiêu
             for (Player pl : players) {
                 if (!pl.isDie() && !pl.isBoss && !pl.isNewPet && (pl.satellite == null || !pl.satellite.isDefend) && (pl.effectSkin == null || !pl.effectSkin.isVoHinh) && (this.tempId > 18 || (this.tempId > 9 && this.type == 4)) || isBigBoss()) {
                     int dis = Util.getDistance(pl, this);
@@ -482,7 +482,7 @@ public class Mob {
         if (this.zone == null) {
             return false;
         }
-        for (Player o : this.zone.getNotBosses()) {
+        for (Player o : new ArrayList<>(this.zone.getNotBosses())) {
             if (o != null && o != target && !o.isPet && !o.isNewPet && !o.isDie() && o.setClothes != null && o.setClothes.ocTieu >= 5
                     && Util.getDistance(target, o) <= 300) {
                 return true;

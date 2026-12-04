@@ -370,10 +370,12 @@ public class Event2026Service {
             int[] opened = {0};
             AUTO_OPEN.put(pl.id, AUTO_EXEC.scheduleWithFixedDelay(() -> {
                 try {
-                    Item b = InventoryService.gI().findItemBag(pl, boxId);
-                    if (pl.session == null || pl.beforeDispose) {
+                    if (pl.session == null || pl.beforeDispose || pl.inventory == null) { // thoát game giữa chừng: dừng trước khi đọc hành trang
                         stopAutoOpen(pl, null);
-                    } else if (b == null || !isBox(b)) {
+                        return;
+                    }
+                    Item b = InventoryService.gI().findItemBag(pl, boxId);
+                    if (b == null || !isBox(b)) {
                         stopAutoOpen(pl, "Tự động mở xong: đã mở " + opened[0] + " hộp");
                     } else if (InventoryService.gI().getCountEmptyBag(pl) <= 0) {
                         stopAutoOpen(pl, "Hành trang đầy, dừng tự động mở (đã mở " + opened[0] + " hộp)");
