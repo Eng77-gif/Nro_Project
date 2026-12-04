@@ -2868,3 +2868,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - 05/12: Hạn nhận giải top theo ảnh chính thức 05/12: ngày chốt Hộp quà Black Friday 04/12 (còn 6 ngày), Hộp quà 20-11 VIP 30/11 (còn 2 ngày), Giao 7 viên ngọc rồng 03/12 (còn 5 ngày); quà chưa nhận theo cùng hạn. Lời Chi Chi thêm 'Chi tiết xem tại diễn đàn, fanpage.'. Các mốc chốt / ẩn top theo ngày chỉ áp cho mùa 2026 (30 ngày từ mốc), sang năm không tự chốt / ẩn lại
 - Nạp web (từ 10.000đ, có ngọc) tặng 1 Hộp quà đầu tháng [2011] (không giao dịch, HSD 30 ngày); mở ra 100-1000 hồng ngọc + Danh hiệu Fan cứng [1299] 30 ngày. Offline / đầy hành trang thì nhận khi vào game lại (cột web_topup.box_given, đơn cũ không tặng bù).
 - Hộp quà đầu tháng: chỉ tặng khi đơn nạp web cộng từ 10 ngọc trở lên (WebServer.BOX_MIN_GEM).
+- Giftcode: chỉ nhập được khi có Danh hiệu Fan cứng còn hạn (BadgesService.hasFanCung, dùng chung với shop Black Friday).

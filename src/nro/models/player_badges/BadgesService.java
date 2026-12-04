@@ -16,6 +16,18 @@ public class BadgesService {
     /**
      * Thêm danh hiệu (hoặc gia hạn nếu đã có) rồi bật nó lên. days <= 0 là vĩnh viễn.
      */
+    /** Có danh hiệu Fan cứng (hiệu ứng 228) còn hạn. */
+    public static boolean hasFanCung(Player pl) {
+        if (pl.dataBadges != null) {
+            for (BadgesData d : pl.dataBadges) {
+                if (d.idBadGes == 228 && d.timeofUseBadges > System.currentTimeMillis()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public static void giveBadge(Player player, int idEffect, int days) {
         if (player.dataBadges == null) {
             return;

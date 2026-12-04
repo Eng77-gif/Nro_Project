@@ -442,14 +442,7 @@ public class SeasonEventService implements Runnable {
         if (pl.nPoint != null && pl.nPoint.power > 10_000_000_000L) {
             return true;
         }
-        if (pl.dataBadges != null) {
-            for (nro.models.player_badges.BadgesData d : pl.dataBadges) {
-                if (d.idBadGes == 228 && d.timeofUseBadges > System.currentTimeMillis()) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        return nro.models.player_badges.BadgesService.hasFanCung(pl);
     }
 
     public boolean isActive(int seasonId) {
