@@ -589,9 +589,13 @@ public class SeasonEventService implements Runnable {
         closedTops.addAll(now);
     }
 
-    /** Đua top kết thúc và ẩn khỏi Chi Chi từ ngày ghi kèm như bản chính thức (04/12: Hộp quà 20-11, Hộp quà 20-11 VIP, Giấy tốt nghiệp).
-     *  Quà chưa nhận vẫn lấy ở nút "Nhận thưởng Sự kiện Đua Top". */
-    private static final Map<Integer, LocalDate> HIDDEN_TOPS = Map.of(801, LocalDate.of(2026, 12, 4), 803, LocalDate.of(2026, 12, 4), 805, LocalDate.of(2026, 12, 4));
+    /** Đua top kết thúc (tự chốt) từ ngày ghi kèm như bản chính thức (04/12: Hộp quà 20-11 / VIP / Giấy tốt nghiệp).
+     *  Top đã kết thúc vẫn hiện ở Chi Chi (Top 100, Xem điểm, nhận giải) trong hạn nhận giải, trừ HIDDEN_TOPS.
+     *  Không chốt sớm top của sự kiện sắp hết (vd Black Friday): hết sự kiện thì quà top đã chốt sớm mà chưa nhận bị xoá. */
+    private static final Map<Integer, LocalDate> CLOSE_TOPS_AT = Map.of(801, LocalDate.of(2026, 12, 4), 803, LocalDate.of(2026, 12, 4),
+            805, LocalDate.of(2026, 12, 4));
+    /** Ẩn hẳn khỏi Chi Chi (bản chính thức 04/12: Hộp quà 20-11, Giấy tốt nghiệp); quà chưa nhận lấy ở nút "Nhận thưởng Sự kiện Đua Top". */
+    private static final Map<Integer, LocalDate> HIDDEN_TOPS = Map.of(801, LocalDate.of(2026, 12, 4), 805, LocalDate.of(2026, 12, 4));
 
     private boolean hiddenTop(Top t) {
         LocalDate from = HIDDEN_TOPS.get(t.id);
@@ -602,7 +606,7 @@ public class SeasonEventService implements Runnable {
         if (testDate != null) {
             return;
         }
-        for (Map.Entry<Integer, LocalDate> e : HIDDEN_TOPS.entrySet()) {
+        for (Map.Entry<Integer, LocalDate> e : CLOSE_TOPS_AT.entrySet()) {
             Top t = tops.get(e.getKey());
             if (t != null && t.season != null && t.season.active && !d.isBefore(e.getValue()) && !closedTops.contains(t.id)) {
                 closeTop(t);
