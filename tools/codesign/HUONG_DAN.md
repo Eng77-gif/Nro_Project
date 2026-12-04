@@ -17,3 +17,6 @@ Cần file khóa riêng `noxbyte-codesign.p12` và mật khẩu (**không có tr
 - Linux / VPS: `sh tools/codesign/sign_jar.sh 20.jar noxbyte-codesign.p12`
 
 Giữ kín `noxbyte-codesign.p12` và mật khẩu: ai có 2 thứ này là ký được dưới tên noxbyte. Đừng đưa lên git, nhóm chat hay VPS người khác.
+
+## Chữ ký viết bằng Bill Cipher
+Bảng mã Bill Cipher (Gravity Falls) và chữ ký NOXBYTE vẽ lại: `bill_cipher_noxbyte.svg` / `.png` (N O X B Y T E).
