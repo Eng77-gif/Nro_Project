@@ -1555,6 +1555,11 @@ public class Dot139Migration {
             writeStats(con, new int[][][]{{{1415}, {50, 20}, {77, 20}, {103, 20}, {3, 100}, {4, 2}, {5, 15}}});
             update(con, "insert into server_migration (name) values ('mo_lai_ct_dr_myuu')");
         }
+        if (!exists(con, "select 1 from server_migration where name = 'an_mua_dong_khong_lanh'")) {
+            // Mùa đông không lạnh chỉ nhận qua đua top Giáng sinh (vào thẳng mục danh hiệu), ẩn khỏi shop Danh hiệu
+            update(con, "update item_shop set is_sell = 0 where tab_id = 44 and temp_id = 1765");
+            update(con, "insert into server_migration (name) values ('an_mua_dong_khong_lanh')");
+        }
         if (!exists(con, "select 1 from server_migration where name = 'shop_danh_hieu_theo_anh'")) {
             // shop Danh hiệu (tab 44) xếp theo ảnh anh gửi 04/12; shop sắp theo create_time giảm dần. Mùa đông không lạnh (1765) không có trong ảnh: để cuối
             int[] order = {1286, 1287, 1289, 1290, 1291, 1292, 1293, 1294, 1295, 1296, 1297, 1299, 1300, 1392, 1393, 1394,

@@ -2355,6 +2355,8 @@ public class SeasonEventService implements Runnable {
         return it;
     }
 
+    private static final int MUA_DONG_KHONG_LANH = 1765;
+
     /** playerId -> id dòng season_event_reward_item theo đúng thứ tự đang hiện */
     private final Map<Long, List<Long>> rewardBoxOpen = new ConcurrentHashMap<>();
 
@@ -2531,6 +2533,9 @@ public class SeasonEventService implements Runnable {
                         int item = (int) r[0];
                         if (item < 0) {
                             Event2026Service.gI().giveCurrency(pl, item, (int) r[1]);
+                        } else if (item == MUA_DONG_KHONG_LANH) { // vào thẳng mục danh hiệu, không ra vật phẩm
+                            nro.models.player_badges.BadgesService.giveBadge(pl, 255, (int) r[2]);
+                            Service.gI().sendThongBao(pl, "Bạn nhận được Danh hiệu Mùa đông không lạnh (" + r[2] + " ngày)");
                         } else {
                             Item it = setGohan12(pl, item);
                             if (it == null) {
