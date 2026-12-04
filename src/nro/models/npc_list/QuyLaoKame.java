@@ -383,8 +383,10 @@ public class QuyLaoKame extends Npc {
                 List<Integer> act = new ArrayList<>();
                 menu.add("Nói\nchuyện");
                 act.add(0);
-                menu.add("Đổi điểm\nsự kiện\n[" + player.event.getEventPoint() + "]");
-                act.add(1);
+                if (nro.models.services.SeasonEventService.gI().quyLaoSeason() != null) { // hết shop đổi điểm thì ẩn nút
+                    menu.add("Đổi điểm\nsự kiện\n[" + player.event.getEventPoint() + "]");
+                    act.add(1);
+                }
                 menu.add("Nhiệm vụ\nKOL"); // như bản chính thức: 1 nút, bên trong Nhận quà KOL / KOL VIP
                 act.add(8);
                 if (nro.models.services.SeasonEventService.gI().isActive(nro.models.database.Dot89Migration.EV_QUY_LAO)) {

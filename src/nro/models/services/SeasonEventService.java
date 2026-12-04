@@ -515,12 +515,62 @@ public class SeasonEventService implements Runnable {
             }
         }
         closeHalloweenTopsOnce(d);
+        if (testDate == null) {
+            checkQuyLaoShopEnd();
+        }
         refreshClosedTops();
         dropExpiredRewards();
         closeHiddenTops(d); // sau refresh: top đã chốt rồi thì không chốt lại (giữ ngày chốt, hạn nhận quà)
         closeTopsEarly(d);
         syncNpcs();
         syncMobs();
+    }
+
+    /** Sự kiện đang cấp shop đổi điểm Quy Lão: sự kiện đang chạy, bắt đầu sau cùng, có món đổi điểm; không tính Black Friday
+     *  (bản chính thức: Black Friday chạy song song thì Quy Lão vẫn shop 20/11). null = không có shop (ẩn nút ở Quy Lão). */
+    public Season quyLaoSeason() {
+        Season pick = null;
+        for (Season se : activeByStart()) {
+            if (!BLACK_FRIDAY_NAME.equals(se.name) && se.exchanges.stream().anyMatch(e -> isPointGroup(e.group) && e.costPoint > 0)) {
+                pick = se;
+            }
+        }
+        return pick;
+    }
+
+    /** Shop Quy Lão kết thúc (sự kiện cấp shop hết hoặc đổi sang sự kiện khác): điểm sự kiện chưa dùng của mọi người về 0.
+     *  Lưu sự kiện đang cấp shop trong DB nên server tắt đúng lúc hết sự kiện vẫn reset ở lần bật sau. */
+    private void checkQuyLaoShopEnd() {
+        Season q = quyLaoSeason();
+        String now = q == null ? "" : String.valueOf(q.id);
+        try (Connection con = LocalManager.getConnection(); java.sql.Statement st = con.createStatement()) {
+            st.executeUpdate("create table if not exists season_event_kv (k varchar(64) primary key, v varchar(255) not null)");
+            String old = null;
+            try (ResultSet rs = st.executeQuery("select v from season_event_kv where k = 'quylao_shop'")) {
+                if (rs.next()) {
+                    old = rs.getString(1);
+                }
+            }
+            if (now.equals(old)) {
+                return;
+            }
+            if (old != null && !old.isEmpty()) {
+                Season prev = seasons.get(Integer.parseInt(old));
+                if (seasons.isEmpty() || (prev != null && forced.containsKey(prev.id))) {
+                    return; // chưa nạp sự kiện / admin tắt bật tay: không reset điểm
+                }
+                int n = st.executeUpdate("update player set event_point = 0 where event_point <> 0");
+                for (Player pl : Client.gI().getPlayers()) {
+                    if (pl != null && pl.event != null) {
+                        pl.event.setEventPoint(0);
+                    }
+                }
+                Logger.success("Hết shop Quy Lão " + (prev != null ? prev.name : old) + ": reset điểm sự kiện (" + n + " nhân vật)\n");
+            }
+            st.executeUpdate("replace into season_event_kv (k, v) values ('quylao_shop', '" + now + "')");
+        } catch (Exception e) {
+            Logger.error("Không kiểm tra được shop Quy Lão: " + e.getMessage() + "\n");
+        }
     }
 
     /** Qua hạn chót nhận giải (CLAIM_DAYS ngày sau khi chốt top) mà chưa nhận: xoá quà. */
@@ -2604,14 +2654,8 @@ public class SeasonEventService implements Runnable {
             }
             s = pick != null ? pick : s;
         }
-        if (quyLao && s != null) { // 2 sự kiện cùng bật: cửa hàng đổi điểm Quy Lão theo sự kiện mới nhất, trừ Black Friday (bản chính thức: Quy Lão vẫn shop 20/11)
-            List<Season> act = activeByStart();
-            s = act.get(act.size() - 1);
-            for (Season se : act) {
-                if (!BLACK_FRIDAY_NAME.equals(se.name)) {
-                    s = se;
-                }
-            }
+        if (quyLao) {
+            s = quyLaoSeason();
         }
         if (s == null) {
             Service.gI().sendThongBaoOK(pl, "Hiện chưa có sự kiện nào.\n" + upcomingText());
