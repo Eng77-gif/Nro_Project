@@ -116,16 +116,17 @@ running() { pgrep -f "java.*20.jar" >/dev/null; }
 launcher() { pgrep -f "sh run_vps_yeu.sh" >/dev/null; }
 
 # ---------- giao diện ----------
+# Một màu nhấn (cam), chữ xám cho nhãn phụ, xanh / vàng / đỏ chỉ dùng cho trạng thái. Khung tự co theo bề rộng màn hình.
 C0=$'\e[0m'; B=$'\e[1m'; DIM=$'\e[2m'; R=$'\e[31m'; G=$'\e[32m'; Y=$'\e[33m'; CY=$'\e[36m'; M=$'\e[35m'; W=$'\e[97m'
 c256() { printf '\e[38;5;%sm' "$1"; }
+AC=$(c256 214); GR=$(c256 245); LN=$(c256 240); TX=$(c256 252)
 HIDE=$'\e[?25l'; SHOW=$'\e[?25h'
 trap 'printf "%s" "$SHOW"' EXIT
-line() { printf "  ${DIM}%s${C0}\n" "────────────────────────────────────"; }
 ok()   { printf "  ${G}✔${C0} %s\n" "$*"; }
 warn() { printf "  ${Y}!${C0} %s\n" "$*"; }
 err()  { printf "  ${R}✘${C0} %s\n" "$*"; }
-row()  { printf "  ${DIM}%s${C0} %s\n" "$1" "$2"; }  # nhãn tự đệm sẵn (printf đếm byte, chữ có dấu bị lệch)
-pause() { echo; printf "  ${DIM}Nhấn phím bất kỳ để quay lại menu...${C0}"; read -rsn1 _; }
+row()  { printf "  ${GR}%s${C0} %s\n" "$1" "$2"; }
+pause() { echo; printf "  ${GR}Nhấn phím bất kỳ để quay lại menu…${C0}"; read -rsn1 _; }
 my_ip() { ifconfig 2>/dev/null | awk '/wlan0/{f=1} f&&/inet /{print $2; exit}'; }
 mem_total() { awk '/MemTotal/{print int($2/1024)}' /proc/meminfo 2>/dev/null; }
 
@@ -135,29 +136,29 @@ spin() {
     out=$(mktemp); "$@" >"$out" 2>&1 &
     local pid=$! fr=(⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏)
     printf "%s" "$HIDE"
-    while kill -0 $pid 2>/dev/null; do printf "\r  ${CY}%s${C0} %s" "${fr[f++ % 10]}" "$msg"; sleep 0.1; done
+    while kill -0 $pid 2>/dev/null; do printf "\r  ${AC}%s${C0} %s" "${fr[f++ % 10]}" "$msg"; sleep 0.1; done
     wait $pid; rc=$?
-    if [ $rc = 0 ]; then printf "\r  ${G}✔${C0} %s\n" "$msg"; else printf "\r  ${R}✘${C0} %s\n" "$msg"; tail -n 8 "$out" | sed "s/^/    ${DIM}/;s/\$/${C0}/"; fi
+    if [ $rc = 0 ]; then printf "\r  ${G}✔${C0} %s\n" "$msg"; else printf "\r  ${R}✘${C0} %s\n" "$msg"; tail -n 8 "$out" | sed "s/^/    ${GR}/;s/\$/${C0}/"; fi
     printf "%s" "$SHOW"; rm -f "$out"; return $rc
-}
-
-bar() {  # bar <phần trăm> <chữ>
-    local n=$(( $1 * 24 / 100 )) full empty
-    full=$(printf '%*s' $n '' | sed 's/ /█/g'); empty=$(printf '%*s' $((24 - n)) '' | sed 's/ /░/g')
-    printf "\r  $(c256 214)%s${DIM}%s${C0} %3d%%  %-14s" "$full" "$empty" "$1" "$2"
 }
 
 vlen() { printf '%s' "$1" | sed 's/\x1b\[[0-9;]*m//g' | LC_ALL=C tr -d '\200-\277' | wc -c; }  # độ rộng hiển thị (bỏ mã màu, đếm ký tự UTF-8)
 pad() { local n=$(( $2 - $(vlen "$1") )); printf '%s%*s' "$1" $(( n > 0 ? n : 0 )) ''; }
-BC=$(c256 208)  # màu khung
-IW=36           # bề rộng trong khung (vừa điện thoại dọc ~40 cột)
-hr()   { local l; l=$(printf '%*s' $IW '' | sed 's/ /─/g'); printf "  ${BC}%s%s%s${C0}\n" "$1" "$l" "$2"; }
-crow() { printf "  ${BC}│${C0} %s ${BC}│${C0}\n" "$(pad "$1" $((IW - 2)))"; }
-kv()   { crow "${DIM}$(pad "$1" 7)${C0} $2"; }
-mini() {  # mini <đã dùng> <tối đa> <ô>: thanh nhỏ
+rep() { local s; printf -v s '%*s' $(( $2 > 0 ? $2 : 0 )) ''; printf '%s' "${s// /$1}"; }
+IW=36  # bề rộng trong khung, tính lại theo màn hình ở term_w
+term_w() {
+    local c; c=$(stty size 2>/dev/null | awk '{print $2}'); c=${c:-${COLUMNS:-40}}
+    IW=$((c - 6)); [ $IW -gt 50 ] && IW=50; [ $IW -lt 32 ] && IW=32
+}
+bar() {  # bar <phần trăm> <chữ>: thanh co theo màn hình
+    local w=$((IW - 17)); [ $w -gt 24 ] && w=24
+    local n=$(( $1 * w / 100 ))
+    printf "\r\e[K  ${AC}%s${LN}%s${C0} ${W}%3d%%${C0}  ${GR}%s${C0}" "$(rep █ $n)" "$(rep ░ $((w - n)))" "$1" "$2"
+}
+mini() {  # mini <đã dùng> <tối đa> <ô>: thanh nhỏ, đổi màu khi gần đầy
     local n=$(( $2 > 0 ? $1 * $3 / $2 : 0 )); [ $n -gt $3 ] && n=$3
-    local c=46; [ $n -gt $(( $3 * 6 / 10 )) ] && c=214; [ $n -gt $(( $3 * 85 / 100 )) ] && c=196
-    printf "$(c256 $c)%s${DIM}%s${C0}" "$(printf '%*s' $n '' | sed 's/ /■/g')" "$(printf '%*s' $(( $3 - n )) '' | sed 's/ /·/g')"
+    local c=$AC; [ $n -gt $(( $3 * 85 / 100 )) ] && c=$R
+    printf "%s%s${LN}%s${C0}" "$c" "$(rep ■ $n)" "$(rep · $(( $3 - n )))"
 }
 nice_time() {  # etime [[dd-]hh:]mm:ss -> "1n 2g 05p"
     local t=$1 d=0 h=0 m=0
@@ -168,54 +169,55 @@ nice_time() {  # etime [[dd-]hh:]mm:ss -> "1n 2g 05p"
     if [ $d -gt 0 ]; then echo "${d}n ${h}g"; elif [ $h -gt 0 ]; then echo "${h}g ${m}p"; else echo "${m}p"; fi
 }
 
-ART=(' ███╗   ██╗██████╗  ██████╗ ' ' ████╗  ██║██╔══██╗██╔═══██╗' ' ██╔██╗ ██║██████╔╝██║   ██║'
-     ' ██║╚██╗██║██╔══██╗██║   ██║' ' ██║ ╚████║██║  ██║╚██████╔╝' ' ╚═╝  ╚═══╝╚═╝  ╚═╝ ╚═════╝ ')
-FIRE=(196 202 208 214 220 226 227 226 220 214 208 202)
-draw_art() { local i; for i in 0 1 2 3 4 5; do printf "       $(c256 ${FIRE[(i + $1) % 12]})${B}%s${C0}\n" "${ART[i]}"; done; }
-banner() {  # $1=anim: logo hiện dần, lửa chạy qua chữ, 7 viên ngọc sáng lần lượt
-    if [ "$1" ]; then
-        printf "%s" "$HIDE"
-        local i k
-        for i in 0 1 2 3 4 5; do printf "       $(c256 ${FIRE[i]})${B}%s${C0}\n" "${ART[i]}"; sleep 0.04; done
-        for k in 1 2 3 4 5 6 7 8 9 10 11 12; do printf '\e[6A'; draw_art $k; sleep 0.045; done
-        printf "       "
-        for i in 1 2 3 4 5 6 7; do printf "$(c256 220)★${C0} "; sleep 0.05; printf '\b\b'; printf "$(c256 208)●${C0} "; done
-        printf "%s" "$SHOW"
-    else
-        draw_art 0; printf "       "; for i in 1 2 3 4 5 6 7; do printf "$(c256 208)●${C0} "; done
-    fi
-    printf "\n      ${W}${B}N G Ọ C   R Ồ N G   O N L I N E${C0}\n"
+# khung: ┌─ TIÊU ĐỀ ───┐ / │ nội dung │ / └────┘
+box() {  # box <góc trái> <góc phải> [tiêu đề]
+    local t=${3:+ $3 }
+    printf "  ${LN}%s─${C0}${AC}${B}%s${C0}${LN}%s%s${C0}\n" "$1" "$t" "$(rep ─ $((IW - 1 - $(vlen "$t"))))" "$2"
 }
+crow() { printf "  ${LN}│${C0} %s ${LN}│${C0}\n" "$(pad "$1" $((IW - 2)))"; }
+kv()   { crow "${GR}$(pad "$1" 6)${C0} $2"; }
+lr()   { crow "$1$(rep ' ' $(( IW - 2 - $(vlen "$1") - $(vlen "$2") )))$2"; }  # trái + phải canh lề
+hdr() {
+    local l="${AC}${B}◆ NRO SERVER${C0}" r="${GR}$(git log -1 --format='%h · %cd' --date=format:'%d/%m' 2>/dev/null)${C0}"
+    printf "  %s%s%s\n" "$l" "$(rep ' ' $(( IW + 2 - $(vlen "$l") - $(vlen "$r") )))" "$r"
+    printf "  ${GR}Ngọc Rồng Online · Termux${C0}\n"
+}
+title() { term_w; printf '\e[H\e[2J'; echo; hdr; echo; printf "  ${AC}${B}%s${C0}\n  ${LN}%s${C0}\n" "$1" "$(rep ─ $((IW + 2)))"; }  # đầu màn hình con
+chip() { printf "\e[48;5;237m${AC}${B} %s ${C0}" "$1"; }  # phím bấm
+opt()  { printf "  %s %s\n" "$(chip "$1")" "$2"; }      # dòng chọn của màn hình con
 
 status() {
-    local pid up mem ip pass st rmax
+    local pid up mem ip pass st rmax tail
+    term_w
     pid=$(pgrep -f "java.*20.jar" | head -1); ip=$(my_ip); pass=$(panel_pass)
     rmax=$(to_mb "$(ram_val)")
-    printf '\e[H\e[2J'; echo; banner "$1"; echo
-    hr ╭ ╮
+    printf '\e[H\e[2J'; echo; hdr; echo
+    box ┌ ┐ "TRẠNG THÁI"
     if [ -n "$pid" ]; then
         up=$(nice_time "$(ps -o etime= -p "$pid" 2>/dev/null | tr -d ' ')")
         mem=$(ps -o rss= -p "$pid" 2>/dev/null | awk '{print int($1/1024)}')
-        if grep -q "Bot: giữ" "$LOG" 2>/dev/null; then st="${G}${B}● ĐANG CHẠY${C0}"; else st="${Y}${B}◐ ĐANG KHỞI ĐỘNG${C0}"; fi
-        crow "$(pad "$st" 22)${DIM}chạy ${C0}${W}$up${C0}"
-        crow "${DIM}RAM${C0}  $(mini "${mem:-0}" "$rmax" 14) ${W}${mem:-?}${C0}${DIM}/${rmax} MB${C0}"
+        if grep -q "Bot: giữ" "$LOG" 2>/dev/null; then st="${G}${B}● Đang chạy${C0}"; else st="${Y}${B}◐ Đang khởi động${C0}"; fi
+        lr "$st" "${GR}đã chạy${C0} ${W}$up${C0}"
+        tail="${mem:-?}/${rmax} MB"
+        crow "${GR}RAM   ${C0}$(mini "${mem:-0}" "$rmax" $((IW - 10 - ${#tail}))) ${W}$tail${C0}"
     else
-        crow "${R}${B}○ ĐANG TẮT${C0}   ${DIM}bấm ${C0}${G}${B}1${C0}${DIM} để bật${C0}"
-        crow "${DIM}RAM tối đa${C0} ${W}${rmax} MB${C0} ${DIM}/ máy $(mem_total) MB${C0}"
+        lr "${R}${B}○ Đã tắt${C0}" "${GR}bấm${C0} ${AC}${B}1${C0} ${GR}để bật${C0}"
+        kv "RAM" "${W}${rmax} MB${C0} ${GR}/ máy $(mem_total) MB${C0}"
     fi
+    if mysqladmin ping >/dev/null 2>&1; then st="${G}●${C0} MariaDB"; else st="${R}○${C0} MariaDB ${R}tắt${C0}"; fi
+    kv "CSDL" "$st"
+    if [ -f "$DIR/.termux_ngam" ]; then st="${G}●${C0} chạy ngầm"; else st="${GR}○ chưa bật · phím${C0} ${AC}${B}N${C0}"; fi
+    kv "Nền" "$st"
     if [ -n "$pid" ] && grep -q "clock leap" "$LOG" 2>/dev/null; then  # Hikari: tiến trình bị dừng > vài giây
         crow "${R}${B}! Android đang tạm dừng server${C0}"
-        crow "${DIM}Bấm ${C0}${Y}${B}L${C0}${DIM} để xem cách sửa lag${C0}"
+        crow "${GR}bấm${C0} ${AC}${B}N${C0} ${GR}(chạy ngầm) hoặc${C0} ${AC}${B}L${C0}"
     fi
-    hr ├ ┤
+    box ├ ┤ "KẾT NỐI"
     kv "Game" "${W}${B}127.0.0.1:14445${C0}"
     [ -n "$ip" ] && kv "Wifi" "${W}$ip:14445${C0}"
     kv "Panel" "${CY}http://${ip:-127.0.0.1}:8088${C0}"
-    kv "Login" "${W}admin${C0} ${DIM}/${C0} ${Y}${B}$pass${C0}"
-    hr ├ ┤
-    if mysqladmin ping >/dev/null 2>&1; then st="${G}●${C0} MariaDB"; else st="${R}○${C0} MariaDB"; fi
-    crow "$(pad "$st" 13)${DIM}bản $(git log -1 --format='%h · %cd' --date=format:'%d/%m %H:%M' 2>/dev/null)${C0}"
-    hr ╰ ╯
+    kv "Login" "${W}admin${C0} ${GR}/${C0} ${AC}${B}$pass${C0}"
+    box └ ┘
 }
 
 # ---------- RAM ----------
@@ -231,9 +233,14 @@ ram_val() {  # đọc + sửa giá trị lưu sai (vd "8000" thiếu đơn vị,
 }
 ram() {
     local tot=$(mem_total) c r
-    echo "  RAM điện thoại: ${B}${tot:-?} MB${C0}   Server đang dùng tối đa: ${B}$(ram_val)${C0}"; echo
-    printf "  ${CY}1${C0}  384m   máy 2-3 GB RAM\n  ${CY}2${C0}  512m   ${G}khuyên dùng${C0}\n  ${CY}3${C0}  768m   nhiều bot\n  ${CY}4${C0}  1g     máy từ 6 GB RAM\n  ${CY}5${C0}  Tự nhập (vd 640 = 640 MB, 2g = 2 GB)\n\n"
-    printf "  Chọn: "; read -rsn1 c; echo "$c"
+    row "RAM điện thoại " "${W}${tot:-?} MB${C0}"
+    row "Server tối đa  " "${W}$(ram_val)${C0}"; echo
+    opt 1 "384m  ${GR}máy 2 - 3 GB RAM${C0}"
+    opt 2 "512m  ${G}khuyên dùng${C0}"
+    opt 3 "768m  ${GR}nhiều bot${C0}"
+    opt 4 "1g    ${GR}máy từ 6 GB RAM${C0}"
+    opt 5 "Tự nhập ${GR}(640 = 640 MB, 2g = 2 GB)${C0}"; echo
+    printf "  ${GR}Chọn:${C0} "; read -rsn1 c; echo "$c"
     case $c in 1) r=384m;; 2) r=512m;; 3) r=768m;; 4) r=1g;;
         5) read -rp "  Nhập RAM: " r; r=$(echo "$r" | tr -d ' '); [[ $r =~ ^[0-9]+$ ]] && r=${r}m ;;
         *) echo "  Huỷ."; return;; esac
@@ -281,9 +288,10 @@ stop() {
 
 ip_info() {
     local ip=$(my_ip)
-    row "Chơi trên máy này" "${W}${B}127.0.0.1:14445${C0}"
-    [ -n "$ip" ] && row "Máy khác cùng wifi" "${W}$ip:14445${C0}"
-    row "Panel" "${W}http://${ip:-127.0.0.1}:8088${C0}  admin / ${Y}$(panel_pass)${C0}"
+    row "Game " "${W}${B}127.0.0.1:14445${C0}"
+    [ -n "$ip" ] && row "Wifi " "${W}$ip:14445${C0}"
+    row "Panel" "${CY}http://${ip:-127.0.0.1}:8088${C0}"
+    row "Login" "${W}admin${C0} ${GR}/${C0} ${AC}${B}$(panel_pass)${C0}"
 }
 
 # chỉ lấy file server cần chạy: bỏ mã nguồn / công cụ / tài liệu và file chạy Windows (.bat .exe) khỏi thư mục (20.jar đã gồm thư viện lib/)
@@ -356,10 +364,15 @@ import_retry() {
 }
 gh_menu() {
     local c k u t
-    echo "  ${B}Dữ liệu GitHub${C0} ${DIM}(database mã hoá: $( [ -f backup.key ] && echo "${G}đã bật" || echo "${R}chưa có mật khẩu")${C0}${DIM})${C0}"
-    echo "  ${DIM}Sau mỗi lần bảo trì server tự đẩy sql/team2026.sql.enc lên GitHub.${C0}"; echo
-    printf "  ${CY}1${C0}  Đặt mật khẩu mã hoá (mọi máy dùng chung)\n  ${CY}2${C0}  Đẩy dữ liệu lên GitHub ngay\n  ${CY}3${C0}  Tải dữ liệu từ GitHub, nạp đè máy này\n  ${CY}4${C0}  Lưu token GitHub (cần để đẩy)\n  ${CY}5${C0}  Quên mật khẩu\n\n"
-    printf "  Chọn: "; read -rsn1 c; echo "$c"; echo
+    row "Mã hoá  " "$( [ -f backup.key ] && echo "${G}● đã có mật khẩu" || echo "${R}○ chưa có mật khẩu")${C0}"
+    row "Bản mới " "$(git log -1 --format='%cd' --date=format:'%d/%m/%Y %H:%M' -- sql/team2026.sql.enc 2>/dev/null)"
+    echo "  ${GR}Server tự đẩy sau mỗi lần bảo trì.${C0}"; echo
+    opt 1 "Đặt mật khẩu ${GR}(mọi máy dùng chung)${C0}"
+    opt 2 "Đẩy dữ liệu lên GitHub ngay"
+    opt 3 "Tải từ GitHub, nạp đè máy này"
+    opt 4 "Lưu token GitHub ${GR}(cần để đẩy)${C0}"
+    opt 5 "Quên mật khẩu"; echo
+    printf "  ${GR}Chọn:${C0} "; read -rsn1 c; echo "$c"; echo
     case $c in
         1) read -rsp "  Mật khẩu (từ 6 ký tự, không hiện khi gõ): " k; echo
            [ ${#k} -ge 6 ] || { err "Mật khẩu quá ngắn."; return; }
@@ -367,7 +380,7 @@ gh_menu() {
         2) [ -f backup.key ] || { err "Chưa đặt mật khẩu (mục 1)."; return; }
            ensure_db >/dev/null 2>&1; spin "Xuất database mã hoá + đẩy GitHub" $SB export push && ok "Đã đẩy." ;;
         3) [ -f backup.key ] || { err "Chưa đặt mật khẩu (mục 1)."; return; }
-           printf "  ${Y}Dữ liệu trên máy này sẽ bị ghi đè. Bấm ${B}y${C0}${Y} để tiếp tục:${C0} "; read -rsn1 k; echo
+           printf "  ${Y}Ghi đè dữ liệu máy này? Bấm ${B}y${C0}${Y}:${C0} "; read -rsn1 k; echo
            [ "$k" = y ] || { echo "  Huỷ."; return; }
            local was=0; running && was=1 && stop
            git checkout -- Config.properties 2>/dev/null
@@ -510,43 +523,44 @@ ngam() {
     adb disconnect >/dev/null 2>&1
 }
 
-key() { printf "$(c256 16)\e[48;5;%sm${B} %s ${C0}" "$1" "$2"; }   # nút phím có nền màu
-two() { printf "   %s %s\n" "$(pad "$(key $1 $2) $3" 19)" "${4:+$(key $4 $5) $6}"; }
-section() { printf "  $(c256 214)${B}%s${C0} ${DIM}%s${C0}\n" "$1" "$(printf '%*s' $(( IW - $(vlen "$1") )) '' | sed 's/ /┄/g')"; }
+mi() {  # mi <phím> <nhãn> [mờ]: 1 ô của menu chính
+    if [ "$3" ]; then printf "\e[48;5;235m${LN} %s ${C0} ${LN}%s${C0}" "$1" "$2"; else printf "%s ${TX}%s${C0}" "$(chip "$1")" "$2"; fi
+}
+two() { printf "  %s%s\n" "$(pad "$1" $(( (IW + 2) / 2 )))" "$2"; }
+sec() { printf "\n  ${GR}${B}%s${C0}\n" "$1"; }
 
 menu() {
-    local first=1 c
+    local c on off
     while :; do
-        status ${first:+anim}; first=
-        echo
-        section "SERVER"
-        if running; then two 240 1 "${DIM}Đang chạy${C0}" 196 2 "Tắt"; else two 46 1 "${G}${B}Bật server${C0}" 196 2 "Tắt"; fi
-        two 220 3 "Khởi động lại" 51 4 "Xem log"
-        section "DỮ LIỆU"
-        two 201 5 "Cập nhật" 39 6 "Sao lưu"
-        two 39 7 "Khôi phục"
-        section "CÀI ĐẶT"
-        two 147 8 "Đổi RAM" 147 9 "Mật khẩu"
-        two 34 G "Dữ liệu GitHub" 208 L "Hết lag"
-        if [ -f "$DIR/.termux_ngam" ]; then two 240 N "${DIM}Chạy ngầm: đã bật${C0}"; else two 46 N "${G}Chạy ngầm${C0}"; fi
-        two 240 0 "Thoát"
-        echo
-        printf "  ${DIM}Bấm số để chọn · tự làm mới mỗi 15 giây${C0} "; read -rsn1 -t 15 c || continue
+        status
+        if running; then on=1; off=; else on=; off=1; fi  # nút không dùng được thì làm mờ
+        sec "SERVER"
+        two "$(mi 1 'Bật server' $on)" "$(mi 2 'Tắt server' $off)"
+        two "$(mi 3 'Khởi động lại')" "$(mi 4 'Xem log')"
+        sec "DỮ LIỆU"
+        two "$(mi 5 'Cập nhật')" "$(mi 6 'Sao lưu')"
+        two "$(mi 7 'Khôi phục')" "$(mi G 'GitHub')"
+        sec "HỆ THỐNG"
+        two "$(mi 8 'Đổi RAM')" "$(mi 9 'Mật khẩu')"
+        two "$(mi L 'Hết lag')" "$(mi N 'Chạy ngầm')"
+        two "$(mi 0 'Thoát')" ""
+        printf "\n  ${LN}%s${C0}\n" "$(rep ─ $((IW + 2)))"
+        printf "  ${GR}Chọn phím · tự làm mới sau 15 giây${C0} "; read -rsn1 -t 15 c || continue
         printf '\r\e[K'; echo
         case $c in
-            1) start; pause ;;
-            2) stop; pause ;;
-            3) stop; start; pause ;;
-            4) view_log ;;
-            5) update ;;
-            6) backup; pause ;;
-            7) restore; pause ;;
-            8) ram; pause ;;
-            9) set_pass; pause ;;
-            l|L) lag_help; pause ;;
-            n|N) ngam; pause ;;
-            g|G) gh_menu; pause ;;
-            0) printf '\e[H\e[2J'; echo; draw_art 0; echo; ok "Server vẫn chạy nền. Gõ ${B}nro${C0} để mở lại menu."; exit 0 ;;
+            1) title "Bật server"; start; pause ;;
+            2) title "Tắt server"; stop; pause ;;
+            3) title "Khởi động lại"; stop; start; pause ;;
+            4) title "Log server"; view_log ;;
+            5) title "Cập nhật"; update ;;
+            6) title "Sao lưu"; backup; pause ;;
+            7) title "Khôi phục"; restore; pause ;;
+            8) title "RAM cho server"; ram; pause ;;
+            9) title "Mật khẩu panel"; set_pass; pause ;;
+            l|L) title "Hết lag"; lag_help; pause ;;
+            n|N) title "Chạy ngầm"; ngam; pause ;;
+            g|G) title "Dữ liệu GitHub"; gh_menu; pause ;;
+            0) printf '\e[H\e[2J'; echo; hdr; echo; ok "Server vẫn chạy nền. Gõ ${B}nro${C0} để mở lại menu."; echo; exit 0 ;;
         esac
     done
 }

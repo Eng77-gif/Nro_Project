@@ -11,17 +11,17 @@ curl -sL https://raw.githubusercontent.com/Eng77-gif/Nro_Project/main/termux_ins
 Script tự: cài git, Java 21, MariaDB → tải server từ GitHub về `~/nro_server` → tạo database, nạp dữ liệu, tạo user database `nro` / `nro123`, sửa `Config.properties` → tạo lệnh `nro` → bật server và in IP để kết nối.
 
 ## Dùng hằng ngày: gõ `nro`
-Menu bấm 1 phím (không cần Enter), trạng thái tự làm mới mỗi 15 giây:
+Menu bấm 1 phím (không cần Enter), trạng thái tự làm mới mỗi 15 giây. Trên cùng là khung **Trạng thái** (đang chạy / đã tắt, thời gian chạy, RAM, MariaDB, chạy ngầm) và **Kết nối** (IP game, wifi, panel, mật khẩu panel); khung tự co theo bề rộng màn hình.
 ```
- 1 ▶ Bật server          (thanh tiến trình tới khi sẵn sàng; lỗi thì hiện cuối log)
- 2 ■ Tắt server          3 ↻ Khởi động lại
- 4 ≡ Xem log trực tiếp   (lỗi tô đỏ, Ctrl + C để thoát)
- 5 ↓ Cập nhật từ GitHub  (tự bật lại server nếu đang chạy)
- 6 ⇪ Sao lưu database    7 ⇩ Khôi phục database   (lưu ở Download/nro_backup)
- 8 ⚙ Đổi RAM             (chọn mức có sẵn; nhập số không đơn vị = MB)
- 9 ✎ Đổi mật khẩu panel  0 ✕ Thoát (server vẫn chạy nền)
+SERVER     1 Bật server      2 Tắt server
+           3 Khởi động lại   4 Xem log
+DỮ LIỆU    5 Cập nhật        6 Sao lưu
+           7 Khôi phục       G GitHub
+HỆ THỐNG   8 Đổi RAM         9 Mật khẩu panel
+           L Hết lag         N Chạy ngầm
+           0 Thoát (server vẫn chạy nền)
 ```
-Thêm phím **G** (dữ liệu GitHub), **L** (hết lag), **N** (chạy ngầm, xem dưới).
+Nút không dùng được lúc đó (vd Bật khi server đang chạy) hiện mờ.
 Mật khẩu panel (tài khoản `admin`) tạo sẵn và hiện ngay trên menu. Gõ thẳng cũng được: `nro start`, `nro stop`, `nro restart`, `nro log`, `nro update`, `nro backup`, `nro restore`, `nro ram`, `nro pass`, `nro ip`.
 
 ## Dữ liệu qua GitHub (phím G)
