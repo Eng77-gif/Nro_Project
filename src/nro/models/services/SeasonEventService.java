@@ -2798,6 +2798,9 @@ public class SeasonEventService implements Runnable {
         return it;
     }
 
+    /** Món giảm giá shop Black Friday (theo diễn đàn): cần trên 10 tỷ sức mạnh hoặc có Fan cứng */
+    private static final java.util.Set<Integer> BF_SALE = java.util.Set.of(549, 632, 454, 194, 1541, 744, 584, 524, 525, 630, 631, 2021, 1113);
+
     public void buyFromEventShop(Player pl, int tempId) {
         Service.gI().hideWaitDialog(pl);
         Service.gI().sendMoney(pl); // hộp "Xin chờ" giữa màn hình của shop chỉ tắt khi client nhận tin tiền (msg 6), -99 không tắt được
@@ -2805,6 +2808,11 @@ public class SeasonEventService implements Runnable {
         Exchange e = m == null ? null : m.get(tempId);
         if (e == null || e.season == null || !e.season.active) {
             Service.gI().sendThongBao(pl, "Sự kiện đã kết thúc");
+            return;
+        }
+        if (BLACK_FRIDAY_NAME.equals(e.season.name) && BF_SALE.contains(e.rewardItem)
+                && (pl.nPoint == null || pl.nPoint.power <= 10_000_000_000L) && !nro.models.player_badges.BadgesService.hasFanCung(pl)) {
+            Service.gI().sendThongBao(pl, "Nhân vật trên 10 tỷ sức mạnh hoặc có danh hiệu Fan cứng mới mua được vật phẩm Black Friday");
             return;
         }
         if (maxTimes(pl, e) <= 0) {
