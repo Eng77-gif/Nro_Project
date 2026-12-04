@@ -2875,3 +2875,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Ẩn Mùa đông không lạnh (1765) khỏi shop Danh hiệu; nhận quà đua top Giáng sinh thì vào thẳng mục danh hiệu (hiệu ứng 255, theo số ngày của hạng), không ra vật phẩm.
 - Tab Sở hữu danh hiệu: danh hiệu vĩnh viễn (không hạn sử dụng) hiện dòng Hạn sử dụng 10000 ngày.
 - Đổi danh hiệu: thông báo 'Đã đổi danh hiệu sang ...' gửi ngay (không qua hàng chờ NOTICE_GAP); sửa kiểm tra 'đang được sử dụng' (pl.badges.idBadges không được gán, giờ đọc isUse trong dataBadges); danh hiệu vĩnh viễn hiện HSD 10005 ngày.
+- Shop Black Friday: bỏ điều kiện trên 10 tỷ sức mạnh / có Fan cứng, ai cũng mua được.

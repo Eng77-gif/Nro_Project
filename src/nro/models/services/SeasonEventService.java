@@ -437,14 +437,6 @@ public class SeasonEventService implements Runnable {
         return false;
     }
 
-    /** Shop Black Friday: trên 10 tỷ sức mạnh hoặc có danh hiệu Fan cứng (hiệu ứng 228) còn hạn. */
-    private static boolean blackFridayAllowed(Player pl) {
-        if (pl.nPoint != null && pl.nPoint.power > 10_000_000_000L) {
-            return true;
-        }
-        return nro.models.player_badges.BadgesService.hasFanCung(pl);
-    }
-
     public boolean isActive(int seasonId) {
         Season s = seasons.get(seasonId);
         return s != null && s.active;
@@ -2813,10 +2805,6 @@ public class SeasonEventService implements Runnable {
         Exchange e = m == null ? null : m.get(tempId);
         if (e == null || e.season == null || !e.season.active) {
             Service.gI().sendThongBao(pl, "Sự kiện đã kết thúc");
-            return;
-        }
-        if (BLACK_FRIDAY_NAME.equals(e.season.name) && !blackFridayAllowed(pl)) {
-            Service.gI().sendThongBao(pl, "Nhân vật trên 10 tỷ sức mạnh hoặc có danh hiệu Fan cứng mới mua được vật phẩm Black Friday");
             return;
         }
         if (maxTimes(pl, e) <= 0) {
