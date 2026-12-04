@@ -931,8 +931,8 @@ public class WebServer {
         int acc = intv(r.get(0).get("account_id"));
         Player on = Client.gI().getPlayerByUser(acc);
         // offline: ngọc chờ ở gem_pending, cộng + báo khi đăng nhập (claimPendingGem)
-        if (PanelApi.update("update web_topup set status = 1, ep_given = 1, credited = ?, gem_pending = ?, note = ?, updated_at = now() where id = ? and status = 0",
-                credit, on == null ? gem : 0, note + (gem > 0 ? ", " + gem + " ngọc" : ""), id) <= 0) {
+        if (PanelApi.update("update web_topup set status = 1, ep_given = 1, box_given = ?, credited = ?, gem_pending = ?, note = ?, updated_at = now() where id = ? and status = 0",
+                gem > 0 ? 0 : 1, credit, on == null ? gem : 0, note + (gem > 0 ? ", " + gem + " ngọc" : ""), id) <= 0) {
             return false;
         }
         PanelApi.update("update account set vnd = vnd + ?, tongnap = tongnap + ? where id = ?", rest, credit, acc);
@@ -942,8 +942,40 @@ public class WebServer {
                 on.getSession().tongnap += credit;
             }
             giveGem(on, gem);
+            if (gem > 0) {
+                claimTopupBoxes(on);
+            }
         }
         return true;
+    }
+
+    /** Mỗi lần nạp qua web (từ 10.000đ, có ra ngọc) được 1 Hộp quà đầu tháng; offline / hành trang đầy thì nhận ở lần vào game sau. */
+    public static final int HOP_QUA_DAU_THANG = 2011;
+
+    private static void claimTopupBoxes(Player pl) {
+        if (pl == null || pl.getSession() == null) {
+            return;
+        }
+        try {
+            for (Map<String, Object> r : PanelApi.rows("select id from web_topup where account_id = ? and status = 1 and box_given = 0", pl.getSession().userId)) {
+                synchronized (pl) {
+                    if (nro.models.services.InventoryService.gI().getCountEmptyBag(pl) <= 0) {
+                        nro.models.services.Service.gI().sendThongBao(pl, "Hành trang đầy, chưa nhận được Hộp quà đầu tháng (nhận ở lần vào game sau)");
+                        return;
+                    }
+                    if (PanelApi.update("update web_topup set box_given = 1 where id = ? and box_given = 0", r.get("id")) <= 0) {
+                        continue; // đã nhận ở luồng khác
+                    }
+                    nro.models.item.Item it = nro.models.services.Event2026Service.gI().createItem(HOP_QUA_DAU_THANG, 1, 30);
+                    it.itemOptions.add(0, new nro.models.item.Item.ItemOption(30, 0)); // Không giao dịch, trên dòng hạn sử dụng
+                    nro.models.services.InventoryService.gI().addItemBag(pl, it);
+                    nro.models.services.InventoryService.gI().sendItemBags(pl);
+                    nro.models.services.Service.gI().sendThongBao(pl, "Bạn nhận được Hộp quà đầu tháng");
+                }
+            }
+        } catch (Exception e) {
+            nro.models.utils.Logger.error("Phát Hộp quà đầu tháng: " + e.getMessage() + "\n");
+        }
     }
 
     /** Gọi khi nhân vật vào game: cộng ngọc của các lần nạp lúc offline rồi báo. */
@@ -959,6 +991,7 @@ public class WebServer {
                 }
             }
             giveGem(pl, total);
+            claimTopupBoxes(pl);
             // bù điểm sự kiện cho các lần nạp trước khi có "1 ngọc nạp = 1 điểm": mỗi lệnh 1 lần, không thông báo
             int ep = 0;
             for (Map<String, Object> r : PanelApi.rows("select id, credited, note from web_topup where account_id = ? and status = 1 and ep_given = 0 and gem_pending = 0", pl.getSession().userId)) {

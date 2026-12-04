@@ -1085,6 +1085,10 @@ public class UseItem {
                                     Event2026Service.gI().openXenVangMenu(pl);
                                     return;
                                 }
+                                if (item.template.id == nro.models.web.WebServer.HOP_QUA_DAU_THANG) {
+                                    openHopQuaDauThang(pl, item);
+                                    return;
+                                }
                                 if (Event2026Service.gI().isBox(item)) {
                                     Event2026Service.gI().openBox(pl, item);
                                     return; // hộp có thể đã bị dispose khi trừ hết số lượng
@@ -3046,4 +3050,20 @@ public class UseItem {
         }
     }
 
+    // Hộp quà đầu tháng (nạp web): 100-1000 hồng ngọc + Danh hiệu Fan cứng 30 ngày
+    private void openHopQuaDauThang(Player pl, Item box) {
+        synchronized (pl) {
+            if (InventoryService.gI().getCountEmptyBag(pl) <= 0 && box.quantity > 1) {
+                Service.gI().sendThongBao(pl, "Hành trang không còn chỗ trống");
+                return;
+            }
+            int ruby = Util.nextInt(100, 1000);
+            InventoryService.gI().subQuantityItemsBag(pl, box, 1);
+            pl.inventory.ruby += ruby;
+            InventoryService.gI().addItemBag(pl, Event2026Service.gI().createItem(1299, 1, 30));
+            InventoryService.gI().sendItemBags(pl);
+            Service.gI().sendMoney(pl);
+            Service.gI().sendThongBao(pl, "Bạn nhận được " + ruby + " hồng ngọc và Danh hiệu Fan cứng (30 ngày)");
+        }
+    }
 }

@@ -60,6 +60,7 @@ public class Dot139Migration {
         try {
             compactTail(con);
             update(con, "alter table web_topup add column if not exists gem_pending int not null default 0"); // ngọc nạp lúc offline, cộng khi đăng nhập
+            update(con, "alter table web_topup add column if not exists box_given tinyint not null default 1"); // Hộp quà đầu tháng: 0 = chưa nhận (lệnh nạp cũ mặc định 1, không phát bù)
             removeAdminFromRanks(con);
             update(con, "alter table player_extra add column if not exists skh_menu tinyint not null default 0"); // Bà Hạt Mít: đã từng có Cápsule Vỡ
             // Danh hiệu theo ảnh: Đón Xuân 1978 (+50% TNSM, +25% TNSM đệ, +5% vàng rơi, SĐ +11%, chí mạng +5%, 30 ngày);
