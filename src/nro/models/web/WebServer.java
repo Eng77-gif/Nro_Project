@@ -932,7 +932,7 @@ public class WebServer {
         Player on = Client.gI().getPlayerByUser(acc);
         // offline: ngọc chờ ở gem_pending, cộng + báo khi đăng nhập (claimPendingGem)
         if (PanelApi.update("update web_topup set status = 1, ep_given = 1, box_given = ?, credited = ?, gem_pending = ?, note = ?, updated_at = now() where id = ? and status = 0",
-                gem > 0 ? 0 : 1, credit, on == null ? gem : 0, note + (gem > 0 ? ", " + gem + " ngọc" : ""), id) <= 0) {
+                gem >= BOX_MIN_GEM ? 0 : 1, credit, on == null ? gem : 0, note + (gem > 0 ? ", " + gem + " ngọc" : ""), id) <= 0) {
             return false;
         }
         PanelApi.update("update account set vnd = vnd + ?, tongnap = tongnap + ? where id = ?", rest, credit, acc);
@@ -942,7 +942,7 @@ public class WebServer {
                 on.getSession().tongnap += credit;
             }
             giveGem(on, gem);
-            if (gem > 0) {
+            if (gem >= BOX_MIN_GEM) {
                 claimTopupBoxes(on);
             }
         }
@@ -951,6 +951,7 @@ public class WebServer {
 
     /** Mỗi lần nạp qua web (từ 10.000đ, có ra ngọc) được 1 Hộp quà đầu tháng; offline / hành trang đầy thì nhận ở lần vào game sau. */
     public static final int HOP_QUA_DAU_THANG = 2011;
+    public static final int BOX_MIN_GEM = 10; // đơn nạp từ 10 ngọc mới tặng hộp
 
     private static void claimTopupBoxes(Player pl) {
         if (pl == null || pl.getSession() == null) {
