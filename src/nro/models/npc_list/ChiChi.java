@@ -60,7 +60,7 @@ public class ChiChi extends Npc {
             act.add((String) o[1]);
             label.add((String) o[2]);
         }
-        if (ended.isEmpty() && tops.isEmpty() && sv.hasTopRewardBox(player)) {
+        if (ended.isEmpty() && sv.hasTopRewardBox(player)) { // còn quà top chưa nhận (kể cả top đã ẩn) mà không có nút top đã kết thúc để nhận
             act.add("CLAIM");
             label.add("Nhận thưởng\nSự kiện\nĐua Top");
         }

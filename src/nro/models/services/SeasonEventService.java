@@ -518,6 +518,7 @@ public class SeasonEventService implements Runnable {
         }
         closeHalloweenTopsOnce(d);
         refreshClosedTops();
+        closeHiddenTops(d); // sau refresh: top đã chốt rồi thì không chốt lại (giữ ngày chốt, hạn nhận quà)
         closeTopsEarly(d);
         syncNpcs();
         syncMobs();
@@ -586,6 +587,28 @@ public class SeasonEventService implements Runnable {
         }
         closedTops.retainAll(now);
         closedTops.addAll(now);
+    }
+
+    /** Đua top kết thúc và ẩn khỏi Chi Chi từ ngày ghi kèm như bản chính thức (04/12: Hộp quà 20-11, Hộp quà 20-11 VIP, Giấy tốt nghiệp).
+     *  Quà chưa nhận vẫn lấy ở nút "Nhận thưởng Sự kiện Đua Top". */
+    private static final Map<Integer, LocalDate> HIDDEN_TOPS = Map.of(801, LocalDate.of(2026, 12, 4), 803, LocalDate.of(2026, 12, 4), 805, LocalDate.of(2026, 12, 4));
+
+    private boolean hiddenTop(Top t) {
+        LocalDate from = HIDDEN_TOPS.get(t.id);
+        return from != null && !today().isBefore(from);
+    }
+
+    private void closeHiddenTops(LocalDate d) {
+        if (testDate != null) {
+            return;
+        }
+        for (Map.Entry<Integer, LocalDate> e : HIDDEN_TOPS.entrySet()) {
+            Top t = tops.get(e.getKey());
+            if (t != null && t.season != null && t.season.active && !d.isBefore(e.getValue()) && !closedTops.contains(t.id)) {
+                closeTop(t);
+                closedTops.add(t.id);
+            }
+        }
     }
 
     /** Anh yêu cầu: chốt đua top Halloween ngày 19/11/2026 (Halloween vẫn chạy song song 20/11, top chuyển sang 20/11). */
@@ -2057,7 +2080,7 @@ public class SeasonEventService implements Runnable {
                             continue; // hết sự kiện: tự tắt các nút top ở Chi Chi (quà chưa nhận vẫn nhận ở nút "Nhận thưởng Sự kiện Đua Top")
                         }
                         for (Top t : se.tops) {
-                            if (t.id == id) {
+                            if (t.id == id && !hiddenTop(t)) {
                                 out.add(t);
                             }
                         }
@@ -2808,7 +2831,7 @@ public class SeasonEventService implements Runnable {
             List<Top> ts = new ArrayList<>(s.tops);
             ts.sort(java.util.Comparator.comparingInt(t -> TOP_ORDER.getOrDefault(t.id, t.id))); // 20/11 như bản chính thức
             for (Top t : ts) {
-                if (!closedTops.contains(t.id)) {
+                if (!closedTops.contains(t.id) && !hiddenTop(t)) {
                     out.add(t);
                 }
             }
