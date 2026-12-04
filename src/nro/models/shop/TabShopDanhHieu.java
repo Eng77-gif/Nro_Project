@@ -45,10 +45,6 @@ public class TabShopDanhHieu extends TabShop {
                     itemShop.options.clear();
                     int effect = BagesTemplate.fineIdEffectbyIdItem(itemShop.temp.id);
                     itemShop.options.addAll(listOptionBackup);
-                    if (BadgesTaskService.hasTask(effect)) {
-                        int percent = BadgesTaskService.sendPercenBadgesTask(player, effect);
-                        itemShop.options.add(new Item.ItemOption(220, percent));
-                    }
 
                     this.itemShops.add(new ItemShop(itemShop));
                 }

@@ -1555,6 +1555,15 @@ public class Dot139Migration {
             writeStats(con, new int[][][]{{{1415}, {50, 20}, {77, 20}, {103, 20}, {3, 100}, {4, 2}, {5, 15}}});
             update(con, "insert into server_migration (name) values ('mo_lai_ct_dr_myuu')");
         }
+        if (!exists(con, "select 1 from server_migration where name = 'shop_danh_hieu_theo_anh'")) {
+            // shop Danh hiệu (tab 44) xếp theo ảnh anh gửi 04/12; shop sắp theo create_time giảm dần. Mùa đông không lạnh (1765) không có trong ảnh: để cuối
+            int[] order = {1286, 1287, 1289, 1290, 1291, 1292, 1293, 1294, 1295, 1296, 1297, 1299, 1300, 1392, 1393, 1394,
+                1457, 1514, 1673, 1838, 1904, 1885, 1978, 2076, 2081, 1765};
+            for (int i = 0; i < order.length; i++) {
+                update(con, "update item_shop set create_time = timestamp('2026-01-01 00:00:00') - interval " + i + " minute where tab_id = 44 and temp_id = " + order[i]);
+            }
+            update(con, "insert into server_migration (name) values ('shop_danh_hieu_theo_anh')");
+        }
         if (!exists(con, "select 1 from server_migration where name = 'phong_hoa_luan_theo_anh'")) {
             // theo ảnh: Phong hỏa luân (SĐ 8%, HP 10%, KI 8%, chí mạng 9%, không giao dịch)
             writeStats(con, new int[][][]{{{1676}, {50, 8}, {77, 10}, {103, 8}, {14, 9}}});

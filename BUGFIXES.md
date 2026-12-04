@@ -2871,3 +2871,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Giftcode: chỉ nhập được khi có Danh hiệu Fan cứng còn hạn (BadgesService.hasFanCung, dùng chung với shop Black Friday).
 - Nạp web (từ 10 ngọc): Danh hiệu Fan cứng 30 ngày vào thẳng mục danh hiệu (như Đại Gia Mới Nhú, không cần hành trang trống); Hộp quà đầu tháng chỉ còn 100-1000 hồng ngọc. box_given: 0 chưa nhận, 2 đã nhận danh hiệu chờ hộp, 1 xong.
 - Fan cứng từ nạp web cộng dồn ngày: mỗi lần nạp +30 ngày vào hạn còn lại (BadgesService.giveBadge(..., stack=true)).
+- Shop Danh hiệu (tab 44): xếp theo ảnh (Kẻ thao túng sói ... Perfect, Mùa đông không lạnh cuối), bỏ dòng "Hoàn thành #%" (option 220).
