@@ -733,6 +733,7 @@ public class ItemService {
             1745, 1200, 1657, 1767, 1557, 1601, 1968, 1674, 1997, 1980, 1778, 860, 1785, 1777, 1600, 1693, 1949, 731, 732,
             1708, 1684, 1972, 1952, 1520, 1358, 1889, 1927, 1810, 1469, 1811, 1954,
             1792, 1791, 1794, 1793, 1828, 1668, 1568, 1572, // stats_anh_1124c
+            584, 524, 525, // Cải trang Thỏ Bunma, Android 19 / 20 (ảnh 04/12)
             1732, 1396, // CT Black Goku, Cải trang Super Píc (ảnh 04/12)
             1021, 1870, 1875, 1881, 1562, // Búa Mjolnir, Pet Pikachu, Cờ Quả Cầu Pokemon, Pet Meowth, Mặt trời tí hon (ảnh 25/11)
             1746, // CT Cađíc SSJ Blue: chỉ số như CT Goku SSJ Blue (trước thiếu, ra chỉ số tạm 30%)

@@ -1496,7 +1496,7 @@ public class Dot139Migration {
             int[][] shop = {{1800, 10, 0, 0}, {1747, 19, 30, 1}, {1591, 49, 30, 0}, {1553, 1599, 0, 0}, {549, 499, 0, 0}, {632, 299, 0, 0},
                 {454, 399, 0, 0}, {194, 499, 0, 0}, {1415, 5999, 0, 0}, {1113, 1799, 0, 0}, {1541, 1999, 0, 0}, {1396, 5999, 0, 0},
                 {526, 799, 0, 0}, {527, 899, 0, 0}, {528, 999, 0, 0}, {744, 99, 0, 0}, {1208, 499, 0, 0}, {1209, 499, 0, 0}, {1210, 499, 0, 0},
-                {1945, 49, 0, 0}, {409, 2499, 0, 0}, {524, 799, 0, 0}, {525, 899, 0, 0}, {630, 200, 0, 0}, {631, 300, 0, 0}, {2021, 9000, 0, 0}};
+                {1945, 49, 0, 0}, {584, 2499, 0, 0}, {524, 799, 0, 0}, {525, 899, 0, 0}, {630, 200, 0, 0}, {631, 300, 0, 0}, {2021, 9000, 0, 0}};
             try (java.sql.PreparedStatement ps = con.prepareStatement("insert into season_event_exchange (event_id, grp, name, need, gem, reward_item, reward_qty, reward_days, top_id, top_point, npc) "
                     + "select ?, 'Cửa\nhàng', name, '', ?, id, 1, ?, ?, ?, '81' from item_template where id = ?")) {
                 for (int[] r : shop) {
@@ -1525,6 +1525,17 @@ public class Dot139Migration {
                 update(con, "insert into season_event_top_reward (top_id, rank_from, rank_to, item_id, qty, hsd_days, min_point) values (" + top + ", " + r[0] + ", " + r[1] + ", " + r[2] + ", " + r[3] + ", '', " + r[4] + ")");
             }
             update(con, "insert into server_migration (name) values ('su_kien_black_friday')");
+        }
+        if (!exists(con, "select 1 from server_migration where name = 'black_friday_tho_bunma'")) {
+            // theo ảnh: shop Black Friday bán Cải trang Thỏ Bunma 584 (không phải 409); chỉ số Thỏ Bunma, Android 19 (524), Android 20 (525)
+            update(con, "update season_event_exchange set reward_item = 584 where reward_item = 409 and event_id in (select id from season_event where name = 'Black Friday')");
+            writeStats(con, new int[][][]{{{584}, {50, 24}, {117, 15}, {148, 25}, {77, 24}}});
+            // Android 19 / 20: shop Urôn đã đúng ảnh, chỉ thêm chỉ số mặc định (mua ở shop sự kiện / quà ra đúng dòng)
+            for (int[] o : new int[][]{{524, 3, 80}, {524, 4, 1}, {524, 5, 10}, {525, 3, 100}, {525, 4, 2}, {525, 5, 15}}) {
+                update(con, "delete from item_template_option where template_id = " + o[0] + " and option_id = " + o[1]);
+                update(con, "insert into item_template_option (template_id, option_id, param, param_max, chance, group_id) values (" + o[0] + ", " + o[1] + ", " + o[2] + ", " + o[2] + ", 100, 0)");
+            }
+            update(con, "insert into server_migration (name) values ('black_friday_tho_bunma')");
         }
         if (!exists(con, "select 1 from server_migration where name = 'black_friday_set_gohan_12'")) {
             // TOP 1 Black Friday đạt 41.250 điểm: Set Gohan cấp 12 = 5 món cấp 12 (Áo jean Calic / Quần / Găng / Giày / Rađa cấp 12, nhận đúng hành tinh) kèm Set Gohan
