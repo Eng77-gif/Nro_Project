@@ -1554,6 +1554,11 @@ public class Dot139Migration {
             writeStats(con, new int[][][]{{{1415}, {50, 20}, {77, 20}, {103, 20}, {3, 100}, {4, 2}, {5, 15}}});
             update(con, "insert into server_migration (name) values ('mo_lai_ct_dr_myuu')");
         }
+        if (!exists(con, "select 1 from server_migration where name = 'ct_dr_myuu_part'")) {
+            // Cải trang Dr Myuu mặc hình NPC Dr. Myuu (part 258 / 259 / 260, icon 2653 - 2683 lấy từ gói x4 anh gửi 04/12)
+            update(con, "update item_template set head = 258, body = 259, leg = 260 where id = 1415");
+            update(con, "insert into server_migration (name) values ('ct_dr_myuu_part')");
+        }
         if (!exists(con, "select 1 from server_migration where name = 'stats_anh_0412'")) {
             // theo ảnh: CT Black Goku (HP 24, KI 29, giảm 12% sát thương, 20% né đòn), Cải trang Super Píc (SĐ 24, HP / KI 25, giảm 50% khống chế khi dùng khiên)
             writeStats(con, new int[][][]{
