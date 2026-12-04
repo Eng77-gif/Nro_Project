@@ -1471,6 +1471,13 @@ public class Dot139Migration {
             update(con, "update item_template_option set chance = 20 where option_id = 106 and template_id in (1590, 1746)");
             update(con, "insert into server_migration (name) values ('ct_ssj_blue_chong_lanh_20')");
         }
+        if (!exists(con, "select 1 from server_migration where name = 'stats_anh_0412'")) {
+            // theo ảnh: CT Black Goku (HP 24, KI 29, giảm 12% sát thương, 20% né đòn), Cải trang Super Píc (SĐ 24, HP / KI 25, giảm 50% khống chế khi dùng khiên)
+            writeStats(con, new int[][][]{
+                {{1732}, {77, 24}, {103, 29}, {94, 12}, {108, 20}},
+                {{1396}, {50, 24}, {77, 25}, {103, 25}, {227, 50}}});
+            update(con, "insert into server_migration (name) values ('stats_anh_0412')");
+        }
         if (!exists(con, "select 1 from server_migration where name = 'thanh_o_do_theo_anh'")) {
             // Thánh ở dơ theo ảnh: Hôi, giảm 2% HP, HP+5%, KI+5% (trước em tự đặt SĐ/HP/KI 5%)
             update(con, "update data_badges set Options = '[{\"param\":2,\"id\":109},{\"param\":5,\"id\":77},{\"param\":5,\"id\":103},{\"param\":30,\"id\":93}]' where idEffect = 229");

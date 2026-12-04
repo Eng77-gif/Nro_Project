@@ -2240,10 +2240,14 @@ public class UseItem {
             Item newItem = ItemService.gI().createNewItem(randomItemId);
             RewardService.gI().initChiSoItem(newItem);
 
-            newItem.itemOptions.add(new ItemOption(50, 25));   // HP
-            newItem.itemOptions.add(new ItemOption(77, 25));   // KI
-            newItem.itemOptions.add(new ItemOption(103, 25)); // Sức đánh
-            newItem.itemOptions.add(new ItemOption(236, 10));  // May mắn
+            if (randomItemId == 1732) { // CT Black Goku: chỉ số theo ảnh (item_template_option)
+                newItem.itemOptions.addAll(ItemService.gI().getListOptionItemShop(randomItemId));
+            } else {
+                newItem.itemOptions.add(new ItemOption(50, 25));   // HP
+                newItem.itemOptions.add(new ItemOption(77, 25));   // KI
+                newItem.itemOptions.add(new ItemOption(103, 25)); // Sức đánh
+                newItem.itemOptions.add(new ItemOption(236, 10));  // May mắn
+            }
 
             int randomOption = (int) (Math.random() * 100);
             if (randomOption < 0.5) {
