@@ -29,16 +29,22 @@ public class BadgesService {
     }
 
     public static void giveBadge(Player player, int idEffect, int days) {
+        giveBadge(player, idEffect, days, false);
+    }
+
+    /** stack = true: cộng dồn ngày vào hạn còn lại (nạp web nhiều lần), false: lấy hạn xa hơn. */
+    public static void giveBadge(Player player, int idEffect, int days, boolean stack) {
         if (player.dataBadges == null) {
             return;
         }
-        long until = days <= 0 ? Long.MAX_VALUE / 2 : System.currentTimeMillis() + days * 24L * 60 * 60 * 1000;
         BadgesData owned = null;
         for (BadgesData d : player.dataBadges) {
             if (d.idBadGes == idEffect) {
                 owned = d;
             }
         }
+        long from = stack && owned != null ? Math.max(System.currentTimeMillis(), owned.timeofUseBadges) : System.currentTimeMillis();
+        long until = days <= 0 || from >= Long.MAX_VALUE / 4 ? Long.MAX_VALUE / 2 : from + days * 24L * 60 * 60 * 1000;
         if (owned == null) {
             owned = new BadgesData(player, idEffect, 0);
             player.dataBadges.add(owned);

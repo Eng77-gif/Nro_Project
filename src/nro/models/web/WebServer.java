@@ -962,7 +962,7 @@ public class WebServer {
             for (Map<String, Object> r : PanelApi.rows("select id from web_topup where account_id = ? and status = 1 and box_given in (0, 2)", pl.getSession().userId)) {
                 synchronized (pl) {
                     if (PanelApi.update("update web_topup set box_given = 2 where id = ? and box_given = 0", r.get("id")) > 0) {
-                        nro.models.player_badges.BadgesService.giveBadge(pl, 228, 30); // Fan cứng 30 ngày vào thẳng mục danh hiệu
+                        nro.models.player_badges.BadgesService.giveBadge(pl, 228, 30, true); // Fan cứng +30 ngày (cộng dồn) vào thẳng mục danh hiệu
                         nro.models.services.Service.gI().sendThongBao(pl, "Bạn nhận được Danh hiệu Fan cứng (30 ngày)");
                     }
                     if (nro.models.services.InventoryService.gI().getCountEmptyBag(pl) <= 0) {
