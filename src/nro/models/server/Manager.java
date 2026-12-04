@@ -827,15 +827,13 @@ public final class Manager {
             //load item option template
             ps = ConnectionDatabase.prepareStatement("select * from item_option_template order by id");
             rs = ps.executeQuery();
-            boolean hasType = false;
-            for (int c = 1; c <= rs.getMetaData().getColumnCount(); c++) {
-                hasType |= rs.getMetaData().getColumnName(c).equalsIgnoreCase("type");
-            }
             while (rs.next()) {
                 ItemOptionTemplate optionTemp = new ItemOptionTemplate();
                 optionTemp.id = rs.getInt("id");
                 optionTemp.name = rs.getString("name");
-                optionTemp.type = hasType ? rs.getInt("type") : 0; // loại dòng như bảng chính thức (màu / kiểu hiển thị ở client)
+                // cột type (bảng chính thức) chỉ để tra cứu: client tô màu theo type (2 = xanh biển...) làm dòng chỉ số đồ lẫn màu,
+                // gửi 0 cho mọi dòng như trước khi đổi bảng (mọi dòng xanh lá)
+                optionTemp.type = 0;
                 ITEM_OPTION_TEMPLATES.add(optionTemp);
             }
             nro.models.item.OptionIdMap.build(ITEM_OPTION_TEMPLATES);
