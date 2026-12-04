@@ -1,19 +1,19 @@
-# Chữ ký số "Việt" (Code Signing)
+# Chữ ký số "noxbyte" (Code Signing)
 
-`20.jar` được ký bằng chữ ký số riêng của **Việt**.
-- Chứng chỉ: CN=Việt, O=Việt, C=VN, RSA 3072, SHA-256, hạn 10 năm (đến 30/10/2036).
-- File công khai: `viet-codesign.cer` (ai cũng xem được, dùng để kiểm tra chữ ký).
-- Vân tay SHA-256: `5B:7B:71:49:C3:A5:F2:0A:9D:95:BC:90:FE:BE:09:12:40:36:12:39:8F:54:07:87:9B:39:3B:22:3A:3F:C6:08`
+`20.jar` được ký bằng chữ ký số riêng **noxbyte** (thay chữ ký "Việt" cũ từ 04/12/2026).
+- Chứng chỉ: CN=noxbyte, O=noxbyte, C=VN, RSA 3072, SHA-256, hạn 10 năm (đến 01/12/2036).
+- File công khai: `noxbyte-codesign.cer` (ai cũng xem được, dùng để kiểm tra chữ ký).
+- Vân tay SHA-256: `C6:A6:CA:59:8C:2B:AB:9F:75:59:B1:7C:00:E7:8D:FF:AB:55:E6:60:76:30:69:8D:FB:79:3C:69:52:CC:BC:6A`
 
-## Kiểm tra jar có đúng chữ ký Việt không
+## Kiểm tra jar có đúng chữ ký noxbyte không
 ```
 jarsigner -verify -verbose -certs 20.jar
 ```
-Thấy dòng `jar verified.` và `CN=Việt` là đúng. Nếu ai sửa file trong jar thì kiểm tra sẽ báo lỗi.
+Thấy dòng `jar verified.` và `CN=noxbyte` là đúng. Nếu ai sửa file trong jar thì kiểm tra sẽ báo lỗi và server không chạy.
 
 ## Tự ký lại sau khi build
-Cần file khóa riêng `viet-codesign.p12` và mật khẩu (Claude gửi riêng cho bạn, **không có trong git**):
-- Windows: `tools\codesign\sign_jar.bat 20.jar viet-codesign.p12`
-- Linux / VPS: `sh tools/codesign/sign_jar.sh 20.jar viet-codesign.p12`
+Cần file khóa riêng `noxbyte-codesign.p12` và mật khẩu (**không có trong git**):
+- Windows: `tools\codesign\sign_jar.bat 20.jar noxbyte-codesign.p12`
+- Linux / VPS: `sh tools/codesign/sign_jar.sh 20.jar noxbyte-codesign.p12`
 
-Giữ kín `viet-codesign.p12` và mật khẩu: ai có 2 thứ này là ký được dưới tên Việt. Đừng đưa lên git, nhóm chat hay VPS người khác.
+Giữ kín `noxbyte-codesign.p12` và mật khẩu: ai có 2 thứ này là ký được dưới tên noxbyte. Đừng đưa lên git, nhóm chat hay VPS người khác.

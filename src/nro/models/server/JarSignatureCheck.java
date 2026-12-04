@@ -11,7 +11,7 @@ import java.util.jar.JarFile;
 import nro.models.utils.Logger;
 
 /**
- * Kiểm tra chữ ký số "Việt" của file jar khi server khởi động.
+ * Kiểm tra chữ ký số "noxbyte" của file jar khi server khởi động.
  * Jar bị sửa, thêm file lạ, chưa ký hoặc ký bằng chứng chỉ khác thì không cho chạy.
  * Chạy từ thư mục class (đang lập trình trong NetBeans) thì chỉ cảnh báo.
  *
@@ -19,8 +19,8 @@ import nro.models.utils.Logger;
  */
 public final class JarSignatureCheck {
 
-    /** Vân tay SHA-256 chứng chỉ "CN=Việt" (tools/codesign/viet-codesign.cer). */
-    private static final String VIET_SHA256 = "5B7B7149C3A5F20A9D95BC90FEBE0912403612398F5407879B393B223A3FC608";
+    /** Vân tay SHA-256 chứng chỉ "CN=noxbyte" (tools/codesign/noxbyte-codesign.cer). */
+    private static final String SIGNER_SHA256 = "C6A6CA598C2BAB9F7559B17C00E78DFFAB55E6607630698DFB793C6952CCBC6A";
 
     /** Trạng thái để panel hiển thị. */
     public static volatile String status = "chưa kiểm tra";
@@ -38,7 +38,7 @@ public final class JarSignatureCheck {
             return false;
         }
         if (f.isDirectory()) {
-            Logger.warning("Đang chạy từ thư mục class (không phải jar đã ký): bỏ qua kiểm tra chữ ký Việt\n");
+            Logger.warning("Đang chạy từ thư mục class (không phải jar đã ký): bỏ qua kiểm tra chữ ký noxbyte\n");
             status = "chạy từ thư mục class (không kiểm tra)";
             return true;
         }
@@ -58,8 +58,8 @@ public final class JarSignatureCheck {
                     }
                 }
                 CodeSigner[] signers = e.getCodeSigners();
-                if (signers == null || !signedByViet(signers)) {
-                    return fail("file " + name + " chưa được ký bởi Việt (jar đã bị thêm / sửa file)");
+                if (signers == null || !signedByNoxbyte(signers)) {
+                    return fail("file " + name + " chưa được ký bởi noxbyte (jar đã bị thêm / sửa file)");
                 }
                 signed++;
             }
@@ -72,7 +72,7 @@ public final class JarSignatureCheck {
             return fail("jar chưa được ký");
         }
         Logger.success("Chữ ký số hợp lệ\n");
-        status = "hợp lệ · CN=Việt · " + signed + " file";
+        status = "hợp lệ · CN=noxbyte · " + signed + " file";
         return true;
     }
 
@@ -82,7 +82,7 @@ public final class JarSignatureCheck {
                 && (n.endsWith(".SF") || n.endsWith(".RSA") || n.endsWith(".DSA") || n.endsWith(".EC")));
     }
 
-    private static boolean signedByViet(CodeSigner[] signers) {
+    private static boolean signedByNoxbyte(CodeSigner[] signers) {
         for (CodeSigner s : signers) {
             for (Certificate c : s.getSignerCertPath().getCertificates()) {
                 try {
@@ -91,7 +91,7 @@ public final class JarSignatureCheck {
                     for (byte b : d) {
                         hex.append(String.format("%02X", b));
                     }
-                    if (hex.toString().equals(VIET_SHA256)) {
+                    if (hex.toString().equals(SIGNER_SHA256)) {
                         return true;
                     }
                 } catch (Exception ignored) {
@@ -102,7 +102,7 @@ public final class JarSignatureCheck {
     }
 
     private static boolean fail(String why) {
-        Logger.error("KIỂM TRA CHỮ KÝ VIỆT THẤT BẠI: " + why + "\nServer không khởi động. Hãy dùng bản 20.jar gốc đã ký.\n");
+        Logger.error("KIỂM TRA CHỮ KÝ NOXBYTE THẤT BẠI: " + why + "\nServer không khởi động. Hãy dùng bản 20.jar gốc đã ký.\n");
         return false;
     }
 }
