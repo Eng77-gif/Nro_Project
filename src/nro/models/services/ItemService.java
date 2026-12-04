@@ -735,6 +735,7 @@ public class ItemService {
             1792, 1791, 1794, 1793, 1828, 1668, 1568, 1572, // stats_anh_1124c
             584, 524, 525, // Cải trang Thỏ Bunma, Android 19 / 20 (ảnh 04/12)
             1732, 1396, // CT Black Goku, Cải trang Super Píc (ảnh 04/12)
+            1676, // Phong hỏa luân (ảnh 04/12)
             1021, 1870, 1875, 1881, 1562, // Búa Mjolnir, Pet Pikachu, Cờ Quả Cầu Pokemon, Pet Meowth, Mặt trời tí hon (ảnh 25/11)
             1746, // CT Cađíc SSJ Blue: chỉ số như CT Goku SSJ Blue (trước thiếu, ra chỉ số tạm 30%)
             955, 1208, 1579, 1580, 1581, 1583, 1584, 1585, 1586, // chỉ số theo ảnh (stats_anh_1124b); Goku giỗ tổ 1996 / GT Kid 1955 / Cánh hào khí 1998 chỉ số ngẫu nhiên: không đổi món cũ

@@ -1554,6 +1554,12 @@ public class Dot139Migration {
             writeStats(con, new int[][][]{{{1415}, {50, 20}, {77, 20}, {103, 20}, {3, 100}, {4, 2}, {5, 15}}});
             update(con, "insert into server_migration (name) values ('mo_lai_ct_dr_myuu')");
         }
+        if (!exists(con, "select 1 from server_migration where name = 'phong_hoa_luan_theo_anh'")) {
+            // theo ảnh: Phong hỏa luân (SĐ 8%, HP 10%, KI 8%, chí mạng 9%, không giao dịch)
+            writeStats(con, new int[][][]{{{1676}, {50, 8}, {77, 10}, {103, 8}, {14, 9}}});
+            update(con, "insert into item_template_option (template_id, option_id, param, param_max, chance, group_id) select 1676, 30, 0, 0, 100, 0 from dual where not exists (select 1 from item_template_option where template_id = 1676 and option_id = 30)");
+            update(con, "insert into server_migration (name) values ('phong_hoa_luan_theo_anh')");
+        }
         if (!exists(con, "select 1 from server_migration where name = 'ct_dr_myuu_part'")) {
             // Cải trang Dr Myuu mặc hình NPC Dr. Myuu (part 258 / 259 / 260, icon 2653 - 2683 lấy từ gói x4 anh gửi 04/12)
             update(con, "update item_template set head = 258, body = 259, leg = 260 where id = 1415");
