@@ -1555,6 +1555,17 @@ public class Dot139Migration {
             writeStats(con, new int[][][]{{{1415}, {50, 20}, {77, 20}, {103, 20}, {3, 100}, {4, 2}, {5, 15}}});
             update(con, "insert into server_migration (name) values ('mo_lai_ct_dr_myuu')");
         }
+        if (!exists(con, "select 1 from server_migration where name = 'capsule_ct_vip_chi_so_chuan'")) {
+            // Capsule cải trang VIP (1947): thêm mọi cải trang đã chỉnh chỉ số chuẩn (writeStats theo ảnh), cùng kiểu dòng sẵn có (vĩnh viễn, trọng số 10);
+            // nguồn ra Capsule cải trang VIP (các hộp) khó hơn: trọng số 30 -> 10, 60 -> 20
+            int[] cts = {283,386,387,388,389,390,391,392,393,394,408,421,422,463,580,581,582,583,584,591,592,593,594,618,619,620,621,622,623,624,625,626,629,633,634,635,636,637,642,643,644,645,646,676,678,679,680,681,710,711,719,730,731,732,754,755,756,806,819,843,844,845,846,847,848,853,854,855,856,857,858,860,862,863,864,876,883,884,898,904,905,906,907,911,912,913,914,941,946,948,952,977,1041,1042,1090,1104,1105,1106,1200,1208,1209,1210,1235,1371,1378,1381,1384,1385,1391,1396,1415,1469,1470,1471,1476,1484,1485,1486,1499,1500,1557,1587,1588,1589,1590,1593,1595,1599,1600,1601,1632,1657,1674,1684,1693,1705,1708,1710,1732,1742,1743,1745,1746,1775,1777,1778,1785,1795,1797,1800,1803,1810,1811,1889,1991,1992,1996,1997,2125};
+            for (int id : cts) {
+                update(con, "insert into item_box_reward (box_id, item_id, qty_min, qty_max, weight, hsd_days, perm_rate, pity) select 1947, " + id + ", 1, 1, 10, '', 0, 0 "
+                        + "from item_template where id = " + id + " and type = 5 and not exists (select 1 from item_box_reward where box_id = 1947 and item_id = " + id + ")");
+            }
+            update(con, "update item_box_reward set weight = greatest(1, round(weight / 3)) where item_id = 1947");
+            update(con, "insert into server_migration (name) values ('capsule_ct_vip_chi_so_chuan')");
+        }
         if (!exists(con, "select 1 from server_migration where name = 'hop_qua_vinh_vien_1b'")) {
             // quà trong hộp có hạn (cải trang, đeo lưng, ván bay, pet): 1% ra vĩnh viễn; CT Berus (2082), CT Nappa Aura (2075): 0,1%
             update(con, "update item_box_reward r join item_template t on t.id = r.item_id set r.perm_rate = 1 where r.hsd_days <> '' "

@@ -2880,3 +2880,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Thông báo info me (con báo tin): đến dồn dập thì xếp hàng tối đa 3 cái, hiện lần lượt cách 2,5 giây (trùng thì bỏ), thay cho chỉ giữ cái mới nhất làm mất thông báo trước (vd. nạp web: Fan cứng bị Hộp quà đè, lên hành tinh Cold mất dòng 'Bạn đã đến hành tinh Cold').
 - Điểm sự kiện (điểm Quy Lão) chỉ có qua nạp web: bỏ cộng điểm khi hạ boss, đổi quà shop sự kiện, đổi thỏi vàng.
 - Quà có hạn trong hộp (cải trang, đeo lưng, ván bay, pet...): tỉ lệ ra vĩnh viễn 1%; CT Berus (2082), CT Nappa Aura (2075): 0,1%.
+- Capsule cải trang VIP (1947): thêm 159 cải trang đã có chỉ số chuẩn (vĩnh viễn, trọng số 10 như các món sẵn có, tổng 191 món); các hộp ra Capsule cải trang VIP giảm trọng số còn 1/3 (~3% -> ~1%).
