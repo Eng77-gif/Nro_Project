@@ -425,6 +425,33 @@ public class SeasonEventService implements Runnable {
         return out;
     }
 
+    /** Sự kiện Black Friday (thêm bằng Dot139Migration, mã tự tăng nên nhận theo tên). */
+    public static final String BLACK_FRIDAY_NAME = "Black Friday";
+
+    public boolean isBlackFriday() {
+        for (Season s : seasons.values()) {
+            if (s.active && BLACK_FRIDAY_NAME.equals(s.name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Shop Black Friday: trên 10 tỷ sức mạnh hoặc có danh hiệu Fan cứng (hiệu ứng 228) còn hạn. */
+    private static boolean blackFridayAllowed(Player pl) {
+        if (pl.nPoint != null && pl.nPoint.power > 10_000_000_000L) {
+            return true;
+        }
+        if (pl.dataBadges != null) {
+            for (nro.models.player_badges.BadgesData d : pl.dataBadges) {
+                if (d.idBadGes == 228 && d.timeofUseBadges > System.currentTimeMillis()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public boolean isActive(int seasonId) {
         Season s = seasons.get(seasonId);
         return s != null && s.active;
@@ -2535,7 +2562,7 @@ public class SeasonEventService implements Runnable {
         nro.models.shop.TabShop tab = new nro.models.shop.TabShop();
         tab.shop = shop;
         tab.id = -1;
-        tab.name = quyLao ? "Đổi\nthưởng" : "Shop\nsự kiện";
+        tab.name = quyLao ? "Đổi\nthưởng" : BLACK_FRIDAY_NAME.equals(s.name) ? "Black\nFriday" : "Shop\nsự kiện";
         Map<Integer, Exchange> map = new LinkedHashMap<>();
         // Chi Chi: 2 sự kiện cùng bật thì đồ sự kiện trước ở trên, sự kiện sau ở dưới
         List<Exchange> all = new ArrayList<>();
@@ -2642,6 +2669,10 @@ public class SeasonEventService implements Runnable {
         Exchange e = m == null ? null : m.get(tempId);
         if (e == null || e.season == null || !e.season.active) {
             Service.gI().sendThongBao(pl, "Sự kiện đã kết thúc");
+            return;
+        }
+        if (BLACK_FRIDAY_NAME.equals(e.season.name) && !blackFridayAllowed(pl)) {
+            Service.gI().sendThongBao(pl, "Nhân vật trên 10 tỷ sức mạnh hoặc có danh hiệu Fan cứng mới mua được vật phẩm Black Friday");
             return;
         }
         if (maxTimes(pl, e) <= 0) {

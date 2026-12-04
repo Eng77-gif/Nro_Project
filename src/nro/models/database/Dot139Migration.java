@@ -1471,6 +1471,61 @@ public class Dot139Migration {
             update(con, "update item_template_option set chance = 20 where option_id = 106 and template_id in (1590, 1746)");
             update(con, "insert into server_migration (name) values ('ct_ssj_blue_chong_lanh_20')");
         }
+        if (!exists(con, "select 1 from server_migration where name = 'su_kien_black_friday'")) {
+            // Sự kiện Black Friday (bài diễn đàn bản chính thức): 27/11 - hết 05/12; shop Chi Chi giảm giá (trên 10 tỷ SM / Fan cứng),
+            // mở rộng rương / hành trang -50%, shop Urôn -50% (ShopService), đua top Hộp quà Black Friday
+            int sid;
+            try (Statement st = con.createStatement(); ResultSet rs = st.executeQuery("select id from season_event where name = 'Black Friday'")) {
+                sid = rs.next() ? rs.getInt(1) : -1;
+            }
+            if (sid < 0) {
+                try (Statement st = con.createStatement(); ResultSet rs = st.executeQuery("select coalesce(max(id), 0) + 1 from season_event")) {
+                    rs.next();
+                    sid = rs.getInt(1);
+                }
+                try (java.sql.PreparedStatement ps = con.prepareStatement("insert into season_event (id, name, lunar, month, day, days_before, days_after, enabled, bosses, description) values (?, 'Black Friday', 0, 11, 27, 0, 8, 1, '', ?)")) {
+                    ps.setInt(1, sid);
+                    ps.setString(2, "Ghé shop Chi Chi săn ưu đãi (nhân vật trên 10 tỷ sức mạnh hoặc có danh hiệu Fan cứng), mở rộng rương và hành trang giảm 50%, "
+                            + "kỹ năng shop Urôn giảm 50%, đua top Hộp quà Black Friday. Thời gian: 27/11 đến hết 05/12.");
+                    ps.executeUpdate();
+                }
+            }
+            int top = sid * 100 + 1;
+            update(con, "delete from season_event_exchange where event_id = " + sid);
+            // {mã, giá ngọc, hạn ngày (0 = vĩnh viễn), điểm top}
+            int[][] shop = {{1800, 10, 0, 0}, {1747, 19, 30, 1}, {1591, 49, 30, 0}, {1553, 1599, 0, 0}, {549, 499, 0, 0}, {632, 299, 0, 0},
+                {454, 399, 0, 0}, {194, 499, 0, 0}, {1415, 5999, 0, 0}, {1113, 1799, 0, 0}, {1541, 1999, 0, 0}, {1396, 5999, 0, 0},
+                {526, 799, 0, 0}, {527, 899, 0, 0}, {528, 999, 0, 0}, {744, 99, 0, 0}, {1208, 499, 0, 0}, {1209, 499, 0, 0}, {1210, 499, 0, 0},
+                {1945, 49, 0, 0}, {409, 2499, 0, 0}, {524, 799, 0, 0}, {525, 899, 0, 0}, {630, 200, 0, 0}, {631, 300, 0, 0}, {2021, 9000, 0, 0}};
+            try (java.sql.PreparedStatement ps = con.prepareStatement("insert into season_event_exchange (event_id, grp, name, need, gem, reward_item, reward_qty, reward_days, top_id, top_point, npc) "
+                    + "select ?, 'Cửa\nhàng', name, '', ?, id, 1, ?, ?, ?, '81' from item_template where id = ?")) {
+                for (int[] r : shop) {
+                    ps.setInt(1, sid);
+                    ps.setInt(2, r[1]);
+                    ps.setString(3, r[2] > 0 ? String.valueOf(r[2]) : "");
+                    ps.setInt(4, r[3] > 0 ? top : 0);
+                    ps.setInt(5, r[3]);
+                    ps.setInt(6, r[0]);
+                    ps.executeUpdate();
+                }
+            }
+            update(con, "delete from season_event_top where id = " + top);
+            update(con, "insert into season_event_top (id, event_id, name) values (" + top + ", " + sid + ", 'Hộp quà Black Friday')");
+            update(con, "delete from season_event_top_reward where top_id = " + top);
+            // {hạng từ, đến, mã, số lượng, điểm tối thiểu}: Rađa VIP 1809, Cuốn sách cũ 1283, Capsule 1 món KH 1559, Cápsule vỡ 1634, Khóa chỉ số bông tai 3 2046,
+            // Năng lượng tà ác 2098, Con dấu VIP 2122, Phiếu đổi Cápsule 1690, Mảnh Cápsule vỡ 1909; TOP 1 đạt 41.250 điểm thêm Hộp quà Set kích hoạt 3 sao 1537
+            int[][] rw = {{1, 1, 1809, 100, 0}, {1, 1, 1283, 70, 0}, {1, 1, 1559, 3, 0}, {1, 1, 1634, 3, 0}, {1, 1, 2046, 10, 0}, {1, 1, 2098, 999, 0}, {1, 1, 2122, 2, 0},
+                {1, 1, 1537, 1, 41250},
+                {2, 2, 1809, 50, 0}, {2, 2, 1283, 60, 0}, {2, 2, 1559, 2, 0}, {2, 2, 1634, 2, 0}, {2, 2, 2046, 5, 0}, {2, 2, 2098, 500, 0}, {2, 2, 2122, 1, 0},
+                {3, 3, 1809, 30, 0}, {3, 3, 1283, 50, 0}, {3, 3, 1559, 1, 0}, {3, 3, 1634, 1, 0}, {3, 3, 2046, 2, 0}, {3, 3, 2098, 200, 0},
+                {4, 10, 1809, 20, 0}, {4, 10, 1283, 20, 0}, {4, 10, 1690, 50, 0}, {4, 10, 1909, 100, 0}, {4, 10, 2098, 20, 0},
+                {11, 50, 1809, 10, 0}, {11, 50, 1283, 10, 0}, {11, 50, 1690, 20, 0}, {11, 50, 1909, 20, 0},
+                {51, 100, 1809, 5, 0}, {51, 100, 1283, 5, 0}, {51, 100, 1690, 10, 0}};
+            for (int[] r : rw) {
+                update(con, "insert into season_event_top_reward (top_id, rank_from, rank_to, item_id, qty, hsd_days, min_point) values (" + top + ", " + r[0] + ", " + r[1] + ", " + r[2] + ", " + r[3] + ", '', " + r[4] + ")");
+            }
+            update(con, "insert into server_migration (name) values ('su_kien_black_friday')");
+        }
         if (!exists(con, "select 1 from server_migration where name = 'mo_lai_ct_dr_myuu'")) {
             // mở lại Cải trang Dr Myuu (trước gỡ vì chưa có hình; anh bổ sung icon / part sau), chỉ số theo ảnh
             update(con, "update item_template set NAME = 'Cải trang Dr Myuu', description = 'Vật phẩm sự kiện', TYPE = 5, gender = 3, icon_id = 12098 where id = 1415");

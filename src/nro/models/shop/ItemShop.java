@@ -29,6 +29,8 @@ public class ItemShop {
     public int iconSpec;
 
     public int cost;
+    /** giá gốc khi cửa hàng giảm giá theo sự kiện (vd. Black Friday shop Urôn -50%) */
+    public int baseCost = -1;
 
     public ItemShop() {
         this.options = new ArrayList<>();

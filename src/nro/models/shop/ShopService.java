@@ -79,8 +79,15 @@ public class ShopService {
                         case 517:
                         case 518: // mở rộng hành trang / rương đồ: giảm 30% trong sự kiện hè 3
                             int base = item.temp.id == 517 ? 100 : 50_000_000;
-                            item.cost = nro.models.services.SeasonEventService.gI().isActive(nro.models.services.SeasonEventService.SUMMER_3) ? base * 7 / 10 : base;
+                            item.cost = nro.models.services.SeasonEventService.gI().isBlackFriday() ? base / 2 // Black Friday: -50%
+                                    : nro.models.services.SeasonEventService.gI().isActive(nro.models.services.SeasonEventService.SUMMER_3) ? base * 7 / 10 : base;
                             break;
+                    }
+                    if (tagName.equals("URON")) { // Black Friday: kỹ năng shop Urôn -50%
+                        if (item.baseCost < 0) {
+                            item.baseCost = item.cost;
+                        }
+                        item.cost = nro.models.services.SeasonEventService.gI().isBlackFriday() ? Math.max(1, item.baseCost / 2) : item.baseCost;
                     }
                 }
             }
