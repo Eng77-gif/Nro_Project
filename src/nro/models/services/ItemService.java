@@ -788,6 +788,14 @@ public class ItemService {
 
     public void refreshTitle(Item it) {
         fillThanLinh(it); // đồ Thần Linh thiếu chỉ số gốc (hành trang / rương)
+        if (it != null && it.template != null && it.template.id == 1947) { // Capsule cải trang VIP cũ: thêm Ký gửi ngọc, Không giao dịch
+            for (int op : new int[]{87, 30}) {
+                if (it.getOptionById(op) == null) {
+                    it.itemOptions.add(new Item.ItemOption(op, 0));
+                }
+            }
+            return;
+        }
         if (fixPhaoHoaNro(it)) {
             return;
         }
