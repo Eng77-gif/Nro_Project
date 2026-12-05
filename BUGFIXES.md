@@ -2888,3 +2888,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Capsule cải trang VIP: luôn đặt mọi cải trang cùng trọng số (chia đều tỉ lệ, 191 món ~0,52%/món).
 - Đua top đã kết thúc: hết hạn chót nhận giải thì ẩn khỏi Chi Chi cùng lúc với xoá quà chưa nhận (thống nhất tính theo ngày: datediff, trước đây ẩn / xoá theo giờ chốt nên còn hiện '(0 ngày nữa)').
 - nro_termux.sh: xoá cả vùng cuộn (\e[3J) mỗi lần vẽ lại menu / màn hình con, hết cảnh kéo lên thấy hàng chục khung TRẠNG THÁI chồng nhau.
+- Mua nhiều ở shop Santa / cửa hàng sự kiện (Chi Chi, Quy Lão), mở hòm hiệu ứng (Halloween...), tỉa hoa hồng: ngoài nhân vật nói còn hiện info me cùng nội dung.

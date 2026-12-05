@@ -640,6 +640,7 @@ public class ShopService {
         InventoryService.gI().sendItemBags(player);
         Service.gI().sendMoney(player);
         Service.gI().chat(player, "Bạn đã mua thành công " + n + " " + is.temp.name);
+        Service.gI().sendThongBao(player, "Bạn đã mua thành công " + n + " " + is.temp.name); // info me cùng nội dung
     }
 
     private boolean subMoneyByItemShop(Player player, ItemShop is) {

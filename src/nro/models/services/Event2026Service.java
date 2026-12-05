@@ -297,6 +297,7 @@ public class Event2026Service {
         java.util.concurrent.CompletableFuture.delayedExecutor(3000, java.util.concurrent.TimeUnit.MILLISECONDS).execute(() -> {
             if (pl.zone != null && got != null) {
                 Service.gI().chat(pl, "Bạn nhận được " + got);
+                Service.gI().sendThongBao(pl, "Bạn nhận được " + got); // info me cùng nội dung
             }
         });
     }
