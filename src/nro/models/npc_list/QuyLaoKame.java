@@ -391,11 +391,8 @@ public class QuyLaoKame extends Npc {
                 act.add(8);
                 if (nro.models.services.SeasonEventService.gI().isActiveName(nro.models.services.SeasonEventService.QUY_LAO_NAME)) {
                     // đua top tặng bộ ngọc rồng: sự kiện riêng, bật / tắt trên web panel
-                    menu.add("Đua top\nngọc rồng\n[" + player.qlPoints + "]");
+                    menu.add("Giao\n7 viên\nngọc rồng"); // nút của sự kiện phụ tặng bộ ngọc rồng cho Quy Lão (không thuộc 20/11)
                     act.add(4);
-                } else if (nro.models.services.SeasonEventService.gI().isActive(nro.models.services.SeasonEventService.TEACHERS_DAY)) {
-                    menu.add("Giao\n7 viên\nngọc rồng"); // đua top 20/11 (xem top ở Chi Chi)
-                    act.add(7);
                 }
                 if (nro.models.services.SeasonEventService.gI().isActive(TRUNG_THU)) {
                     // nội dung riêng của sự kiện Trung Thu
@@ -482,11 +479,6 @@ public class QuyLaoKame extends Npc {
                     case 2 -> NpcService.gI().createTutorial(player, tempId, this.avartar, Event2026Service.gI().topText());
                 }
                 break;
-            case MENU_GIAO_NR:
-                if (select <= 1 && nro.models.services.SeasonEventService.gI().isActive(nro.models.services.SeasonEventService.TEACHERS_DAY)) {
-                    Event2026Service.gI().giveDragonBallSet(player, select == 1);
-                }
-                break;
             case MENU_QUA_TRUNG_THU:
                 switch (select) {
                     case 0 -> Event2026Service.gI().exchangeTrangTron(player);
@@ -520,9 +512,9 @@ public class QuyLaoKame extends Npc {
                 handleKOLQuest(player, true);
                 break;
             case 4:
-                this.createOtherMenu(player, MENU_DUA_TOP, "Tặng ta 1 bộ ngọc rồng 1 - 7 sao để nhận 1 điểm đua top.\n"
+                this.createOtherMenu(player, MENU_DUA_TOP, "Giao ta 1 bộ ngọc rồng 1 - 7 sao để nhận 1 điểm đua top.\n"
                         + "Điểm của con: " + player.qlPoints + "\nTop 1 - 100 nhận Ván Rồng 7 Sao và nhiều phần quà, top 1 - 3 nhận thêm hào quang " + Event2026Service.TOP_AURA_DAYS + " ngày",
-                        "Tặng\n1 bộ", "Tặng\ntất cả", "Xem top", "Đóng");
+                        "Giao\n1 bộ", "Giao\ntất cả", "Xem top", "Đóng");
                 break;
             case 5:
                 this.createOtherMenu(player, MENU_QUA_TRUNG_THU, "Quà Trăng Tròn: " + Event2026Service.TRANG_TRON_POINT + " điểm sự kiện\n"
@@ -536,16 +528,11 @@ public class QuyLaoKame extends Npc {
                 this.createOtherMenu(player, MENU_KOL, "Nhiệm Vụ KOL đã diễn ra.\nMua thêm vé Vip để nhận nhiều phần thưởng hơn",
                         "Nhận quà\nKOL", "Nhận quà\nKOL VIP", "Đóng");
                 break;
-            case 7:
-                this.createOtherMenu(player, MENU_GIAO_NR, "Giao ta 1 bộ ngọc rồng 1 - 7 sao để nhận 1 điểm đua top Giao 7 viên ngọc rồng.\nXem bảng xếp hạng ở Chi Chi",
-                        "Giao\n1 bộ", "Giao\ntất cả", "Đóng");
-                break;
         }
     }
 
     private static final int MENU_DUA_TOP = 2026_1;
     private static final int MENU_QUA_TRUNG_THU = 2026_2;
-    private static final int MENU_GIAO_NR = 2026_3;
     private static final int MENU_KOL = 2026_4;
 
     private void handleTalk(Player player) {

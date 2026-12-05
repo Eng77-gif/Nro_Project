@@ -227,6 +227,15 @@ public class Dot141Migration {
                 renumberEvents(con);
                 update(con, "insert into server_migration (name) values ('danh_lai_id_su_kien')");
             }
+            if (!exists(con, "select 1 from server_migration where name = 'giao_nr_ve_quy_lao'")) {
+                // "Giao 7 viên ngọc rồng" là của sự kiện phụ Quy Lão: bỏ đua top này khỏi 20/11
+                String t = "(select id from season_event_top where name = 'Giao 7 viên ngọc rồng')";
+                for (String tb : new String[]{"season_event_top_reward", "season_event_top_closed", "season_event_reward_pending", "season_event_point"}) {
+                    update(con, "delete from " + tb + " where top_id in " + t);
+                }
+                update(con, "delete from season_event_top where name = 'Giao 7 viên ngọc rồng'");
+                update(con, "insert into server_migration (name) values ('giao_nr_ve_quy_lao')");
+            }
             if (!exists(con, "select 1 from server_migration where name = 'su_kien_phu'")) {
                 // anh yêu cầu: mục sự kiện phụ (tặng ngọc rồng Quy Lão, đập đồ 10 sao pha lê), chỉ chạy khi bật tay, đặt được ngày
                 update(con, "alter table season_event add column if not exists phu tinyint not null default 0, add column if not exists start_at date null, add column if not exists end_at date null");

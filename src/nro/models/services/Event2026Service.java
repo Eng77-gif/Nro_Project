@@ -725,7 +725,6 @@ public class Event2026Service {
         if (SeasonEventService.gI().isActiveName(SeasonEventService.QUY_LAO_NAME)) {
             PlayerExtraDAO.addQlPoints(pl, sets);
         }
-        SeasonEventService.gI().addTopPointById(802, pl, sets); // đua top 20/11 "Giao 7 viên ngọc rồng" (chỉ khi 20/11 đang chạy)
         InventoryService.gI().sendItemBags(pl);
         Service.gI().sendThongBao(pl, "Đã giao " + sets + " bộ 7 viên ngọc rồng" + (SeasonEventService.gI().isActiveName(SeasonEventService.QUY_LAO_NAME) ? ", điểm đua top hiện tại: " + pl.qlPoints : ""));
     }
