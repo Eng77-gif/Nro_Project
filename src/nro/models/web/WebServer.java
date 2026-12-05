@@ -570,7 +570,7 @@ public class WebServer {
         String select = "select (select count(*) from web_post_like l where l.post_id=web_post.id) likes, exists(select 1 from web_post_like l where l.post_id=web_post.id and l.account_id=" + (s == null ? -1 : s.accountId) + ") liked, photo, id, title, author, target, status, pinned, replies, left(content, 240) excerpt, "
                 + "coalesce((select is_admin from account where account.id = web_post.account_id), 0) is_admin, date_format(created_at, '%d/%m/%Y %H:%i') created_at, "
                 + "date_format(updated_at, '%d/%m/%Y %H:%i') updated_at from web_post where ";
-        String order = "latest".equals(f) ? " order by web_post.created_at desc, id desc" : " order by pinned desc, web_post.created_at desc, id desc";
+        String order = " order by web_post.created_at desc, id desc"; // mới trên, cũ dưới (ghim chỉ là nhãn)
         boolean mixed = kind.equals("forum") && (f.isEmpty() || f.equals("all"));
         String admin = "exists(select 1 from account ac where ac.id=web_post.account_id and ac.is_admin=1)";
         List<Map<String,Object>> rows = new ArrayList<>();
