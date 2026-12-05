@@ -2882,3 +2882,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Quà có hạn trong hộp (cải trang, đeo lưng, ván bay, pet...): tỉ lệ ra vĩnh viễn 1%; CT Berus (2082), CT Nappa Aura (2075): 0,1%.
 - Capsule cải trang VIP (1947): thêm 159 cải trang đã có chỉ số chuẩn (vĩnh viễn, trọng số 10 như các món sẵn có, tổng 191 món); các hộp ra Capsule cải trang VIP giảm trọng số còn 1/3 (~3% -> ~1%).
 - Mở Capsule cải trang VIP ra cải trang: thông báo server 'Chúc mừng <tên> đã may mắn mở Capsule cải trang VIP nhận được <cải trang> hạn dùng vĩnh viễn'.
+- Hộp quà Black Friday (1747) theo ảnh: Hộp nâng cấp đồ thiên sứ, Rương sao pha lê VIP, CT Black Goku / Lưỡi hái / CT Android 21 Thân Thiện / Cánh thiên sứ hắc ám (15-30 ngày, 1% vĩnh viễn), Cuốn sách cũ, Đá bảo vệ, Mảnh Đội trưởng vàng, Rương mảnh thiên sứ x5, Capsule cải trang VIP, Hộp sao pha lê vàng (mới 2127: Sao pha lê vàng, vàng cấp 2, 9 loại lấp lánh). vsItem 47.

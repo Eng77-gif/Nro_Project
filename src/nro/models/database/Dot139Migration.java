@@ -1555,6 +1555,24 @@ public class Dot139Migration {
             writeStats(con, new int[][][]{{{1415}, {50, 20}, {77, 20}, {103, 20}, {3, 100}, {4, 2}, {5, 15}}});
             update(con, "insert into server_migration (name) values ('mo_lai_ct_dr_myuu')");
         }
+        if (!exists(con, "select 1 from server_migration where name = 'hop_black_friday_theo_anh'")) {
+            // Hộp sao pha lê vàng (mới, 2127, tạm hình Rương sao pha lê VIP): ra Sao pha lê vàng, vàng cấp 2, 9 loại Sao pha lê lấp lánh
+            update(con, "insert into item_template (id, TYPE, gender, NAME, description, level, icon_id, part, is_up_to_up, power_require, gold, gem, head, body, leg) "
+                    + "select 2127, 27, 3, 'Hộp sao pha lê vàng', 'Vật phẩm sự kiện', 0, 12180, -1, 1, 0, 0, 0, -1, -1, -1 from dual where not exists (select 1 from item_template where id = 2127)");
+            update(con, "delete from item_box_reward where box_id = 2127");
+            update(con, "insert into item_box_reward (box_id, item_id, qty_min, qty_max, weight, hsd_days, perm_rate, pity) values "
+                    + "(2127, 446, 1, 3, 40, '', 0, 0), (2127, 1421, 1, 1, 20, '', 0, 0), (2127, 1426, 1, 1, 5, '', 0, 0), (2127, 1427, 1, 1, 5, '', 0, 0), "
+                    + "(2127, 1428, 1, 1, 5, '', 0, 0), (2127, 1429, 1, 1, 5, '', 0, 0), (2127, 1430, 1, 1, 5, '', 0, 0), (2127, 1431, 1, 1, 5, '', 0, 0), "
+                    + "(2127, 1432, 1, 1, 5, '', 0, 0), (2127, 1433, 1, 1, 5, '', 0, 0), (2127, 1434, 1, 1, 5, '', 0, 0)");
+            // Hộp quà Black Friday (1747) theo ảnh: Hộp nâng cấp đồ thiên sứ, Rương sao pha lê VIP, CT Black Goku 15-30 ngày, Lưỡi hái 15-30 ngày, Cuốn sách cũ,
+            // Đá bảo vệ, Mảnh Đội trưởng vàng, Rương mảnh thiên sứ x5, CT Android 21 Thân Thiện, Cánh thiên sứ hắc ám, Capsule cải trang VIP, Hộp sao pha lê vàng
+            update(con, "delete from item_box_reward where box_id = 1747");
+            update(con, "insert into item_box_reward (box_id, item_id, qty_min, qty_max, weight, hsd_days, perm_rate, pity) values "
+                    + "(1747, 2090, 1, 1, 5, '', 0, 0), (1747, 1453, 1, 1, 10, '', 0, 0), (1747, 1732, 1, 1, 8, '15,30', 1, 0), (1747, 1706, 1, 1, 8, '15,30', 1, 0), "
+                    + "(1747, 1283, 1, 3, 15, '', 0, 0), (1747, 1143, 1, 2, 15, '', 0, 0), (1747, 956, 1, 3, 15, '', 0, 0), (1747, 1173, 5, 5, 10, '', 0, 0), "
+                    + "(1747, 1708, 1, 1, 8, '15,30', 1, 0), (1747, 1149, 1, 1, 8, '15,30', 1, 0), (1747, 1947, 1, 1, 3, '', 0, 0), (1747, 2127, 1, 1, 10, '', 0, 0)");
+            update(con, "insert into server_migration (name) values ('hop_black_friday_theo_anh')");
+        }
         if (!exists(con, "select 1 from server_migration where name = 'capsule_ct_vip_chi_so_chuan'")) {
             // Capsule cải trang VIP (1947): thêm mọi cải trang đã chỉnh chỉ số chuẩn (writeStats theo ảnh), cùng kiểu dòng sẵn có (vĩnh viễn, trọng số 10);
             // nguồn ra Capsule cải trang VIP (các hộp) khó hơn: trọng số 30 -> 10, 60 -> 20
