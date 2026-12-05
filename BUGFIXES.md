@@ -2886,3 +2886,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Mở hộp quà ra món có thể có hạn nhưng trúng vĩnh viễn (1% / 0,1%...): luôn thông báo server 'Chúc mừng <tên> đã may mắn mở <hộp> nhận được <món> hạn dùng vĩnh viễn'. Hộp sao pha lê vàng dùng hình 17844 (bản chính thức). vsItem 48.
 - Hộp quà Black Friday: Capsule cải trang VIP còn 1% (tỉ lệ các món khác giữ nguyên tương quan).
 - Capsule cải trang VIP: luôn đặt mọi cải trang cùng trọng số (chia đều tỉ lệ, 191 món ~0,52%/món).
+- Đua top đã kết thúc: hết hạn chót nhận giải thì ẩn khỏi Chi Chi cùng lúc với xoá quà chưa nhận (thống nhất tính theo ngày: datediff, trước đây ẩn / xoá theo giờ chốt nên còn hiện '(0 ngày nữa)').

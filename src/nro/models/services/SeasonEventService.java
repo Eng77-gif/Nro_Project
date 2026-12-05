@@ -565,8 +565,8 @@ public class SeasonEventService implements Runnable {
     private void dropExpiredRewards() {
         try (Connection con = LocalManager.getConnection(); java.sql.Statement st = con.createStatement()) {
             ensureRewardItemTable(con);
-            int n = st.executeUpdate("delete from season_event_reward_pending where created_at < now() - interval " + CLAIM_DAYS + " day");
-            n += st.executeUpdate("delete from season_event_reward_item where created_at < now() - interval " + CLAIM_DAYS + " day");
+            int n = st.executeUpdate("delete from season_event_reward_pending where datediff(now(), created_at) >= " + CLAIM_DAYS + "");
+            n += st.executeUpdate("delete from season_event_reward_item where datediff(now(), created_at) >= " + CLAIM_DAYS + "");
             if (n > 0) {
                 Logger.success("Xoá " + n + " quà đua top quá hạn nhận\n");
             }
@@ -2132,7 +2132,7 @@ public class SeasonEventService implements Runnable {
             try (java.sql.Statement st = con.createStatement()) {
                 st.executeUpdate("create table if not exists season_event_top_closed (top_id int primary key, closed_at timestamp not null default current_timestamp)");
             }
-            try (PreparedStatement ps = con.prepareStatement("select top_id from season_event_top_closed where closed_at > now() - interval " + CLAIM_DAYS + " day order by closed_at desc");
+            try (PreparedStatement ps = con.prepareStatement("select top_id from season_event_top_closed where datediff(now(), closed_at) < " + CLAIM_DAYS + " order by closed_at desc");
                     ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     int id = rs.getInt(1);
@@ -2273,7 +2273,7 @@ public class SeasonEventService implements Runnable {
         synchronized (pl) {
             try (Connection con = LocalManager.getConnection()) {
                 List<long[]> pend = new ArrayList<>();
-                try (PreparedStatement ps = con.prepareStatement("select id, top_id, rank_no, points from season_event_reward_pending where player_id = ? and (created_at is null or created_at > now() - interval " + CLAIM_DAYS + " day)")) {
+                try (PreparedStatement ps = con.prepareStatement("select id, top_id, rank_no, points from season_event_reward_pending where player_id = ? and (created_at is null or datediff(now(), created_at) < " + CLAIM_DAYS + ")")) {
                     ps.setLong(1, pl.id);
                     try (ResultSet rs = ps.executeQuery()) {
                         while (rs.next()) {
@@ -2354,7 +2354,7 @@ public class SeasonEventService implements Runnable {
     private void expandPending(Connection con, Player pl) throws Exception {
         ensureRewardItemTable(con);
         List<long[]> pend = new ArrayList<>();
-        try (PreparedStatement ps = con.prepareStatement("select id, top_id, rank_no, points, created_at from season_event_reward_pending where player_id = ? and (created_at is null or created_at > now() - interval " + CLAIM_DAYS + " day)")) {
+        try (PreparedStatement ps = con.prepareStatement("select id, top_id, rank_no, points, created_at from season_event_reward_pending where player_id = ? and (created_at is null or datediff(now(), created_at) < " + CLAIM_DAYS + ")")) {
             ps.setLong(1, pl.id);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -2398,7 +2398,7 @@ public class SeasonEventService implements Runnable {
         }
         try (Connection con = LocalManager.getConnection()) {
             ensureRewardItemTable(con);
-            try (PreparedStatement ps = con.prepareStatement("select 1 from season_event_reward_item where player_id = ? and created_at > now() - interval " + CLAIM_DAYS + " day limit 1")) {
+            try (PreparedStatement ps = con.prepareStatement("select 1 from season_event_reward_item where player_id = ? and datediff(now(), created_at) < " + CLAIM_DAYS + " limit 1")) {
                 ps.setLong(1, pl.id);
                 try (ResultSet rs = ps.executeQuery()) {
                     return rs.next();
@@ -2416,8 +2416,8 @@ public class SeasonEventService implements Runnable {
             synchronized (pl) {
                 expandPending(con, pl);
             }
-            try (PreparedStatement ps = con.prepareStatement("select id, top_id, rank_no, item_id, qty, days from season_event_reward_item where player_id = ? and created_at > now() - interval "
-                    + CLAIM_DAYS + " day order by id limit 120")) {
+            try (PreparedStatement ps = con.prepareStatement("select id, top_id, rank_no, item_id, qty, days from season_event_reward_item where player_id = ? and datediff(now(), created_at) < "
+                    + CLAIM_DAYS + " order by id limit 120")) {
                 ps.setLong(1, pl.id);
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
@@ -3055,7 +3055,7 @@ public class SeasonEventService implements Runnable {
 
     public boolean hasPendingReward(Player pl) {
         try (Connection con = LocalManager.getConnection();
-                PreparedStatement ps = con.prepareStatement("select 1 from season_event_reward_pending where player_id = ? and (created_at is null or created_at > now() - interval " + CLAIM_DAYS + " day) limit 1")) {
+                PreparedStatement ps = con.prepareStatement("select 1 from season_event_reward_pending where player_id = ? and (created_at is null or datediff(now(), created_at) < " + CLAIM_DAYS + ") limit 1")) {
             ps.setLong(1, pl.id);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next();
