@@ -54,10 +54,11 @@ public class SeasonEventService implements Runnable {
         return instance;
     }
 
-    public static final int GIO_TO = 4;
-    public static final int SUMMER = 5;
-    public static final int TEACHERS_DAY = 8; // Nhà giáo Việt Nam 20/11
-    public static final int SUMMER_1 = 5, SUMMER_2 = 21, SUMMER_3 = 19; // Sự kiện hè 2025: Ẩm thực mùa hè / Vi vu bãi biển / Săn thú cưng (gộp Pokémon)
+    // mã sự kiện đã đánh lại theo ngày (Dot141): 1 Halloween, 2 Nhà giáo 20/11, 3 Black Friday, 4 Giáng sinh; -1 = sự kiện đã xoá
+    public static final int GIO_TO = -1;
+    public static final int SUMMER = -1;
+    public static final int TEACHERS_DAY = 2; // Nhà giáo Việt Nam 20/11
+    public static final int SUMMER_1 = -1, SUMMER_2 = -1, SUMMER_3 = -1; // Sự kiện hè 2025 (đã xoá): Ẩm thực mùa hè / Vi vu bãi biển / Săn thú cưng (gộp Pokémon)
 
     // chỉ số menu ở NPC Santa
     public static final int MENU_LIST = 83000;
@@ -453,6 +454,7 @@ public class SeasonEventService implements Runnable {
                 list.add(s);
             }
         }
+        list.sort(java.util.Comparator.comparing((Season s) -> s.start, java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder()))); // theo ngày bắt đầu
         return list;
     }
 
@@ -2735,7 +2737,7 @@ public class SeasonEventService implements Runnable {
         }
     }
 
-    private static final int HALLOWEEN = 7;
+    private static final int HALLOWEEN = 1;
 
     /** Món trong cửa hàng sự kiện: chỉ số, dòng hạn dùng ("Hạn sử dụng X ngày" / "hoặc vĩnh viễn" / không dòng = vĩnh viễn), "Không giao dịch". */
     private nro.models.shop.ItemShop shopItem(nro.models.shop.TabShop tab, Exchange e) {

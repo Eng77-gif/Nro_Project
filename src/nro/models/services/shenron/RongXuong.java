@@ -28,7 +28,7 @@ public class RongXuong {
     public static final int BI_NGO_1_SAO = 702, BI_NGO_7_SAO = 708;
     public static final int PET_CERBERUS = 1654, QUA_TRUNG_MABU = 568, RUONG_SPL_VIP = 1453;
     public static final int MENU_SUMMON = 31720300, MENU_P1 = 31720301, MENU_P2 = 31720302, MENU_CONFIRM = 31720303;
-    private static final int HALLOWEEN = 7;
+    private static final int HALLOWEEN = 1; // mã đánh lại ở Dot141
     private static final long WAIT_MS = 5 * 60_000L, RESUMMON_MS = 60_000L, BUFF_MS = 30 * 60_000L;
     /** Hiệu ứng hình Rồng Xương trong data/effect (client không có hình rồng xương ở lệnh gọi rồng -83). */
     public static final int EFFECT_RONG_XUONG = 51;

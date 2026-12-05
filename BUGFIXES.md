@@ -2924,3 +2924,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Termux playit: dùng gói playit của kho TUR (bản GitHub tĩnh bị Android chặn e_type 2).
 - Panel sự kiện: xếp theo ngày diễn ra kỳ tới (đang/sắp diễn ra trước); xoá 3 sự kiện tự thêm Mưa vàng, Lễ hội Ngọc Rồng, Đá Ngũ Sắc (cả rơi đồ, đổi quà, top).
 - Sự kiện: chỉ giữ Halloween, 20/11, Giáng sinh, Black Friday; xoá mọi sự kiện khác cùng rơi đồ / đổi quà / NPC / quái / đua top (theo tên, mốc chi_giu_4_su_kien).
+- Đợt 141: đánh lại mã sự kiện theo ngày (1 Halloween, 2 Nhà giáo 20/11, 3 Black Friday, 4 Giáng sinh) kèm mọi bảng liên quan; hằng số sự kiện đã xoá về -1; danh sách sự kiện đang chạy (web, NPC) xếp theo ngày bắt đầu.

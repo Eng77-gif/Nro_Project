@@ -89,7 +89,7 @@ public class RewardService {
     public static final int[] GIO_TO_WHEEL_ITEMS = {
         860, 1022, 1013, 1207, 1213, 1112, 1205, 1230, 1557 // Mị Nương, Búa Stormbreaker, Kiếm ánh sáng, Pet Minion, Mèo Hoàng Thượng, Cây nắp ấm, Drabura hóa băng, Hào quang rực rỡ, Hắc Mị Nương
     };
-    public static final int GIO_TO_SEASON = 4;
+    public static final int GIO_TO_SEASON = -1; // sự kiện Giỗ tổ đã xoá (Dot141)
     public static final int GIO_TO_WHEEL_RATE = 5; // % mỗi ô quay
     private static final int SPIN_COUNTER = 1; // bộ đếm số lần quay của mùa Giỗ tổ (lưu đến hết sự kiện)
 

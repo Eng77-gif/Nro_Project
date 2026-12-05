@@ -223,8 +223,47 @@ public class Dot141Migration {
                 update(con, "insert into server_migration (name) values ('chi_giu_4_su_kien')");
                 Logger.success("Đợt 141: xoá " + del.size() + " sự kiện, giữ Halloween / 20/11 / Giáng sinh / Black Friday\n");
             }
+            if (!exists(con, "select 1 from server_migration where name = 'danh_lai_id_su_kien'")) {
+                renumberEvents(con);
+                update(con, "insert into server_migration (name) values ('danh_lai_id_su_kien')");
+            }
         } catch (Exception e) {
             Logger.error("Đợt 141: " + e.getMessage() + "\n");
         }
+    }
+
+    /** Đánh lại mã sự kiện 1, 2, 3... theo ngày trong năm (anh yêu cầu); dòng ẩn dùng mã âm đổi theo. */
+    static void renumberEvents(Connection con) throws Exception {
+        List<int[]> map = new ArrayList<>(); // {cũ, mới}
+        try (PreparedStatement ps = con.prepareStatement("select id from season_event order by month, day, id"); ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                map.add(new int[]{rs.getInt(1), map.size() + 1});
+            }
+        }
+        final int OFF = 100000; // đổi qua vùng tạm trước để không đụng mã đang có
+        String[] tabs = {"season_event_top", "season_event_drop", "season_event_exchange", "season_event_npc", "season_event_mob", "season_event_force"};
+        con.setAutoCommit(false);
+        try {
+            for (int[] m : map) {
+                update(con, "update season_event set id = " + (m[1] + OFF) + " where id = " + m[0]);
+                for (String t : tabs) {
+                    update(con, "update " + t + " set event_id = " + (m[1] + OFF) + " where event_id = " + m[0]);
+                    update(con, "update " + t + " set event_id = " + -(m[1] + OFF) + " where event_id = " + -m[0]);
+                }
+            }
+            update(con, "update season_event set id = id - " + OFF + " where id > " + OFF);
+            for (String t : tabs) {
+                update(con, "update " + t + " set event_id = event_id - " + OFF + " where event_id > " + OFF);
+                update(con, "update " + t + " set event_id = event_id + " + OFF + " where event_id < " + -OFF);
+            }
+            con.commit();
+        } catch (Exception e) {
+            con.rollback();
+            throw e;
+        } finally {
+            con.setAutoCommit(true);
+        }
+        update(con, "alter table season_event auto_increment = " + (map.size() + 1));
+        Logger.success("Đợt 141: đánh lại mã " + map.size() + " sự kiện theo ngày\n");
     }
 }
