@@ -2921,3 +2921,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Termux: serveo xin cổng cụ thể (cổng cũ / 14445 / ngẫu nhiên) vì không cấp cổng 0.
 - Termux mở ra ngoài: thay bore.pub/serveo (không dùng được) bằng playit.gg: liên kết tài khoản bằng link, chạy playitd nền, nhập địa chỉ tunnel cho người chơi.
 - Termux playit: liên kết bằng API (curl) thay playit-cli, chạy playitd qua proot (DNS /etc/resolv.conf), hiện lỗi thật.
+- Termux playit: dùng gói playit của kho TUR (bản GitHub tĩnh bị Android chặn e_type 2).

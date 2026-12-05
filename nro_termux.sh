@@ -243,24 +243,22 @@ status() {
 # ---------- Mở server cho người chơi ngoài qua playit.gg (miễn phí, địa chỉ cố định; tài khoản playit tạo 1 lần) ----------
 PK_FILE="$DIR/.termux_playit_key"   # khoá agent playit (bí mật, không đẩy lên git)
 PLOG=logs/playit.log
-PL_URL=https://github.com/playit-cloud/playit-agent/releases/latest/download
 game_on() { pgrep -f "playitd --secret-path" >/dev/null; }
 game_addr() { game_on && grep -oE '^[A-Za-z0-9.-]+:[0-9]+$' "$PUB_FILE" 2>/dev/null; }  # địa chỉ anh nhập từ trang playit
 game_port() { game_addr | cut -s -d: -f2; }
 game_host() { game_addr | cut -s -d: -f1; }
-playit_install() {
-    command -v proot >/dev/null || pkg install -y proot >/dev/null 2>&1 || { err "Không cài được proot (pkg install proot)."; return 1; }
-    command -v playitd >/dev/null && return 0
-    [ "$(uname -m)" = aarch64 ] || { err "playit chỉ hỗ trợ máy ARM 64-bit (máy này: $(uname -m))."; return 1; }
-    curl -fsSL -o "$PREFIX/bin/playitd" "$PL_URL/playit-linux-aarch64" && chmod 755 "$PREFIX/bin/playitd" || { rm -f "$PREFIX/bin/playitd"; err "Không tải được playitd."; return 1; }
+playit_install() {  # gói playit dựng cho Termux ở kho TUR (bản tĩnh trên GitHub bị Android chặn: "unexpected e_type: 2")
+    dpkg -s playit >/dev/null 2>&1 && return 0
+    rm -f "$PREFIX/bin/playitd" "$PREFIX/bin/playit-cli"  # bản GitHub tải trước đây
+    { dpkg -s tur-repo >/dev/null 2>&1 || pkg install -y tur-repo; } >/dev/null 2>&1
+    pkg install -y playit >/dev/null 2>&1 || { err "Không cài được playit (pkg install tur-repo && pkg install playit)."; return 1; }
 }
 game_start() {
     [ -s "$PK_FILE" ] || return 0
     game_on && return 0
     playit_install || return 1
     mkdir -p logs
-    # bản musl tĩnh đọc DNS ở /etc/resolv.conf (Android không có): proot gắn file của Termux vào đó
-    nohup proot -b "$PREFIX/etc/resolv.conf:/etc/resolv.conf" playitd --secret-path "$PK_FILE" --socket-path "$PREFIX/tmp/playitd.sock" > "$PLOG" 2>&1 &
+    nohup playitd --secret-path "$PK_FILE" --socket-path "$PREFIX/tmp/playitd.sock" > "$PLOG" 2>&1 &
     sleep 4; game_on || { err "playit tắt ngay, cuối log:"; tail -n 8 "$PLOG"; return 1; }
 }
 playit_api() { curl -s -m 20 -X POST "https://api.playit.gg/claim/$1" -H 'content-type: application/json' -d "$2"; }
