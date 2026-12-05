@@ -1563,6 +1563,10 @@ public class Dot139Migration {
             update(con, "insert into server_migration (name) values ('hop_bf_capsule_1pt')");
         }
         update(con, "update item_template set icon_id = 17844 where id = 2127 and icon_id = 12180");
+        for (int op : new int[]{87, 30}) { // Capsule cải trang VIP: Ký gửi ngọc, Không giao dịch
+            update(con, "insert into item_template_option (template_id, option_id, param, param_max, chance, group_id) select 1947, " + op + ", 0, 0, 100, 0 from dual "
+                    + "where not exists (select 1 from item_template_option where template_id = 1947 and option_id = " + op + ")");
+        }
         update(con, "delete from item_box_reward where box_id = 2127 and item_id not in (446, 1421, 1431)"); // Hộp sao pha lê vàng chỉ ra sao vàng (thường, cấp 2, lấp lánh) // hình Hộp sao pha lê vàng bản chính thức
         if (!exists(con, "select 1 from server_migration where name = 'hop_black_friday_theo_anh'")) {
             // Hộp sao pha lê vàng (mới, 2127, tạm hình Rương sao pha lê VIP): ra Sao pha lê vàng, vàng cấp 2, 9 loại Sao pha lê lấp lánh
