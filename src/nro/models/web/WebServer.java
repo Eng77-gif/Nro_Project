@@ -717,9 +717,14 @@ public class WebServer {
         }
     }
 
-    /** web.nap.auto=true (Termux tự đặt): máy chủ chạy local để thử, yêu cầu nạp được duyệt ngay không cần admin / cổng thẻ */
-    private boolean napAuto() {
-        return "true".equalsIgnoreCase(conf("web.nap.auto"));
+    /** web.nap.auto.users=tk1,tk2 (Termux: phím W > 5): yêu cầu nạp của đúng các tài khoản này được duyệt ngay, để thử khi chạy local */
+    private boolean napAuto(String username) {
+        for (String u : conf("web.nap.auto.users").split(",")) {
+            if (!u.isBlank() && u.trim().equalsIgnoreCase(username)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private Map<String, Object> topupBank(Session s, Map<String, Object> b) throws Exception {
@@ -735,7 +740,7 @@ public class WebServer {
         int id = intv(PanelApi.rows("select max(id) id from web_topup where account_id = ?", s.accountId).get(0).get("id"));
         String memo = "NAP" + id + " " + s.username;
         PanelApi.update("update web_topup set note = ? where id = ?", memo, id);
-        if (napAuto()) {
+        if (napAuto(s.username)) {
             approve(id, amount, "Tự duyệt (máy chủ local)");
         }
         return Map.of("ok", true, "id", id, "memo", memo, "amount", amount, "bank", conf("web.bank.code"), "account", conf("web.bank.account"), "owner", conf("web.bank.owner"));
@@ -757,7 +762,7 @@ public class WebServer {
         PanelApi.update("insert into web_topup (account_id, username, method, amount, telco, serial, code) values (?, ?, 'card', ?, ?, ?, ?)",
                 s.accountId, s.username, amount, telco, serial, code);
         int id = intv(PanelApi.rows("select max(id) id from web_topup where account_id = ? and method = 'card'", s.accountId).get(0).get("id"));
-        if (napAuto()) {
+        if (napAuto(s.username)) {
             approve(id, amount, "Tự duyệt (máy chủ local)");
         } else if (!conf("web.card.partner_id").isEmpty() && !conf("web.card.partner_key").isEmpty()) {
             sendCard(id, telco, serial, code, amount);

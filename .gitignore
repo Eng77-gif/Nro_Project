@@ -27,6 +27,7 @@ __pycache__/
 .termux_panel
 .termux_cf_token
 .termux_proxykey
+.termux_nap_users
 /backup.key
 /sql/*.tmp
 /backup.properties

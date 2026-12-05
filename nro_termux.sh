@@ -15,6 +15,7 @@ CF_FILE="$DIR/.termux_cf_token"   # token Cloudflare Tunnel (web nro-web.workers
 KEY_FILE="$DIR/.termux_proxykey"  # khoá riêng của máy này, gửi kèm link tunnel cho web (server tin IP người chơi theo khoá này)
 WEB_URL=https://nro-web.dov77471.workers.dev
 TLOG=logs/tunnel.log
+NAP_FILE="$DIR/.termux_nap_users"   # tài khoản được tự duyệt nạp trên web
 LOG=logs/server.log
 
 db_up() {
@@ -34,8 +35,9 @@ config_db() {  # git pull / chép lại sẽ ghi đè Config.properties: sửa m
     sed -i "s/^panel.pass=.*/panel.pass=$(panel_pass)/" Config.properties
     sed -i "s/^database.user=.*/database.user=$DB_USER/; s/^database.pass=.*/database.pass=$DB_PASS/; s/^database.host=.*/database.host=127.0.0.1/; s/^server.ip=.*/server.ip=127.0.0.1/" Config.properties
     sed -i "s/^web.enable=.*/web.enable=true/" Config.properties
-    grep -q '^web.nap.auto=' Config.properties || echo 'web.nap.auto=true' >> Config.properties
-    sed -i "s/^web.nap.auto=.*/web.nap.auto=true/" Config.properties  # server local: nạp trên web tự duyệt
+    # tài khoản tự duyệt nạp trên web (phím W > 5), lưu riêng vì Config.properties bị ghi đè khi cập nhật
+    grep -q '^web.nap.auto.users=' Config.properties || echo 'web.nap.auto.users=' >> Config.properties
+    sed -i "s/^web.nap.auto.users=.*/web.nap.auto.users=$(cat "$NAP_FILE" 2>/dev/null | tr -cd 'A-Za-z0-9_,')/" Config.properties
     [ -s "$KEY_FILE" ] || tr -dc 'A-Za-z0-9' < /dev/urandom 2>/dev/null | head -c 32 > "$KEY_FILE"
     sed -i "s/^web.proxy.key=.*/web.proxy.key=$(cat "$KEY_FILE")/; s/^web.cloudflare=.*/web.cloudflare=true/" Config.properties
 }
@@ -262,7 +264,10 @@ web_menu() {
     echo
     row "Web  " "${CY}$WEB_URL${C0}"
     echo
-    opt 1 "Bật tunnel"; opt 2 "Tắt tunnel"; opt 3 "Nhập token tunnel cố định (không bắt buộc)"; opt 4 "Xoá token (dùng link tạm)"; opt 0 "Quay lại"
+    row "Tự duyệt" "${W}$(cat "$NAP_FILE" 2>/dev/null || echo 'chưa có')${C0}"
+    echo
+    opt 1 "Bật tunnel"; opt 2 "Tắt tunnel"; opt 3 "Nhập token tunnel cố định (không bắt buộc)"; opt 4 "Xoá token (dùng link tạm)"
+    opt 5 "Tài khoản tự duyệt nạp"; opt 0 "Quay lại"
     echo; read -rsn1 c
     case $c in
         1) spin "Bật tunnel" tunnel_start && ok "Đã bật." ;;
@@ -273,6 +278,11 @@ web_menu() {
            [ -n "$t" ] && { printf '%s' "$t" > "$CF_FILE"; chmod 600 "$CF_FILE"; }
            tunnel_stop; spin "Bật tunnel" tunnel_start && ok "Đã lưu." ;;
         4) rm -f "$CF_FILE"; tunnel_stop; ok "Đã xoá token." ;;
+        5) echo "  Tên tài khoản được tự duyệt nạp, cách nhau dấu phẩy (vd admin,abc). Để trống = không ai."
+           read -rp "  Tài khoản: " t
+           t=$(printf '%s' "$t" | tr -cd 'A-Za-z0-9_,')
+           if [ -n "$t" ]; then printf '%s' "$t" > "$NAP_FILE"; else rm -f "$NAP_FILE"; fi
+           config_db; ok "Đã lưu: ${t:-không ai}. Có hiệu lực ngay." ;;
     esac
 }
 
