@@ -2923,3 +2923,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Termux playit: liên kết bằng API (curl) thay playit-cli, chạy playitd qua proot (DNS /etc/resolv.conf), hiện lỗi thật.
 - Termux playit: dùng gói playit của kho TUR (bản GitHub tĩnh bị Android chặn e_type 2).
 - Panel sự kiện: xếp theo ngày diễn ra kỳ tới (đang/sắp diễn ra trước); xoá 3 sự kiện tự thêm Mưa vàng, Lễ hội Ngọc Rồng, Đá Ngũ Sắc (cả rơi đồ, đổi quà, top).
+- Sự kiện: chỉ giữ Halloween, 20/11, Giáng sinh, Black Friday; xoá mọi sự kiện khác cùng rơi đồ / đổi quà / NPC / quái / đua top (theo tên, mốc chi_giu_4_su_kien).

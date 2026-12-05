@@ -3,6 +3,8 @@ package nro.models.database;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.util.ArrayList;
+import java.util.List;
 import nro.models.utils.Logger;
 
 import static nro.models.database.Dot77Migration.exists;
@@ -192,6 +194,34 @@ public class Dot141Migration {
                 update(con, "delete from season_event_top where event_id in " + ids);
                 update(con, "delete from season_event where name in ('Mưa vàng', 'Lễ hội Ngọc Rồng', 'Đá Ngũ Sắc')");
                 update(con, "insert into server_migration (name) values ('xoa_su_kien_tu_them')");
+            }
+            if (!exists(con, "select 1 from server_migration where name = 'chi_giu_4_su_kien'")) {
+                // anh chọn: chỉ giữ 4 sự kiện đã sửa gần đây, xoá mọi sự kiện khác cùng rơi đồ / đổi quà / NPC / quái / đua top
+                List<Integer> del = new ArrayList<>();
+                try (PreparedStatement ps = con.prepareStatement("select id from season_event where name not in ('Halloween', 'Nhà giáo Việt Nam 20/11', 'Giáng sinh', 'Black Friday')");
+                        ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        del.add(rs.getInt(1));
+                    }
+                }
+                if (!del.isEmpty()) {
+                    StringBuilder in = new StringBuilder();
+                    for (int id : del) {
+                        in.append(in.length() == 0 ? "" : ",").append(id).append(",").append(-id); // dòng ẩn của sự kiện dùng mã âm
+                    }
+                    String ids = "(" + in + ")";
+                    String tops = "(select id from season_event_top where event_id in " + ids + ")";
+                    for (String t : new String[]{"season_event_top_reward", "season_event_top_closed", "season_event_reward_pending", "season_event_point"}) {
+                        update(con, "delete from " + t + " where top_id in " + tops);
+                    }
+                    for (String t : new String[]{"season_event_top", "season_event_drop", "season_event_exchange", "season_event_npc", "season_event_mob", "season_event_force"}) {
+                        update(con, "delete from " + t + " where event_id in " + ids);
+                    }
+                    update(con, "delete from season_event where id in " + ids);
+                    update(con, "delete from season_event_cook"); // nồi đang nấu có thể trỏ công thức vừa xoá
+                }
+                update(con, "insert into server_migration (name) values ('chi_giu_4_su_kien')");
+                Logger.success("Đợt 141: xoá " + del.size() + " sự kiện, giữ Halloween / 20/11 / Giáng sinh / Black Friday\n");
             }
         } catch (Exception e) {
             Logger.error("Đợt 141: " + e.getMessage() + "\n");
