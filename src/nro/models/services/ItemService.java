@@ -786,14 +786,29 @@ public class ItemService {
     /** Món đổi từ chỉ số tạm trùng nhau sang chỉ số riêng (bảng item_stat_varied, Dot139Migration.variedStats): đồ cũ lấy chỉ số mới. */
     public static final java.util.Set<Integer> VARIED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    /** Dòng cố định thêm cho món cũ khi đăng nhập (Dot139Migration thêm cùng dòng cho món mới): 87 Ký gửi ngọc, 30 Không giao dịch */
+    private static final java.util.Map<Integer, int[]> FIXED_OPS = java.util.Map.of(
+            1947, new int[]{87, 30}, // Capsule cải trang VIP
+            956, new int[]{87, 30}, 1204, new int[]{87, 30}, 1771, new int[]{87, 30}, // Mảnh Đội trưởng Vàng, Rồng thần Namếc, Khỉ Oozaru
+            1283, new int[]{30}); // Cuốn sách cũ
+
+    /** Thêm dòng cố định (FIXED_OPS) còn thiếu; true nếu là món trong FIXED_OPS. Gọi khi đăng nhập và khi vào hành trang. */
+    public static boolean addFixedOps(Item it) {
+        int[] ops = it == null || it.template == null ? null : FIXED_OPS.get((int) it.template.id);
+        if (ops == null) {
+            return false;
+        }
+        for (int op : ops) {
+            if (it.getOptionById(op) == null) {
+                it.itemOptions.add(new Item.ItemOption(op, 0));
+            }
+        }
+        return true;
+    }
+
     public void refreshTitle(Item it) {
         fillThanLinh(it); // đồ Thần Linh thiếu chỉ số gốc (hành trang / rương)
-        if (it != null && it.template != null && it.template.id == 1947) { // Capsule cải trang VIP cũ: thêm Ký gửi ngọc, Không giao dịch
-            for (int op : new int[]{87, 30}) {
-                if (it.getOptionById(op) == null) {
-                    it.itemOptions.add(new Item.ItemOption(op, 0));
-                }
-            }
+        if (addFixedOps(it)) {
             return;
         }
         if (fixPhaoHoaNro(it)) {

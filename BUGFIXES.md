@@ -2893,3 +2893,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Hộp sao pha lê vàng: chỉ ra sao pha lê vàng (thường 1-3, cấp 2, lấp lánh), bỏ các màu khác.
 - Capsule cải trang VIP: thêm dòng Ký gửi ngọc + Không giao dịch (món mới nhận; ký gửi được, chỉ bán bằng ngọc).
 - Capsule cải trang VIP cũ trong hành trang / rương: thêm Ký gửi ngọc + Không giao dịch khi đăng nhập (ItemService.refreshTitle).
+- Cuốn sách cũ: Không giao dịch; Mảnh Đội trưởng Vàng / Rồng thần Namếc / Khỉ Oozaru: Ký gửi ngọc + Không giao dịch (như Capsule cải trang VIP). Thêm cho món mới (mọi nguồn, lúc vào hành trang) và món cũ (đăng nhập).

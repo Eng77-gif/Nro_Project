@@ -795,6 +795,7 @@ public class InventoryService {
     public boolean addItemBag(Player player, Item item) {
         stripCostumeHsd(item);
         ItemService.fillThanLinh(item);
+        ItemService.addFixedOps(item); // Capsule cải trang VIP, mảnh thẻ, Cuốn sách cũ: Ký gửi ngọc / Không giao dịch từ mọi nguồn
         Item.addTopSkhOptions(item); // đồ SKH cao cấp: giá bán 1 triệu, Champa 3 lần giao dịch
         //ngọc rồng đen
         if (ItemMapService.gI().isBlackBall(item.template.id)) {
