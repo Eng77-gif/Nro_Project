@@ -2932,3 +2932,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Web: avatar diễn đàn hiển thị như bản chính thức (icon avatar game = avatar/small{id}.png, phủ kín khung, cắt giữa, không phóng / dịch).
 - Web: avatar diễn đàn dùng icon cỡ nhỏ x1 (/icon/s{id}) phóng to ra hạt pixel như avatar/small của bản chính thức.
 - Web: avatar ảnh bìa diễn đàn hiện trọn đầu + mồm, to sát vòng (không cắt, không thu nhỏ).
+- Web: avatar ảnh bìa kín khung như bản chính thức, neo phía dưới icon để giữ mặt + mồm, chỉ cắt đỉnh tóc.
