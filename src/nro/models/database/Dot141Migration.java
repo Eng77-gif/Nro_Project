@@ -151,12 +151,17 @@ public class Dot141Migration {
                 }
                 update(con, "insert into server_migration (name) values ('web_bai_black_goku')");
             }
-            if (!exists(con, "select 1 from server_migration where name = 'web_bai_cap_nhat_12'")) {
-                // bài cập nhật (không ghim, xem ở mục Bài của Admin) + bài Black Friday (ghim)
-                if (post(con, TITLE, POST, 0) && post(con, BF_TITLE, BF_POST, 1)) {
-                    update(con, "insert into server_migration (name) values ('web_bai_cap_nhat_12')");
-                    Logger.success("Đợt 141: đăng bài Black Friday + cập nhật tháng 12 lên web\n");
-                }
+            if (!exists(con, "select 1 from server_migration where name = 'web_bai_cap_nhat_12'") && post(con, TITLE, POST, 0)) {
+                update(con, "insert into server_migration (name) values ('web_bai_cap_nhat_12')");
+            }
+            // bài Black Friday đăng riêng (bản trước gộp chung mốc với bài cập nhật nên máy đã đăng bài cập nhật thì bỏ qua bài này);
+            // bỏ ghim bài cập nhật: trang Tất cả chỉ hiện 2 bài ghim admin mới nhất (Black Friday + 20/11)
+            if (!exists(con, "select 1 from server_migration where name = 'web_bai_black_friday'")
+                    && exists(con, "select 1 from server_migration where name = 'web_bai_cap_nhat_12'")
+                    && (exists(con, "select 1 from web_post where title = '" + BF_TITLE + "'") || post(con, BF_TITLE, BF_POST, 1))) {
+                update(con, "update web_post set pinned = 0 where title = '" + TITLE + "'");
+                update(con, "insert into server_migration (name) values ('web_bai_black_friday')");
+                Logger.success("Đợt 141: đăng bài SỰ KIỆN BLACK FRIDAY lên web\n");
             }
         } catch (Exception e) {
             Logger.error("Đợt 141: " + e.getMessage() + "\n");

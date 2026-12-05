@@ -2906,3 +2906,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Web: viết lại bài 'Cập nhật tháng 12' theo phong cách bài diễn đàn chính thức (Chào các Cư Dân, 1/ ... **A.** ...).
 - Web: bài 'Cập nhật tháng 12' không ghim (trang Tất cả giữ 2 bài ghim: Black Friday + 20/11).
 - Web: thẻ sự kiện Black Friday ở trang chủ dùng banner; bài đăng tên Black Goku.
+- Web: sửa bài Black Friday không được đăng trên máy đã chạy bản cũ (mốc riêng web_bai_black_friday), bỏ ghim bài cập nhật.
