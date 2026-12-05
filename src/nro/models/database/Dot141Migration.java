@@ -168,6 +168,11 @@ public class Dot141Migration {
                         + "where w.kind = 'forum') x set p.pinned = (p.id = x.m) where p.kind = 'forum' and x.m is not null");
                 update(con, "insert into server_migration (name) values ('web_ghim_bai_moi')");
             }
+            if (!exists(con, "select 1 from server_migration where name = 'web_ghim_cap_nhat_12'")
+                    && exists(con, "select 1 from web_post where title = '" + TITLE + "'")) { // anh chọn ghim bài cập nhật tháng 12
+                update(con, "update web_post set pinned = (title = '" + TITLE + "') where kind = 'forum'");
+                update(con, "insert into server_migration (name) values ('web_ghim_cap_nhat_12')");
+            }
         } catch (Exception e) {
             Logger.error("Đợt 141: " + e.getMessage() + "\n");
         }
