@@ -214,6 +214,7 @@ public class ConsignShopService {
                     it.itemOptions.addAll(nro.models.item.Item.ItemOption.copyAll(itk.options));
                     it.itemOptions.removeIf(o -> o == null || o.optionTemplate == null); // dòng chỉ số lỗi làm hỏng cả gói
                 }
+                ItemService.addFixedOps(it); // món ký gửi cũ cũng hiện dòng cố định
                 msg.writer().writeShort(it.template.id);
                 msg.writer().writeShort(itk.id);
                 msg.writer().writeInt(itk.goldSell);
@@ -583,6 +584,7 @@ public class ConsignShopService {
                             it.itemOptions.addAll(nro.models.item.Item.ItemOption.copyAll(itk.options));
                     it.itemOptions.removeIf(o -> o == null || o.optionTemplate == null); // dòng chỉ số lỗi làm hỏng cả gói
                         }
+                        ItemService.addFixedOps(it); // món ký gửi cũ cũng hiện dòng cố định
                         msg.writer().writeShort(it.template.id);
                         msg.writer().writeShort(itk.id);
                         msg.writer().writeInt(itk.goldSell);
@@ -623,6 +625,7 @@ public class ConsignShopService {
                             it.itemOptions.addAll(nro.models.item.Item.ItemOption.copyAll(itk.options));
                     it.itemOptions.removeIf(o -> o == null || o.optionTemplate == null); // dòng chỉ số lỗi làm hỏng cả gói
                         }
+                        ItemService.addFixedOps(it); // món ký gửi cũ cũng hiện dòng cố định
                         msg.writer().writeShort(it.template.id);
                         msg.writer().writeShort(itk.id);
                         msg.writer().writeInt(itk.goldSell);

@@ -2898,3 +2898,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Capsule cải trang VIP / Rương SPL VIP / mảnh thẻ / Cuốn sách cũ: bỏ dòng trống giữ chỗ (option 73) khi thêm Ký gửi ngọc / Không giao dịch, hết dấu ',' đầu dòng trong hành trang.
 - Capsule 1 món kích hoạt, Con dấu VIP: món mới có Không giao dịch + hạn sử dụng 30 ngày (dòng mặc định item_template_option).
 - Capsule 1 món kích hoạt, Con dấu VIP cũ trong hành trang / rương: thêm Không giao dịch + hạn 30 ngày (tính từ lần đăng nhập đầu sau cập nhật); Cápsule kích hoạt 1 món tự chọn, Khoáng tái chế: Không giao dịch (món mới và cũ).
+- Ký gửi: món đang treo (capsule CT VIP, rương SPL VIP, sách cũ, mảnh, capsule 1 món KH, con dấu VIP...) hiện đủ dòng Ký gửi ngọc/Không giao dịch/HSD như trong hành trang.
