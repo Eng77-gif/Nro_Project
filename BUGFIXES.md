@@ -2919,3 +2919,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Termux: phím O mở server cho người chơi ngoài qua bore.pub (giữ cổng cũ nếu được), danh sách máy chủ gửi bore.pub:cổng (server.public.port).
 - Termux mở ra ngoài: bore.pub không vào được thì tự dùng serveo.net (ssh), chỉ nhận đúng dòng địa chỉ đã mở.
 - Termux: serveo xin cổng cụ thể (cổng cũ / 14445 / ngẫu nhiên) vì không cấp cổng 0.
+- Termux mở ra ngoài: thay bore.pub/serveo (không dùng được) bằng playit.gg: liên kết tài khoản bằng link, chạy playitd nền, nhập địa chỉ tunnel cho người chơi.
