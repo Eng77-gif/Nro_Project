@@ -1192,7 +1192,9 @@ public final class Manager {
         String linkServer = "";
         if ((value = properties.get("server.ip")) != null) {
             ServerManager.IP = String.valueOf(value);
-            linkServer += ServerManager.NAME + ":" + ServerManager.IP + ":" + ServerManager.PORT + ":0,";
+            Object pub = properties.get("server.public.port"); // cổng ngoài khác cổng nghe (Termux mở qua bore.pub)
+            String port = pub != null && String.valueOf(pub).trim().matches("\\d+") ? String.valueOf(pub).trim() : String.valueOf(ServerManager.PORT);
+            linkServer += ServerManager.NAME + ":" + ServerManager.IP + ":" + port + ":0,";
         }
         for (int i = 1; i <= 10; i++) {
             value = properties.get("server.sv" + i);

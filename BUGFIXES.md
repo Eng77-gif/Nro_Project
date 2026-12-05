@@ -2916,3 +2916,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Web diễn đàn: ghim cả 2 bài admin mới nhất, xếp mới trên cũ dưới; admin đăng bài mới thì bài cũ nhất trong 2 bài tự bỏ ghim.
 - Web: xoá bài thử 'Trss'; web.nap.auto=true (Termux tự bật) thì nạp thẻ / chuyển khoản trên web được duyệt ngay.
 - Web nạp: tự duyệt chỉ cho tài khoản chọn trong web.nap.auto.users (Termux: W > 5), thay cho tự duyệt tất cả.
+- Termux: phím O mở server cho người chơi ngoài qua bore.pub (giữ cổng cũ nếu được), danh sách máy chủ gửi bore.pub:cổng (server.public.port).

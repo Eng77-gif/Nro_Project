@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# Quản lý server NRO trên Termux. Gõ `nro` để mở menu, hoặc: nro setup|start|stop|restart|log|update|backup|restore|ram|ip|ngam|web|tunnel
+# Quản lý server NRO trên Termux. Gõ `nro` để mở menu, hoặc: nro setup|start|stop|restart|log|update|backup|restore|ram|ip|ngam|web|tunnel|mo
 DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 cd "$DIR" || exit 1
 # Java / MariaDB trên Termux không tự biết múi giờ Android (chạy theo UTC, lệch 7 tiếng với dữ liệu từ VPS)
@@ -15,6 +15,8 @@ CF_FILE="$DIR/.termux_cf_token"   # token Cloudflare Tunnel (web nro-web.workers
 KEY_FILE="$DIR/.termux_proxykey"  # khoá riêng của máy này, gửi kèm link tunnel cho web (server tin IP người chơi theo khoá này)
 WEB_URL=https://nro-web.dov77471.workers.dev
 TLOG=logs/tunnel.log
+PUB_FILE="$DIR/.termux_public"      # có file = mở server cho người chơi ngoài (bore.pub); nội dung: cổng ngoài lần trước
+BLOG=logs/bore.log
 NAP_FILE="$DIR/.termux_nap_users"   # tài khoản được tự duyệt nạp trên web
 LOG=logs/server.log
 
@@ -33,7 +35,12 @@ panel_pass() {  # mật khẩu panel cố định cho Termux (Config.properties 
 config_db() {  # git pull / chép lại sẽ ghi đè Config.properties: sửa mỗi lần
     [ -f Config.properties ] || cp Config.default.properties Config.properties
     sed -i "s/^panel.pass=.*/panel.pass=$(panel_pass)/" Config.properties
-    sed -i "s/^database.user=.*/database.user=$DB_USER/; s/^database.pass=.*/database.pass=$DB_PASS/; s/^database.host=.*/database.host=127.0.0.1/; s/^server.ip=.*/server.ip=127.0.0.1/" Config.properties
+    sed -i "s/^database.user=.*/database.user=$DB_USER/; s/^database.pass=.*/database.pass=$DB_PASS/; s/^database.host=.*/database.host=127.0.0.1/" Config.properties
+    # địa chỉ server gửi cho người chơi: bore.pub:cổng khi mở ra ngoài, không thì máy này
+    local gp=$(game_port)
+    grep -q '^server.public.port=' Config.properties || echo 'server.public.port=' >> Config.properties
+    if [ -n "$gp" ]; then sed -i "s/^server.ip=.*/server.ip=bore.pub/; s/^server.public.port=.*/server.public.port=$gp/" Config.properties
+    else sed -i "s/^server.ip=.*/server.ip=127.0.0.1/; s/^server.public.port=.*/server.public.port=/" Config.properties; fi
     sed -i "s/^web.enable=.*/web.enable=true/" Config.properties
     # tài khoản tự duyệt nạp trên web (phím W > 5), lưu riêng vì Config.properties bị ghi đè khi cập nhật
     grep -q '^web.nap.auto.users=' Config.properties || echo 'web.nap.auto.users=' >> Config.properties
@@ -226,11 +233,45 @@ status() {
     box ├ ┤ "KẾT NỐI"
     kv "Game" "${W}${B}127.0.0.1:14445${C0}"
     [ -n "$ip" ] && kv "Wifi" "${W}$ip:14445${C0}"
+    if [ -n "$(game_port)" ]; then kv "Ngoài" "${W}${B}bore.pub:$(game_port)${C0}"; else kv "Ngoài" "${GR}○ chỉ trong máy · phím${C0} ${AC}${B}O${C0}"; fi
     kv "Panel" "${CY}http://${ip:-127.0.0.1}:8088${C0}"
     kv "Login" "${W}admin${C0} ${GR}/${C0} ${AC}${B}$pass${C0}"
     if tunnel_on; then st="${G}●${C0} ${CY}$(tunnel_url)${C0}"; st="${G}●${C0} nối nro-web"; else st="${GR}○ tắt · phím${C0} ${AC}${B}W${C0}"; fi
     kv "Web" "$st"
     box └ ┘
+}
+
+# ---------- Mở server cho người chơi ngoài (bore.pub chuyển tiếp TCP, không cần tài khoản) ----------
+game_on() { pgrep -f "bore local 14445" >/dev/null; }
+game_port() { game_on && grep -o 'bore.pub:[0-9]*' "$BLOG" 2>/dev/null | tail -1 | cut -d: -f2; }
+game_start() {
+    [ -f "$PUB_FILE" ] || return 0
+    game_on && return 0
+    command -v bore >/dev/null || pkg install -y bore >/dev/null 2>&1 || { err "Không cài được bore (pkg install bore)."; return 1; }
+    local want=$(cat "$PUB_FILE" 2>/dev/null | tr -cd 0-9) try
+    mkdir -p logs
+    for try in "$want" ""; do  # giữ cổng cũ để người chơi khỏi đổi IP; bị chiếm thì lấy cổng mới
+        : > "$BLOG"
+        nohup bore local 14445 --to bore.pub ${try:+--port $try} > "$BLOG" 2>&1 &
+        for i in $(seq 1 15); do [ -n "$(game_port)" ] && break; game_on || break; sleep 1; done
+        [ -n "$(game_port)" ] && { game_port > "$PUB_FILE"; return 0; }
+        pkill -f "bore local 14445"
+        [ -z "$want" ] && break
+    done
+    err "Không mở được cổng ra ngoài, cuối log:"; tail -n 5 "$BLOG"; return 1
+}
+game_menu() {
+    if [ -f "$PUB_FILE" ]; then
+        ok "Đang mở cho người chơi ngoài."
+        [ -n "$(game_port)" ] && row "IP   " "${W}${B}bore.pub:$(game_port)${C0}"
+        echo; opt 1 "Tắt (chỉ chơi trong máy / cùng wifi)"; opt 0 "Quay lại"; echo; read -rsn1 c
+        [ "$c" = 1 ] && { rm -f "$PUB_FILE"; pkill -f "bore local 14445"; config_db; ok "Đã tắt. Khởi động lại server (3) để áp dụng."; }
+    else
+        warn "Server chỉ chơi được trong máy / cùng wifi."
+        echo "  Mở ra ngoài: người chơi ở bất kỳ đâu vào bằng IP bore.pub:<cổng> (dịch vụ miễn phí, đôi khi chậm hoặc gián đoạn)."
+        echo; opt 1 "Mở cho người chơi ngoài"; opt 0 "Quay lại"; echo; read -rsn1 c
+        [ "$c" = 1 ] && { : > "$PUB_FILE"; spin "Mở cổng" game_start && config_db && ok "IP cho người chơi: ${B}bore.pub:$(game_port)${C0} — khởi động lại server (3) để danh sách máy chủ trong game nhận IP mới."; }
+    fi
 }
 
 # ---------- Web qua Cloudflare Tunnel ----------
@@ -318,6 +359,7 @@ ram() {
 # ---------- server ----------
 start() {
     if running; then ok "Server đang chạy."; return; fi
+    [ -f "$PUB_FILE" ] && { spin "Mở cổng cho người chơi ngoài" game_start || warn "Chưa mở được ra ngoài, vẫn chơi trong máy / wifi được."; }
     spin "Kiểm tra database" ensure_db || { err "Database lỗi, xem dòng trên."; return 1; }
     mkdir -p logs; : > "$LOG"
     command -v termux-wake-lock >/dev/null && termux-wake-lock
@@ -357,6 +399,7 @@ ip_info() {
     local ip=$(my_ip)
     row "Game " "${W}${B}127.0.0.1:14445${C0}"
     [ -n "$ip" ] && row "Wifi " "${W}$ip:14445${C0}"
+    [ -n "$(game_port)" ] && row "Ngoài" "${W}${B}bore.pub:$(game_port)${C0}"
     row "Panel" "${CY}http://${ip:-127.0.0.1}:8088${C0}"
     row "Login" "${W}admin${C0} ${GR}/${C0} ${AC}${B}$(panel_pass)${C0}"
     row "Web  " "${CY}http://${ip:-127.0.0.1}:8080${C0} ${GR}$(tunnel_url)${C0}"
@@ -611,7 +654,8 @@ menu() {
         sec "HỆ THỐNG"
         two "$(mi 8 'Đổi RAM')" "$(mi 9 'Mật khẩu')"
         two "$(mi L 'Hết lag')" "$(mi N 'Chạy ngầm')"
-        two "$(mi W 'Web nạp')" "$(mi 0 'Thoát')"
+        two "$(mi W 'Web nạp')" "$(mi O 'Mở ra ngoài')"
+        two "$(mi 0 'Thoát')" ""
         printf "\n  ${LN}%s${C0}\n" "$(rep ─ $((IW + 2)))"
         printf "  ${GR}Chọn phím · tự làm mới sau 15 giây${C0} "; read -rsn1 -t 15 c || continue
         printf '\r\e[K'; echo
@@ -629,6 +673,7 @@ menu() {
             n|N) title "Chạy ngầm"; ngam; pause ;;
             g|G) title "Dữ liệu GitHub"; gh_menu; pause ;;
             w|W) title "Web nạp qua Cloudflare"; web_menu; pause ;;
+            o|O) title "Mở server cho người chơi ngoài"; game_menu; pause ;;
             0) printf '\e[H\e[2J\e[3J'; echo; hdr; echo; ok "Server vẫn chạy nền. Gõ ${B}nro${C0} để mở lại menu."; echo; exit 0 ;;
         esac
     done
@@ -637,5 +682,5 @@ menu() {
 case "$1" in
     setup) setup ;; start) start ;; stop) stop ;; restart) stop; start ;;
     log) view_log ;; update) update ;; backup) backup ;; restore) restore ;;
-    ram) ram ;; ip) ip_info ;; pass) set_pass ;; github) gh_menu ;; ngam) ngam ;; web) web_menu ;; tunnel) tunnel_start ;; start-menu) start; menu ;; *) menu ;;
+    ram) ram ;; ip) ip_info ;; pass) set_pass ;; github) gh_menu ;; ngam) ngam ;; web) web_menu ;; mo) game_menu ;; tunnel) tunnel_start ;; start-menu) start; menu ;; *) menu ;;
 esac
