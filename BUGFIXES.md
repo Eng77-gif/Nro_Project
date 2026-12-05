@@ -2934,3 +2934,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Web: avatar ảnh bìa diễn đàn hiện trọn đầu + mồm, to sát vòng (không cắt, không thu nhỏ).
 - Web: avatar ảnh bìa kín khung như bản chính thức, neo phía dưới icon để giữ mặt + mồm, chỉ cắt đỉnh tóc.
 - Sự kiện phụ (Dot141): Đua top tặng ngọc rồng Quy Lão + Nâng cấp Sao Pha Lê 10, không chạy theo lịch, chỉ chạy khi bật tay trên panel, đặt được ngày bắt đầu / kết thúc (lệnh sukien hen), nút Chốt top Quy Lão; code nhận theo tên thay mã 17/18.
+- Bà Hạt Mít / Nhiệm vụ Sao pha lê 10: bấm Nhận thưởng đóng bảng để thông báo hiện ngay (trước mở lại bảng che mất).

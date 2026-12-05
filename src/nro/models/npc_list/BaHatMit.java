@@ -215,8 +215,7 @@ public class BaHatMit extends Npc {
                         }
                     } else if (player.idMark.getIndexMenu() == nro.models.services.SaoPhaLe10Service.MENU_NHIEM_VU) {
                         if (select == 0) {
-                            nro.models.services.SaoPhaLe10Service.gI().claim(player);
-                            nro.models.services.SaoPhaLe10Service.gI().showQuest(player, this);
+                            nro.models.services.SaoPhaLe10Service.gI().claim(player); // không mở lại bảng để thông báo hiện ngay
                         }
                     } else if (player.idMark.getIndexMenu() == 3) {
                         switch (select) {
