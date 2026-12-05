@@ -310,8 +310,25 @@ public class PanelApi {
             case "shop/reload" -> shopReload();
             case "seasons" -> seasons();
             case "server" -> serverInfo();
-            case "eventtops" -> SeasonEventService.gI().panelTops();
-            case "eventtop" -> rows("select e.player_id id, e.name, e.points from season_event_point e where e.top_id = ? and e.player_id not in (select id from player where not (" + Manager.NOT_ADMIN + ")) order by e.points desc, e.player_id limit 100", intv(q.get("id")));
+            case "eventtops" -> {
+                List<Map<String, Object>> l = new ArrayList<>(SeasonEventService.gI().panelTops());
+                Map<String, Object> ql = new LinkedHashMap<>(); // đua top Quy Lão (sự kiện phụ, điểm riêng ở player_extra)
+                ql.put("id", nro.models.services.Event2026Service.QL_TOP_ID);
+                ql.put("season", SeasonEventService.QUY_LAO_NAME + " (sự kiện phụ)");
+                ql.put("name", "Giao 7 viên ngọc rồng");
+                ql.put("active", SeasonEventService.gI().isActiveName(SeasonEventService.QUY_LAO_NAME));
+                ql.put("end", "chốt tay");
+                ql.put("rewards", rows("select count(*) n from season_event_top_reward where top_id = ?", ql.get("id")).get(0).get("n"));
+                ql.put("ql", true);
+                l.add(ql);
+                yield l;
+            }
+            case "eventtop" -> intv(q.get("id")) == nro.models.services.Event2026Service.QL_TOP_ID
+                    ? rows("select e.player_id id, p.name, e.ql_points points from player_extra e join player p on p.id = e.player_id where e.ql_points > 0 and p." + Manager.NOT_ADMIN + " order by e.ql_points desc, e.player_id limit 100")
+                    : rows("select e.player_id id, e.name, e.points from season_event_point e where e.top_id = ? and e.player_id not in (select id from player where not (" + Manager.NOT_ADMIN + ")) order by e.points desc, e.player_id limit 100", intv(q.get("id")));
+            case "topreward" -> rows("select r.rank_from, r.rank_to, r.item_id, r.qty, r.hsd_days, r.min_point, t.NAME name, t.icon_id icon from season_event_top_reward r"
+                    + " left join item_template t on t.id = r.item_id where r.top_id = ? order by r.rank_from, r.rank_to, r.id", intv(q.get("id")));
+            case "topreward/save" -> topRewardSave(b);
             case "radar" -> radarList();
             case "radar/save" -> radarSave(b);
             case "badges" -> rows("select b.id, b.idEffect effect, b.idItem item, b.NAME name, b.Options options, t.icon_id icon, t.description descr from data_badges b left join item_template t on t.id = b.idItem order by b.id");
@@ -2678,6 +2695,47 @@ public class PanelApi {
     private static long idOf(Map<String, String> p) {
         String k = str(p.getOrDefault("q", "")).trim();
         return k.matches("\\d{1,18}") ? Long.parseLong(k) : -1;
+    }
+
+    /** Lưu toàn bộ quà của 1 đua top (thay hết dòng cũ), rồi nạp lại sự kiện. */
+    private Object topRewardSave(Map<String, Object> b) throws Exception {
+        int top = intv(b.get("id"));
+        List<?> list = b.get("rows") instanceof List<?> x ? x : List.of();
+        List<Object[]> ok = new ArrayList<>();
+        for (Object o : list) {
+            Map<?, ?> r = (Map<?, ?>) o;
+            int from = intv(r.get("rank_from")), to = intv(r.get("rank_to")), item = intv(r.get("item_id")), qty = intv(r.get("qty")), min = r.get("min_point") == null ? 0 : intv(r.get("min_point"));
+            String hsd = String.valueOf(r.get("hsd_days") == null ? "" : r.get("hsd_days")).trim();
+            if (from < 1 || to < from || qty < 1 || min < 0 || !hsd.matches("[0-9]{0,4}(,[0-9]{1,4})?")) {
+                throw new IllegalArgumentException("Dòng quà sai: hạng " + from + " - " + to + ", số lượng " + qty + ", hạn '" + hsd + "'");
+            }
+            if (item < -3 || item >= 0 && rows("select 1 from item_template where id = ?", item).isEmpty()) {
+                throw new IllegalArgumentException("Không có vật phẩm " + item);
+            }
+            ok.add(new Object[]{from, to, item, qty, hsd, min});
+        }
+        try (Connection con = LocalManager.getConnection()) {
+            con.setAutoCommit(false);
+            try (PreparedStatement del = con.prepareStatement("delete from season_event_top_reward where top_id = ?");
+                    PreparedStatement ins = con.prepareStatement("insert into season_event_top_reward (top_id, rank_from, rank_to, item_id, qty, hsd_days, min_point) values (?, ?, ?, ?, ?, ?, ?)")) {
+                del.setInt(1, top);
+                del.executeUpdate();
+                for (Object[] r : ok) {
+                    ins.setInt(1, top);
+                    for (int k = 0; k < r.length; k++) {
+                        ins.setObject(k + 2, r[k]);
+                    }
+                    ins.addBatch();
+                }
+                ins.executeBatch();
+                con.commit();
+            } catch (Exception e) {
+                con.rollback();
+                throw e;
+            }
+        }
+        SeasonEventService.gI().admin("reload");
+        return Map.of("ok", true, "rows", ok.size());
     }
 
     public static List<Map<String, Object>> rows(String sql, Object... args) throws Exception {

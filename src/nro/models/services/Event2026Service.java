@@ -788,12 +788,17 @@ public class Event2026Service {
         if (rank <= 0) {
             return;
         }
-        List<Item> items = raceRewards(rank);
+        long[] cur = new long[3];
+        List<Item> items = raceRewards(rank, cur);
         if (InventoryService.gI().getCountEmptyBag(pl) < items.size()) {
             Service.gI().sendThongBao(pl, "Bạn có quà đua top Quy Lão (hạng " + rank + "), cần " + items.size() + " ô trống hành trang để nhận");
             return;
         }
         pl.qlRewardRank = 0;
+        pl.inventory.addGold(cur[0]);
+        pl.inventory.gem += cur[1];
+        pl.inventory.ruby += cur[2];
+        Service.gI().sendMoney(pl);
         for (Item it : items) {
             InventoryService.gI().addItemBag(pl, it);
         }
@@ -807,33 +812,41 @@ public class Event2026Service {
         Service.gI().sendThongBao(pl, "Chúc mừng bạn đạt hạng " + rank + " đua top tặng ngọc rồng Quy Lão, quà đã được gửi vào hành trang");
     }
 
-    private List<Item> raceRewards(int rank) {
+    /** Mã quà đua top Quy Lão trong season_event_top_reward (không có dòng season_event_top: không hiện ở Chi Chi, chốt bằng tay). */
+    public static final int QL_TOP_ID = 9017;
+
+    /** Quà mặc định (đưa vào bảng 1 lần ở Dot141, sau đó sửa trên panel): {hạng từ, hạng đến, item, số lượng, hạn ngày} */
+    public static final int[][] QL_DEFAULT = {
+        {1, 1, VAN_RONG_7_SAO, 1, 0}, {1, 1, 1283, 70, 0}, {1, 1, 1559, 3, 0}, {1, 1, CAPSULE_VO, 3, 0}, {1, 1, 1868, 10000, 0}, {1, 1, KHOA_BONG_TAI_3, 10, 0}, {1, 1, 2006, 1, 0},
+        {2, 2, VAN_RONG_7_SAO, 1, 0}, {2, 2, 1283, 60, 0}, {2, 2, 1559, 2, 0}, {2, 2, CAPSULE_VO, 2, 0}, {2, 2, 1868, 5000, 0}, {2, 2, KHOA_BONG_TAI_3, 5, 0},
+        {3, 3, VAN_RONG_7_SAO, 1, 0}, {3, 3, 1283, 50, 0}, {3, 3, 1559, 1, 0}, {3, 3, CAPSULE_VO, 1, 0}, {3, 3, 1868, 1000, 0}, {3, 3, KHOA_BONG_TAI_3, 2, 0},
+        {4, 10, VAN_RONG_7_SAO, 1, 0}, {4, 10, 1283, 20, 0}, {4, 10, 1690, 50, 0}, {4, 10, MANH_CAPSULE_VO, 100, 0},
+        {11, 50, VAN_RONG_7_SAO, 1, 90}, {11, 50, 1283, 10, 0}, {11, 50, 1690, 20, 0}, {11, 50, MANH_CAPSULE_VO, 20, 0},
+        {51, 100, VAN_RONG_7_SAO, 1, 60}, {51, 100, 1283, 5, 0}, {51, 100, 1690, 10, 0}};
+
+    /** Quà theo hạng, đọc từ season_event_top_reward (sửa trên panel: Đua top sự kiện → Sửa quà). Mã âm: -1 vàng, -2 ngọc, -3 hồng ngọc. */
+    private List<Item> raceRewards(int rank, long[] cur) {
         List<Item> l = new ArrayList<>();
-        if (rank <= 3) {
-            int k = rank - 1;
-            l.add(createItem(VAN_RONG_7_SAO, 1, 0));
-            l.add(createItem(1283, new int[]{70, 60, 50}[k], 0)); // Cuốn sách cũ
-            l.add(createItem(1559, new int[]{3, 2, 1}[k], 0)); // Capsule 1 món kích hoạt
-            l.add(createItem(CAPSULE_VO, new int[]{3, 2, 1}[k], 0));
-            l.add(createItem(1868, new int[]{10000, 5000, 1000}[k], 0)); // Mảnh vỡ bông tai cấp 3
-            l.add(createItem(KHOA_BONG_TAI_3, new int[]{10, 5, 2}[k], 0));
-            if (rank == 1) {
-                l.add(createItem(2006, 1, 0)); // Giáp tập luyện cấp 5
+        try (java.sql.Connection con = LocalManager.getConnection();
+                java.sql.PreparedStatement ps = con.prepareStatement("select item_id, qty, hsd_days from season_event_top_reward where top_id = ? and ? between rank_from and rank_to order by id")) {
+            ps.setInt(1, QL_TOP_ID);
+            ps.setInt(2, rank);
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String d = rs.getString("hsd_days").replaceAll("[^0-9,]", "");
+                    int days = d.isEmpty() ? 0 : Integer.parseInt(d.split(",")[0].isEmpty() ? "0" : d.split(",")[0]);
+                    int item = rs.getInt("item_id"), qty = Math.max(1, rs.getInt("qty"));
+                    if (item < 0) {
+                        if (item >= -3) {
+                            cur[-item - 1] += qty; // vàng / ngọc / hồng ngọc
+                        }
+                    } else {
+                        l.add(createItem(item, qty, days));
+                    }
+                }
             }
-        } else if (rank <= 10) {
-            l.add(createItem(VAN_RONG_7_SAO, 1, 0));
-            l.add(createItem(1283, 20, 0));
-            l.add(createItem(1690, 50, 0)); // Phiếu đổi Capsule
-            l.add(createItem(MANH_CAPSULE_VO, 100, 0));
-        } else if (rank <= 50) {
-            l.add(createItem(VAN_RONG_7_SAO, 1, 90));
-            l.add(createItem(1283, 10, 0));
-            l.add(createItem(1690, 20, 0));
-            l.add(createItem(MANH_CAPSULE_VO, 20, 0));
-        } else {
-            l.add(createItem(VAN_RONG_7_SAO, 1, 60));
-            l.add(createItem(1283, 5, 0));
-            l.add(createItem(1690, 10, 0));
+        } catch (Exception e) {
+            Logger.error("Không đọc được quà đua top Quy Lão: " + e.getMessage() + "\n");
         }
         return l;
     }

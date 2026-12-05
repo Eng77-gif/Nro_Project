@@ -236,6 +236,17 @@ public class Dot141Migration {
                 update(con, "delete from season_event_top where name = 'Giao 7 viên ngọc rồng'");
                 update(con, "insert into server_migration (name) values ('giao_nr_ve_quy_lao')");
             }
+            if (!exists(con, "select 1 from server_migration where name = 'qua_top_quy_lao'")) {
+                // quà đua top Quy Lão trước viết cứng trong code: đưa vào bảng để sửa trên panel
+                int ql = nro.models.services.Event2026Service.QL_TOP_ID;
+                if (!exists(con, "select 1 from season_event_top_reward where top_id = " + ql)) {
+                    for (int[] r : nro.models.services.Event2026Service.QL_DEFAULT) {
+                        update(con, "insert into season_event_top_reward (top_id, rank_from, rank_to, item_id, qty, hsd_days, min_point) values ("
+                                + ql + ", " + r[0] + ", " + r[1] + ", " + r[2] + ", " + r[3] + ", '" + (r[4] > 0 ? String.valueOf(r[4]) : "") + "', 0)");
+                    }
+                }
+                update(con, "insert into server_migration (name) values ('qua_top_quy_lao')");
+            }
             if (!exists(con, "select 1 from server_migration where name = 'su_kien_phu'")) {
                 // anh yêu cầu: mục sự kiện phụ (tặng ngọc rồng Quy Lão, đập đồ 10 sao pha lê), chỉ chạy khi bật tay, đặt được ngày
                 update(con, "alter table season_event add column if not exists phu tinyint not null default 0, add column if not exists start_at date null, add column if not exists end_at date null");
