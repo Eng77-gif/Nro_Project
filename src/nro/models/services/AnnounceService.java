@@ -198,6 +198,10 @@ public class AnnounceService {
     }
 
     public void onOpenBox(Player pl, int boxId, Item it) {
+        if (pl != null && boxId == 1947 && it.template.type == 5 && it.itemOptions.stream().noneMatch(io -> io.optionTemplate.id == 93)) {
+            ServerNotify.gI().notify("Chúc mừng " + pl.name + " đã may mắn mở Capsule cải trang VIP nhận được " + it.template.name + " hạn dùng vĩnh viễn");
+            return;
+        }
         if (pl == null || !isRare(it)) {
             return;
         }
