@@ -82,6 +82,8 @@ public class SeasonEventService implements Runnable {
         public List<String> groups = new ArrayList<>();
         public List<Top> tops = new ArrayList<>();
         public LocalDate start, end;
+        public boolean sub; // sự kiện phụ: chỉ chạy khi admin bật tay, trong khoảng from - to (để trống = không giới hạn)
+        public LocalDate from, to;
         volatile boolean active;
         final List<Boss> spawned = new CopyOnWriteArrayList<>();
     }
@@ -151,6 +153,13 @@ public class SeasonEventService implements Runnable {
                     s.daysAfter = rs.getInt("days_after");
                     s.enabled = rs.getInt("enabled") == 1;
                     s.bosses = parsePairs(rs.getString("bosses"));
+                    try { // cột sự kiện phụ (Dot141); DB cũ chưa có thì bỏ qua
+                        s.sub = rs.getInt("phu") == 1;
+                        java.sql.Date fd = rs.getDate("start_at"), td = rs.getDate("end_at");
+                        s.from = fd == null ? null : fd.toLocalDate();
+                        s.to = td == null ? null : td.toLocalDate();
+                    } catch (java.sql.SQLException ignored) {
+                    }
                     map.put(s.id, s);
                 }
             }
@@ -384,7 +393,7 @@ public class SeasonEventService implements Runnable {
         Set<Integer> run = new HashSet<>();
         for (Season s : seasons.values()) {
             Boolean f = forced.get(s.id);
-            if (f != null ? f : s.enabled && window(s, d) != null) {
+            if (s.sub ? Boolean.TRUE.equals(f) && subWindow(s, d) != null : f != null ? f : s.enabled && window(s, d) != null) {
                 run.add(s.id);
             }
         }
@@ -416,18 +425,44 @@ public class SeasonEventService implements Runnable {
             m.put("mode", f == null ? (s.enabled ? "tự động" : "chưa bật (bấm Tự động)") : f ? "bật tay" : "tắt tay");
             m.put("lunar", s.lunar);
             m.put("anchor", s.day + "/" + s.month + (s.lunar ? " âm lịch" : ""));
-            LocalDate[] w = next(s, d);
-            m.put("window", w == null ? "" : w[0] + " → " + w[1]);
+            LocalDate[] w = s.sub ? subWindow(s, d) : next(s, d);
+            m.put("sub", s.sub);
+            m.put("from", s.from == null ? "" : s.from.toString());
+            m.put("to", s.to == null ? "" : s.to.toString());
+            if (s.sub) {
+                m.put("mode", Boolean.TRUE.equals(f) ? "bật tay" : "tắt (cần bật tay)");
+            }
+            m.put("window", s.sub ? (s.from == null ? "từ lúc bật" : s.from.toString()) + " → " + (s.to == null ? "khi tắt" : s.to.toString()) : w == null ? "" : w[0] + " → " + w[1]);
             m.put("drops", s.drops.size());
             m.put("exchanges", s.exchanges.size());
             m.put("tops", s.tops.size());
-            m.put("_start", w == null ? LocalDate.MAX : w[0]);
+            m.put("_start", w == null || w[0] == null ? (s.sub && w != null ? d : LocalDate.MAX) : w[0]);
             out.add(m);
         }
         // theo ngày bắt đầu kỳ tới (đang diễn ra / sắp tới trước), sự kiện không có lịch để cuối
         out.sort(java.util.Comparator.comparing(m -> (LocalDate) m.get("_start")));
         out.forEach(m -> m.remove("_start"));
         return out;
+    }
+
+    /** Khoảng chạy của sự kiện phụ (from / to để trống = không giới hạn); null nếu hôm nay ngoài khoảng. */
+    static LocalDate[] subWindow(Season s, LocalDate d) {
+        if (s.from != null && d.isBefore(s.from) || s.to != null && d.isAfter(s.to)) {
+            return null;
+        }
+        return new LocalDate[]{s.from, s.to};
+    }
+
+    /** Sự kiện phụ (Dot141, mã tự tăng nên nhận theo tên). */
+    public static final String QUY_LAO_NAME = "Đua top tặng ngọc rồng Quy Lão", SPL10_NAME = "Nâng cấp Sao Pha Lê 10";
+
+    public boolean isActiveName(String name) {
+        for (Season s : seasons.values()) {
+            if (s.active && name.equals(s.name)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Sự kiện Black Friday (thêm bằng Dot139Migration, mã tự tăng nên nhận theo tên). */
@@ -480,7 +515,7 @@ public class SeasonEventService implements Runnable {
         LocalDate d = today();
         Set<Integer> runIds = runSet(d);
         for (Season s : seasons.values()) {
-            LocalDate[] w = window(s, d);
+            LocalDate[] w = s.sub ? subWindow(s, d) : window(s, d);
             s.start = w != null ? w[0] : null;
             s.end = w != null ? w[1] : null;
             boolean run = runIds.contains(s.id);
@@ -3184,6 +3219,30 @@ public class SeasonEventService implements Runnable {
                     saveForced(id); // giữ lại sau khi khởi động lại server
                     update();
                     return seasons.get(id).name + ": " + (seasons.get(id).active ? "đang chạy" : "đã tắt");
+                }
+                case "hen" -> { // hen <id> <từ ngày|-> <đến ngày|->: đặt thời gian sự kiện phụ
+                    Season s = seasons.get(Integer.parseInt(a[1]));
+                    if (s == null || !s.sub) {
+                        return "Chỉ đặt thời gian cho sự kiện phụ";
+                    }
+                    LocalDate from = a.length > 2 && !a[2].equals("-") ? LocalDate.parse(a[2]) : null;
+                    LocalDate to = a.length > 3 && !a[3].equals("-") ? LocalDate.parse(a[3]) : null;
+                    if (from != null && to != null && to.isBefore(from)) {
+                        return "Ngày kết thúc phải sau ngày bắt đầu";
+                    }
+                    try (Connection con = LocalManager.getConnection(); PreparedStatement ps = con.prepareStatement("update season_event set start_at = ?, end_at = ? where id = ?")) {
+                        ps.setObject(1, from == null ? null : java.sql.Date.valueOf(from));
+                        ps.setObject(2, to == null ? null : java.sql.Date.valueOf(to));
+                        ps.setInt(3, s.id);
+                        ps.executeUpdate();
+                    }
+                    s.from = from;
+                    s.to = to;
+                    update();
+                    return s.name + ": " + (from == null ? "từ lúc bật" : from) + " → " + (to == null ? "khi tắt" : to) + (s.active ? " (đang chạy)" : "");
+                }
+                case "chottopql" -> {
+                    return "Đã chốt top Quy Lão: " + Event2026Service.gI().closeRace(null) + " người nhận quà";
                 }
                 case "reload" -> {
                     load();

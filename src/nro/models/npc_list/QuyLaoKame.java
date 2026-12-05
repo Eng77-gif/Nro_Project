@@ -389,7 +389,7 @@ public class QuyLaoKame extends Npc {
                 }
                 menu.add("Nhiệm vụ\nKOL"); // như bản chính thức: 1 nút, bên trong Nhận quà KOL / KOL VIP
                 act.add(8);
-                if (nro.models.services.SeasonEventService.gI().isActive(nro.models.database.Dot89Migration.EV_QUY_LAO)) {
+                if (nro.models.services.SeasonEventService.gI().isActiveName(nro.models.services.SeasonEventService.QUY_LAO_NAME)) {
                     // đua top tặng bộ ngọc rồng: sự kiện riêng, bật / tắt trên web panel
                     menu.add("Đua top\nngọc rồng\n[" + player.qlPoints + "]");
                     act.add(4);
@@ -472,7 +472,7 @@ public class QuyLaoKame extends Npc {
                 }
                 break;
             case MENU_DUA_TOP:
-                if (select <= 1 && !nro.models.services.SeasonEventService.gI().isActive(nro.models.database.Dot89Migration.EV_QUY_LAO)) {
+                if (select <= 1 && !nro.models.services.SeasonEventService.gI().isActiveName(nro.models.services.SeasonEventService.QUY_LAO_NAME)) {
                     Service.gI().sendThongBao(player, "Đua top tặng ngọc rồng đã kết thúc");
                     break;
                 }

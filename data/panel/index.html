@@ -902,8 +902,11 @@ async function openMap(id){const m=await api('map?id='+id);
 /* ---------- sự kiện ---------- */
 async function page_events(){const r=await api('seasons');
   $('#main').innerHTML=`<h2>Sự kiện theo mùa</h2><div class="card row"><button onclick="sev('reload')">Nạp lại dữ liệu sự kiện</button><input id="sd" type="date"><button onclick="sev('ngay '+$('#sd').value)">Giả lập ngày</button><button onclick="sev('ngay')">Về ngày thật</button><span class="mute">Bật tay: chạy ngay bất kể lịch · Tắt tay: dừng ngay · Tự động: theo lịch âm/dương</span></div>`+
-  table(r,[['id','ID'],['name','Sự kiện'],['active','Trạng thái',v=>v?'<span class="tag on1">đang chạy</span>':'<span class="tag off1">không chạy</span>'],['mode','Chế độ'],['anchor','Mốc'],['window','Lần diễn ra'],['drops','Rơi đồ'],['exchanges','Đổi quà'],['tops','Đua top']],
-  x=>`<button class="s p" onclick="sev('bat ${x.id}')">Bật</button> <button class="s d" onclick="sev('tat ${x.id}')">Tắt</button> <button class="s" onclick="sev('tudong ${x.id}')">Tự động</button> <button class="s" onclick="sev('chottop ${x.id}')">Chốt top</button>`)}
+  table(r.filter(x=>!x.sub),[['id','ID'],['name','Sự kiện'],['active','Trạng thái',v=>v?'<span class="tag on1">đang chạy</span>':'<span class="tag off1">không chạy</span>'],['mode','Chế độ'],['anchor','Mốc'],['window','Lần diễn ra'],['drops','Rơi đồ'],['exchanges','Đổi quà'],['tops','Đua top']],
+  x=>`<button class="s p" onclick="sev('bat ${x.id}')">Bật</button> <button class="s d" onclick="sev('tat ${x.id}')">Tắt</button> <button class="s" onclick="sev('tudong ${x.id}')">Tự động</button> <button class="s" onclick="sev('chottop ${x.id}')">Chốt top</button>`)+
+  `<h2>Sự kiện phụ</h2><div class="card mute">Không chạy theo lịch: phải bấm Bật tay. Đặt ngày bắt đầu / kết thúc (để trống = không giới hạn), hết ngày tự dừng. Đua top Quy Lão chốt bằng nút Chốt top.</div>`+
+  table(r.filter(x=>x.sub),[['id','ID'],['name','Sự kiện'],['active','Trạng thái',v=>v?'<span class="tag on1">đang chạy</span>':'<span class="tag off1">không chạy</span>'],['mode','Chế độ'],['window','Thời gian']],
+  x=>`<input type="date" id="sf${x.id}" value="${x.from}"> → <input type="date" id="st${x.id}" value="${x.to}"> <button class="s" onclick="sev('hen ${x.id} '+($('#sf${x.id}').value||'-')+' '+($('#st${x.id}').value||'-'))">Lưu thời gian</button> <button class="s p" onclick="sev('bat ${x.id}')">Bật</button> <button class="s d" onclick="sev('tat ${x.id}')">Tắt</button>${/Quy Lão/.test(x.name)?` <button class="s" onclick="confirm('Chốt top Quy Lão và phát quà?')&&sev('chottopql')">Chốt top</button>`:''}`)}
 async function sev(cmd){const r=await act(()=>api('season/cmd',{cmd}));if(r)toast(r.result);page_events()}
 
 /* ---------- boss ---------- */

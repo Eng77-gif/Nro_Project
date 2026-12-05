@@ -41,7 +41,7 @@ public class SaoPhaLe10Service {
 
     /** Theo sự kiện "Nâng cấp Sao Pha Lê 10" (season_event 18): tự chạy 31/10 - 20/11, admin bật / tắt trên web panel. */
     public static boolean isEventTime() {
-        return SeasonEventService.gI().isActive(nro.models.database.Dot89Migration.EV_SPL10);
+        return SeasonEventService.gI().isActiveName(SeasonEventService.SPL10_NAME);
     }
 
     public static boolean hasMark(Item it) {

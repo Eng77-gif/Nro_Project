@@ -722,12 +722,12 @@ public class Event2026Service {
         for (Item b : balls) {
             InventoryService.gI().subQuantityItemsBag(pl, b, sets);
         }
-        if (SeasonEventService.gI().isActive(nro.models.database.Dot89Migration.EV_QUY_LAO)) {
+        if (SeasonEventService.gI().isActiveName(SeasonEventService.QUY_LAO_NAME)) {
             PlayerExtraDAO.addQlPoints(pl, sets);
         }
         SeasonEventService.gI().addTopPointById(802, pl, sets); // đua top 20/11 "Giao 7 viên ngọc rồng" (chỉ khi 20/11 đang chạy)
         InventoryService.gI().sendItemBags(pl);
-        Service.gI().sendThongBao(pl, "Đã giao " + sets + " bộ 7 viên ngọc rồng" + (SeasonEventService.gI().isActive(nro.models.database.Dot89Migration.EV_QUY_LAO) ? ", điểm đua top hiện tại: " + pl.qlPoints : ""));
+        Service.gI().sendThongBao(pl, "Đã giao " + sets + " bộ 7 viên ngọc rồng" + (SeasonEventService.gI().isActiveName(SeasonEventService.QUY_LAO_NAME) ? ", điểm đua top hiện tại: " + pl.qlPoints : ""));
     }
 
     public String topText() {

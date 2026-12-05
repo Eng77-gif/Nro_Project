@@ -227,8 +227,48 @@ public class Dot141Migration {
                 renumberEvents(con);
                 update(con, "insert into server_migration (name) values ('danh_lai_id_su_kien')");
             }
+            if (!exists(con, "select 1 from server_migration where name = 'su_kien_phu'")) {
+                // anh yêu cầu: mục sự kiện phụ (tặng ngọc rồng Quy Lão, đập đồ 10 sao pha lê), chỉ chạy khi bật tay, đặt được ngày
+                update(con, "alter table season_event add column if not exists phu tinyint not null default 0, add column if not exists start_at date null, add column if not exists end_at date null");
+                subEvent(con, nro.models.services.SeasonEventService.QUY_LAO_NAME, 1, 8, 15, 35, 23,
+                        "Tặng Quy Lão Kame 1 bộ ngọc rồng 1 - 7 sao được 1 điểm đua top. Top 1 - 100 nhận Ván Rồng 7 Sao và nhiều phần quà, top 1 - 3 nhận thêm hào quang. "
+                        + "Admin chốt top trên web panel (Sự kiện phụ) hoặc lệnh chottopql.");
+                subEvent(con, nro.models.services.SeasonEventService.SPL10_NAME, 0, 10, 31, 0, 20,
+                        "Trang bị đập lên 10 sao trong thời gian sự kiện được dòng Hào quang chân Sao Pha Lê 10 (+6% SĐ, HP, KI, +2% sát thương cuối) "
+                        + "và tính vào nhiệm vụ mốc ở Bà Hạt Mít (hộp ngọc rồng xanh, Capsule Vỡ, Hộp Set kích hoạt, hào quang chân vĩnh viễn).");
+                update(con, "insert into server_migration (name) values ('su_kien_phu')");
+                Logger.success("Đợt 141: thêm 2 sự kiện phụ (bật tay)\n");
+            }
         } catch (Exception e) {
             Logger.error("Đợt 141: " + e.getMessage() + "\n");
+        }
+    }
+
+    private static void subEvent(Connection con, String name, int lunar, int month, int day, int before, int after, String desc) throws Exception {
+        try (PreparedStatement ps = con.prepareStatement("select id from season_event where name = ?")) {
+            ps.setString(1, name);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) { // đã có thì chỉ chuyển sang sự kiện phụ
+                    update(con, "update season_event set phu = 1, enabled = 0 where id = " + rs.getInt(1));
+                    return;
+                }
+            }
+        }
+        int id = 1; // bảng không tự tăng mã: lấy mã kế tiếp
+        try (PreparedStatement ps = con.prepareStatement("select coalesce(max(id), 0) + 1 from season_event"); ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) {
+                id = rs.getInt(1);
+            }
+        }
+        try (PreparedStatement ps = con.prepareStatement("insert into season_event (id, name, lunar, month, day, days_before, days_after, enabled, bosses, description, phu) values (" + id + ", ?, ?, ?, ?, ?, ?, 0, '', ?, 1)")) {
+            ps.setString(1, name);
+            ps.setInt(2, lunar);
+            ps.setInt(3, month);
+            ps.setInt(4, day);
+            ps.setInt(5, before);
+            ps.setInt(6, after);
+            ps.setString(7, desc);
+            ps.executeUpdate();
         }
     }
 
