@@ -2884,3 +2884,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Mở Capsule cải trang VIP ra cải trang: thông báo server 'Chúc mừng <tên> đã may mắn mở Capsule cải trang VIP nhận được <cải trang> hạn dùng vĩnh viễn'.
 - Hộp quà Black Friday (1747) theo ảnh: Hộp nâng cấp đồ thiên sứ, Rương sao pha lê VIP, CT Black Goku / Lưỡi hái / CT Android 21 Thân Thiện / Cánh thiên sứ hắc ám (15-30 ngày, 1% vĩnh viễn), Cuốn sách cũ, Đá bảo vệ, Mảnh Đội trưởng vàng, Rương mảnh thiên sứ x5, Capsule cải trang VIP, Hộp sao pha lê vàng (mới 2127: Sao pha lê vàng, vàng cấp 2, 9 loại lấp lánh). vsItem 47.
 - Mở hộp quà ra món có thể có hạn nhưng trúng vĩnh viễn (1% / 0,1%...): luôn thông báo server 'Chúc mừng <tên> đã may mắn mở <hộp> nhận được <món> hạn dùng vĩnh viễn'. Hộp sao pha lê vàng dùng hình 17844 (bản chính thức). vsItem 48.
+- Hộp quà Black Friday: Capsule cải trang VIP còn 1% (tỉ lệ các món khác giữ nguyên tương quan).
