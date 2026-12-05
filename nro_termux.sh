@@ -249,34 +249,43 @@ game_addr() { game_on && grep -oE '^[A-Za-z0-9.-]+:[0-9]+$' "$PUB_FILE" 2>/dev/n
 game_port() { game_addr | cut -s -d: -f2; }
 game_host() { game_addr | cut -s -d: -f1; }
 playit_install() {
-    command -v playitd >/dev/null && command -v playit-cli >/dev/null && return 0
+    command -v proot >/dev/null || pkg install -y proot >/dev/null 2>&1 || { err "Không cài được proot (pkg install proot)."; return 1; }
+    command -v playitd >/dev/null && return 0
     [ "$(uname -m)" = aarch64 ] || { err "playit chỉ hỗ trợ máy ARM 64-bit (máy này: $(uname -m))."; return 1; }
-    local b
-    for b in playitd:playit-linux-aarch64 playit-cli:playit-cli-linux-aarch64; do  # bản musl tĩnh, chạy được trên Termux
-        curl -fsSL -o "$PREFIX/bin/${b%%:*}" "$PL_URL/${b#*:}" && chmod 755 "$PREFIX/bin/${b%%:*}" || { err "Không tải được ${b#*:}."; return 1; }
-    done
+    curl -fsSL -o "$PREFIX/bin/playitd" "$PL_URL/playit-linux-aarch64" && chmod 755 "$PREFIX/bin/playitd" || { rm -f "$PREFIX/bin/playitd"; err "Không tải được playitd."; return 1; }
 }
 game_start() {
     [ -s "$PK_FILE" ] || return 0
     game_on && return 0
     playit_install || return 1
     mkdir -p logs
-    nohup playitd --secret-path "$PK_FILE" --socket-path "$PREFIX/tmp/playitd.sock" -l "$DIR/$PLOG" > /dev/null 2>&1 &
-    sleep 3; game_on || { err "playit tắt ngay, cuối log:"; tail -n 5 "$PLOG"; return 1; }
+    # bản musl tĩnh đọc DNS ở /etc/resolv.conf (Android không có): proot gắn file của Termux vào đó
+    nohup proot -b "$PREFIX/etc/resolv.conf:/etc/resolv.conf" playitd --secret-path "$PK_FILE" --socket-path "$PREFIX/tmp/playitd.sock" > "$PLOG" 2>&1 &
+    sleep 4; game_on || { err "playit tắt ngay, cuối log:"; tail -n 8 "$PLOG"; return 1; }
 }
-playit_claim() {  # liên kết máy này với tài khoản playit: mở link, đăng nhập, bấm đồng ý
-    playit_install || return 1
-    local code key
-    code=$(playit-cli --stdout claim generate 2>/dev/null | grep -oE '^[0-9a-f]{10}$' | tail -1)
-    [ -n "$code" ] || { err "playit-cli không tạo được mã."; return 1; }
-    echo; echo "  1. Mở link này, đăng nhập / tạo tài khoản playit.gg rồi bấm đồng ý:"
+playit_api() { curl -s -m 20 -X POST "https://api.playit.gg/claim/$1" -H 'content-type: application/json' -d "$2"; }
+playit_claim() {  # liên kết máy này với tài khoản playit (API claim/setup + claim/exchange như playit-cli)
+    local code r key i
+    code=$(od -An -N5 -tx1 /dev/urandom | tr -d ' \n')
+    echo; echo "  1. Mở link này, đăng nhập / tạo tài khoản playit.gg rồi bấm đồng ý (Accept):"
     echo "     ${CY}https://playit.gg/claim/$code${C0}"
     command -v termux-open-url >/dev/null && termux-open-url "https://playit.gg/claim/$code"
-    echo "  (đang chờ, tối đa 10 phút ...)"
-    key=$(playit-cli --stdout claim exchange "$code" --wait 600 2>/dev/null | grep -oE '^[0-9a-f]{32,}$' | tail -1)
-    [ -n "$key" ] || { err "Chưa nhận được xác nhận từ playit."; return 1; }
+    printf "  Đang chờ (tối đa 10 phút) "
+    for i in $(seq 1 300); do
+        r=$(playit_api setup "{\"code\":\"$code\",\"agent_type\":\"self-managed\",\"version\":\"playit 2.1.0\"}")
+        case $r in
+            *UserAccepted*) break ;;
+            *UserRejected*) echo; err "Anh đã bấm từ chối trên playit."; return 1 ;;
+            *'"fail"'*) echo; err "playit báo lỗi: $r"; return 1 ;;
+        esac
+        printf "."; sleep 2
+    done
+    echo
+    r=$(playit_api exchange "{\"code\":\"$code\"}")
+    key=$(printf '%s' "$r" | grep -oE '"secret_key" *: *"[0-9a-f]+"' | grep -oE '[0-9a-f]{16,}')
+    [ -n "$key" ] || { err "Chưa nhận được khoá từ playit: $r"; return 1; }
     printf '%s' "$key" > "$PK_FILE"; chmod 600 "$PK_FILE"
-    pkill -f "playitd --secret-path"; game_start && ok "Đã liên kết playit."
+    pkill -f "playitd --secret-path"; spin "Bật playit" game_start && ok "Đã liên kết playit."
     echo "  2. Trên trang playit.gg: Tunnels > Add Tunnel > loại TCP, Local Port 14445 (Local IP 127.0.0.1)."
     echo "     Tạo xong, chép địa chỉ (dạng abc.gl.at.ply.gg:12345) rồi chọn mục 2 ở đây để nhập."
 }
