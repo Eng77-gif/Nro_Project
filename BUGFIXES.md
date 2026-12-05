@@ -2928,3 +2928,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Web diễn đàn làm theo bản chính thức: menu chữ in hoa không icon, bỏ nút Đăng xuất trên ảnh bìa (chuyển vào cuối menu), tab Diễn Đàn/Báo Lỗi/Tố Cáo/Góp Ý chữ, khung đăng bài có avatar + bút, dòng lọc chữ đỏ cam.
 - Web: avatar trên ảnh bìa diễn đàn hiện trọn cái đầu (trước bị phóng to + cắt nửa).
 - Web diễn đàn sát bản chính thức: avatar lấp kín vòng ảnh bìa (nền trong), logo to, menu cao hơn, tab chữ đậm, 'Góp ý', thẻ bài: avatar 48px, tên + nhãn ghim đỏ cam.
+- Web: avatar ảnh bìa diễn đàn hiện trọn đầu + tóc (không cắt mặt); nhãn GHIM BỞI ADMIN nằm gọn góc thẻ.
