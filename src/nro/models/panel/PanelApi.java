@@ -310,22 +310,8 @@ public class PanelApi {
             case "shop/reload" -> shopReload();
             case "seasons" -> seasons();
             case "server" -> serverInfo();
-            case "eventtops" -> {
-                List<Map<String, Object>> l = new ArrayList<>(SeasonEventService.gI().panelTops());
-                Map<String, Object> ql = new LinkedHashMap<>(); // đua top Quy Lão (sự kiện phụ, điểm riêng ở player_extra)
-                ql.put("id", nro.models.services.Event2026Service.QL_TOP_ID);
-                ql.put("season", SeasonEventService.QUY_LAO_NAME + " (sự kiện phụ)");
-                ql.put("name", "Giao 7 viên ngọc rồng");
-                ql.put("active", SeasonEventService.gI().isActiveName(SeasonEventService.QUY_LAO_NAME));
-                ql.put("end", "chốt tay");
-                ql.put("rewards", rows("select count(*) n from season_event_top_reward where top_id = ?", ql.get("id")).get(0).get("n"));
-                ql.put("ql", true);
-                l.add(ql);
-                yield l;
-            }
-            case "eventtop" -> intv(q.get("id")) == nro.models.services.Event2026Service.QL_TOP_ID
-                    ? rows("select e.player_id id, p.name, e.ql_points points from player_extra e join player p on p.id = e.player_id where e.ql_points > 0 and p." + Manager.NOT_ADMIN + " order by e.ql_points desc, e.player_id limit 100")
-                    : rows("select e.player_id id, e.name, e.points from season_event_point e where e.top_id = ? and e.player_id not in (select id from player where not (" + Manager.NOT_ADMIN + ")) order by e.points desc, e.player_id limit 100", intv(q.get("id")));
+            case "eventtops" -> SeasonEventService.gI().panelTops();
+            case "eventtop" -> rows("select e.player_id id, e.name, e.points from season_event_point e where e.top_id = ? and e.player_id not in (select id from player where not (" + Manager.NOT_ADMIN + ")) order by e.points desc, e.player_id limit 100", intv(q.get("id")));
             case "topreward" -> rows("select r.rank_from, r.rank_to, r.item_id, r.qty, r.hsd_days, r.min_point, t.NAME name, t.icon_id icon from season_event_top_reward r"
                     + " left join item_template t on t.id = r.item_id where r.top_id = ? order by r.rank_from, r.rank_to, r.id", intv(q.get("id")));
             case "topreward/save" -> topRewardSave(b);

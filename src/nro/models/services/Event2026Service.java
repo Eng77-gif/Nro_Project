@@ -722,11 +722,9 @@ public class Event2026Service {
         for (Item b : balls) {
             InventoryService.gI().subQuantityItemsBag(pl, b, sets);
         }
-        if (SeasonEventService.gI().isActiveName(SeasonEventService.QUY_LAO_NAME)) {
-            PlayerExtraDAO.addQlPoints(pl, sets);
-        }
+        SeasonEventService.gI().addTopPointById(QL_TOP_ID, pl, sets); // đua top "Giao 7 viên ngọc rồng" (xem top, nhận quà ở Chi Chi)
         InventoryService.gI().sendItemBags(pl);
-        Service.gI().sendThongBao(pl, "Đã giao " + sets + " bộ 7 viên ngọc rồng" + (SeasonEventService.gI().isActiveName(SeasonEventService.QUY_LAO_NAME) ? ", điểm đua top hiện tại: " + pl.qlPoints : ""));
+        Service.gI().sendThongBao(pl, "Đã giao " + sets + " bộ 7 viên ngọc rồng");
     }
 
     public String topText() {
@@ -823,6 +821,28 @@ public class Event2026Service {
         {4, 10, VAN_RONG_7_SAO, 1, 0}, {4, 10, 1283, 20, 0}, {4, 10, 1690, 50, 0}, {4, 10, MANH_CAPSULE_VO, 100, 0},
         {11, 50, VAN_RONG_7_SAO, 1, 90}, {11, 50, 1283, 10, 0}, {11, 50, 1690, 20, 0}, {11, 50, MANH_CAPSULE_VO, 20, 0},
         {51, 100, VAN_RONG_7_SAO, 1, 60}, {51, 100, 1283, 5, 0}, {51, 100, 1690, 10, 0}};
+
+    /** Hào quang top 1 - 3 đua top Quy Lão (TOP_AURA_DAYS ngày): đang online thì hiện ngay, offline thì ghi vào player_extra. */
+    public void grantTopAura(long playerId, int rank) {
+        if (rank < 1 || rank > 3) {
+            return;
+        }
+        long until = System.currentTimeMillis() + TOP_AURA_DAYS * 86_400_000L;
+        Player p = Client.gI().getPlayer(playerId);
+        if (p != null) {
+            p.auraReward = TOP_AURA[rank - 1];
+            p.auraRewardUntil = until;
+            Service.gI().Send_Caitrang(p);
+            PlayerExtraDAO.save(p);
+            return;
+        }
+        try {
+            LocalManager.executeUpdate("insert into player_extra (player_id, aura_reward, aura_until) values (?, ?, ?) on duplicate key update aura_reward = values(aura_reward), aura_until = values(aura_until)",
+                    playerId, TOP_AURA[rank - 1], until);
+        } catch (Exception e) {
+            Logger.error("Không lưu được hào quang top Quy Lão: " + e.getMessage() + "\n");
+        }
+    }
 
     /** Quà theo hạng, đọc từ season_event_top_reward (sửa trên panel: Đua top sự kiện → Sửa quà). Mã âm: -1 vàng, -2 ngọc, -3 hồng ngọc. */
     private List<Item> raceRewards(int rank, long[] cur) {

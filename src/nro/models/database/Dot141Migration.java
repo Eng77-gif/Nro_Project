@@ -280,6 +280,17 @@ public class Dot141Migration {
                 }
                 update(con, "insert into server_migration (name) values ('bat_quy_lao_theo_20_11')");
             }
+            if (!exists(con, "select 1 from server_migration where name = 'top_quy_lao_o_chi_chi'")) {
+                // anh: Quy Lão chỉ có Giao, top nằm ở Chi Chi như đua top khác -> đua top chung (season_event_top), quà đã ở top_id 9017
+                int ql = nro.models.services.Event2026Service.QL_TOP_ID;
+                update(con, "insert into season_event_top (id, event_id, name) select " + ql + ", id, 'Giao 7 viên ngọc rồng' from season_event where name = '"
+                        + nro.models.services.SeasonEventService.QUY_LAO_NAME + "' and not exists (select 1 from season_event_top where id = " + ql + ")");
+                // điểm đã giao (ql_points) chuyển sang bảng điểm đua top
+                update(con, "insert into season_event_point (top_id, player_id, name, points) select " + ql + ", e.player_id, p.name, e.ql_points from player_extra e join player p on p.id = e.player_id"
+                        + " where e.ql_points > 0 on duplicate key update points = season_event_point.points + values(points)");
+                update(con, "update player_extra set ql_points = 0 where ql_points > 0");
+                update(con, "insert into server_migration (name) values ('top_quy_lao_o_chi_chi')");
+            }
         } catch (Exception e) {
             Logger.error("Đợt 141: " + e.getMessage() + "\n");
         }

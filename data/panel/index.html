@@ -1145,7 +1145,7 @@ async function runSql(){const t0=performance.now();try{const r=await api('sql',{
 async function page_eventtops(){const r=await api('eventtops');
   $('#main').innerHTML=`<h2>Đua top sự kiện</h2><div class="card mute">Top chốt tự động khi hết sự kiện (cần ít nhất 10 điểm, quà nhận tại Chi Chi trong 7 ngày). Nút <b>Chốt top</b> chốt ngay và phát quà.</div>`+
   table(r,[['id','ID'],['season','Sự kiện'],['name','Đua top'],['active','Trạng thái',v=>v?'<span class="tag on1">đang chạy</span>':'<span class="tag off1">không chạy</span>'],['end','Kết thúc'],['rewards','Dòng quà']],
-   x=>`<button class="s p" onclick="editRewards(${x.id},'${esc(x.season+' · '+x.name).replace(/'/g,'')}')">Sửa quà</button> <button class="s" onclick="openTop(${x.id},'${esc(x.name).replace(/'/g,'')}')">Top 100</button> <button class="s d" onclick="if(confirm('Chốt top và phát quà ngay?'))sev2('${x.ql?'chottopql':'chottop '+x.id}')">Chốt top</button>`)+'<div id="tdet"></div>'}
+   x=>`<button class="s p" onclick="editRewards(${x.id},'${esc(x.season+' · '+x.name).replace(/'/g,'')}')">Sửa quà</button> <button class="s" onclick="openTop(${x.id},'${esc(x.name).replace(/'/g,'')}')">Top 100</button> <button class="s d" onclick="if(confirm('Chốt top và phát quà ngay?'))sev2('chottop ${x.id}')">Chốt top</button>`)+'<div id="tdet"></div>'}
 /* sửa quà đua top: mỗi khung hạng 1 khối, bấm Chọn… để đổi vật phẩm, lưu 1 lần */
 const CUR={'-1':'Vàng','-2':'Ngọc xanh','-3':'Hồng ngọc'};
 async function editRewards(id,title){const rows=await api('topreward?id='+id);const groups=[];

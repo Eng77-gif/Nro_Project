@@ -547,8 +547,10 @@ public class SeasonEventService implements Runnable {
                 forced.put(s.id, false);
                 saveForced(s.id);
                 Logger.success("Sự kiện phụ " + s.name + " hết hạn " + s.to + ": tự tắt\n");
-                if (QUY_LAO_NAME.equals(s.name)) {
-                    Logger.success("Tự chốt top Quy Lão: " + Event2026Service.gI().closeRace(null) + " người nhận quà\n");
+                for (Top t : s.tops) {
+                    if (!closedTops.contains(t.id)) {
+                        closeTop(t); // quà nhận ở Chi Chi
+                    }
                 }
             }
         }
@@ -2258,8 +2260,9 @@ public class SeasonEventService implements Runnable {
             maxRank = Math.max(maxRank, r[1]);
         }
         int n = 0;
+        List<long[]> ranksCopy = new ArrayList<>();
         try (Connection con = LocalManager.getConnection()) {
-            List<long[]> ranks = new ArrayList<>();
+            List<long[]> ranks = ranksCopy;
             // bot (id từ BotWorld.ID_BASE) không nhận quà: xếp hạng quà chỉ tính người chơi thật
             try (PreparedStatement ps = con.prepareStatement("select player_id, points from season_event_point where top_id = ? and points >= " + MIN_TOP_POINT
                     + " and player_id < " + nro.models.Bot.BotWorld.ID_BASE + " order by points desc, player_id limit ?")) {
@@ -2293,6 +2296,11 @@ public class SeasonEventService implements Runnable {
             }
         } catch (Exception e) {
             Logger.error("Lỗi chốt top " + t.name + ": " + e.getMessage() + "\n");
+        }
+        if (t.id == Event2026Service.QL_TOP_ID) { // top 1 - 3 Quy Lão nhận thêm hào quang như trước
+            for (int k = 0; k < Math.min(3, ranksCopy.size()); k++) {
+                Event2026Service.gI().grantTopAura(ranksCopy.get(k)[0], k + 1);
+            }
         }
         Logger.success("Chốt top " + t.name + ": " + n + " người\n");
         return n;
@@ -3254,7 +3262,8 @@ public class SeasonEventService implements Runnable {
                     return s.name + ": " + (from == null ? "từ lúc bật" : from) + " → " + (to == null ? "khi tắt" : to) + (s.active ? " (đang chạy)" : "");
                 }
                 case "chottopql" -> {
-                    return "Đã chốt top Quy Lão: " + Event2026Service.gI().closeRace(null) + " người nhận quà";
+                    Top t = tops.get(Event2026Service.QL_TOP_ID);
+                    return t == null ? "Chưa có đua top Quy Lão" : "Đã chốt top Quy Lão: " + closeTop(t) + " người nhận quà ở Chi Chi";
                 }
                 case "reload" -> {
                     load();

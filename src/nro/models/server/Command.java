@@ -56,8 +56,7 @@ public class Command {
         adminCommands.put("item", player -> Input.gI().createFormGiveItem(player));
         adminCommands.put("brl", player -> BrolyManager.gI().showListBoss(player));
         adminCommands.put("getitem", player -> Input.gI().createFormGetItem(player));
-        adminCommands.put("chottopql", player -> Service.gI().sendThongBao(player, "Đã chốt top Quy Lão: "
-                + nro.models.services.Event2026Service.gI().closeRace(player) + " người nhận quà"));
+        adminCommands.put("chottopql", player -> Service.gI().sendThongBao(player, nro.models.services.SeasonEventService.gI().admin("chottopql")));
         adminCommands.put("chottophdba", player -> Service.gI().sendThongBao(player, "Đã chốt top Hộp đen bí ẩn: "
                 + nro.models.services.Event2026Service.gI().closeHopDenRace() + " người nhận quà"));
         adminCommands.put("hs", player -> Service.gI().releaseCooldownSkill(player));
