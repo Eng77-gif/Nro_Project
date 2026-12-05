@@ -195,16 +195,25 @@ main:has(.village-home){padding:0;max-width:none}.village-home{background:#ffb55
 .world-login .world-submit{background:#f04d4d!important;border-color:#e24343;font-size:18px;padding:15px 18px}
 
 /* avatar thật của nhân vật (đầu / cải trang) thay ảnh Mabư mặc định */
-.dragon-cover .signed-medal.has-avatar{background:#f6bf83;display:block;overflow:visible}
-.dragon-cover .signed-medal.has-avatar img{position:absolute;inset:12%;width:76%;height:76%;object-fit:contain;image-rendering:pixelated} /* hiện trọn cái đầu như bản chính thức */
+.dragon-cover .signed-medal.has-avatar{background:transparent;display:block;overflow:visible}
+.dragon-cover .signed-medal.has-avatar img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:50% 0;image-rendering:pixelated} /* đầu lấp kín vòng như bản chính thức */
 
 /* diễn đàn theo bản chính thức (ảnh anh gửi): menu chữ in hoa không icon, tab chữ, khung đăng có avatar, dòng lọc chữ đỏ cam */
-.site>header .brand img{width:clamp(80px,20vw,120px)!important;height:44px!important}
+.site>header .brand img{width:clamp(96px,25vw,140px)!important;height:clamp(36px,9vw,50px)!important}
+.dragon-cover .signed-medal{width:clamp(96px,27vw,130px)!important;border:3px solid #ffd9ad!important;box-shadow:none}
 .site header nav a svg.nav-sprite,.site header nav a .gem-img{display:none!important}
-.site header nav a{text-transform:uppercase;font:700 clamp(11px,3vw,13px) Roboto,Arial,sans-serif;padding:10px 9px;border-radius:6px}
+.site>header{min-height:64px!important;padding-top:10px!important;padding-bottom:10px!important}
+.dragon-feed .dragon-card{padding:18px 18px 4px;background:#ffd9a8;border-color:#eaa968}
+.dragon-feed .dragon-author{gap:14px}
+.dragon-feed .dragon-author img{width:48px!important;height:48px!important}
+.dragon-feed .dragon-author b{color:#f0594a!important;font:600 clamp(16px,4.4vw,19px) Roboto,Arial,sans-serif}
+.dragon-feed .dragon-author small{color:#a68b74;font-size:clamp(12px,3.4vw,14px)}
+.dragon-feed .dragon-pin{background:#f0594a!important;font:700 clamp(10px,2.8vw,12px) Roboto,Arial,sans-serif!important;padding:6px 10px!important;margin:-18px -18px 0 3px!important}
+.dragon-feed .dragon-card h3{font-family:Roboto,Arial,sans-serif;color:#5a3416}
+.site header nav a{text-transform:uppercase;font:700 clamp(10px,2.8vw,13px) Roboto,Arial,sans-serif;padding:11px 9px;border-radius:6px}
 .site header nav a.active,.site header nav a[aria-current=page]{background:#ffa53d;color:#fff}
 .dragon-feed .community-tabs{background:#ffd9a8;border:1px solid #e8a865;border-bottom:0;border-radius:6px 6px 0 0}
-.dragon-feed .community-tabs a,.dragon-feed .community-tabs a.active{font:500 clamp(14px,4vw,17px) Roboto,Arial,sans-serif;color:#94765a;padding:13px 2px;background:transparent;box-shadow:none;animation:none}
+.dragon-feed .community-tabs a,.dragon-feed .community-tabs a.active{font:600 clamp(14px,3.8vw,17px) Roboto,Arial,sans-serif;color:#94765a;padding:13px 2px;background:transparent;box-shadow:none;animation:none}
 .dragon-feed .community-tabs a.active{color:#5a3416;box-shadow:inset 0 -3px #6e3d14}
 .dragon-feed .community-tabs a .community-sprite{display:none!important}
 .dragon-compose{background:#ffd9a8;border:1px solid #e8a865;border-top:1px solid #f0c48e;border-radius:0 0 6px 6px;padding:18px 16px 8px}
@@ -391,7 +400,7 @@ async function about(){
 /* ---------- diễn đàn ---------- */
 const NAMES={forum:'Diễn đàn',bug:'Báo lỗi',report:'Tố cáo',idea:'Góp ý'};
 const tabSprites={"forum": "<path fill=\"#39302b\" d=\"M7 8h15v12h-3v3h-2v-2h-4v-1H7z\"/><path fill=\"#eda640\" d=\"M9 10h11v8h-3v2l-3-2H9z\"/><path fill=\"#29363c\" d=\"M1 2h17v2h2v11h-2v2h-8v2H7v2H4v-4H1z\"/><path fill=\"#4f9ea5\" d=\"M3 4h14v2h1v8H9v2H6v2H5v-4H3z\"/><path fill=\"#c5f1db\" d=\"M4 5h11v2H4zm1 4h9v2H5z\"/>", "bug": "<path fill=\"#432c24\" d=\"M6 1h2v2h2v2h4V3h2V1h2v3h-2v2h2v3h2v1h3v2h-4v2h4v2h-4v2h2v3h-2v-2h-2v2h-3v2H9v-2H6v-2H4v2H2v-3h3v-2H1v-2h4v-2H1v-2h4V7h3V4H6z\"/><path fill=\"#e56740\" d=\"M7 9h10v9h-2v2H9v-2H7z\"/><path fill=\"#ffb05e\" d=\"M7 9h4v4H7z\"/><path fill=\"#78372e\" d=\"M11 9h2v11h-2zm-3 6h2v2H8zm6-4h2v2h-2z\"/>", "report": "<path fill=\"#492e26\" d=\"M3 2h3v1h5V2h4v2h6v12h-5v-1h-5v-1H6v8H3z\"/><path fill=\"#ce483b\" d=\"M6 5h6V4h2v2h5v8h-3v-1h-5v-1H6z\"/><path fill=\"#ff9670\" d=\"M6 5h6v2H6z\"/><path fill=\"#ffc779\" d=\"M4 3h1v18H4z\"/>", "idea": "<path fill=\"#54341e\" d=\"M8 1h8v2h3v2h2v8h-2v3h-2v5h-3v2h-4v-2H7v-5H5v-3H3V5h2V3h3z\"/><path fill=\"#ffa935\" d=\"M8 4h8v2h3v6h-2v3h-2v2H9v-2H7v-3H5V6h3z\"/><path fill=\"#fff0aa\" d=\"M8 5h6v2h-4v3H7V7h1z\"/><path fill=\"#ab6c34\" d=\"M10 11h1v2h2v-2h2v3h-2v3h-2v-3h-1z\"/><path fill=\"#c6c5a7\" d=\"M9 18h6v2H9z\"/>"};
-const communityTabs=k=>`<nav class="community-tabs" aria-label="Cộng đồng">${[['dien-dan','forum','chat','Diễn Đàn'],['bao-loi','bug','bug','Báo Lỗi'],['to-cao','report','flag','Tố Cáo'],['gop-y','idea','idea','Góp Ý']].map(([r,kk,i,n])=>`<a href="#/${r}" aria-current="${k===kk?'page':'false'}" class="${k===kk?'active':''}"><svg class="community-sprite" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true">${tabSprites[kk]}</svg>${n}</a>`).join('')}</nav>`;
+const communityTabs=k=>`<nav class="community-tabs" aria-label="Cộng đồng">${[['dien-dan','forum','chat','Diễn Đàn'],['bao-loi','bug','bug','Báo Lỗi'],['to-cao','report','flag','Tố Cáo'],['gop-y','idea','idea','Góp ý']].map(([r,kk,i,n])=>`<a href="#/${r}" aria-current="${k===kk?'page':'false'}" class="${k===kk?'active':''}"><svg class="community-sprite" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true">${tabSprites[kk]}</svg>${n}</a>`).join('')}</nav>`;
 let fCat='all',fQ='',fPage=1;
 function memberPanel(){return `<section class="member-panel"><div class="member-emblem">${ic('spark')}</div><span class="rail-label">GÓC CHIẾN BINH</span><h3>${me?esc(me.username):'Chào bạn mới!'}</h3><p>${me?'Chia sẻ kinh nghiệm, tìm đồng đội và theo dõi phiếu hỗ trợ của bạn.':'Đăng nhập bằng tài khoản game để viết bài và bình luận.'}</p>${me?`<button class="button member-logout" onclick="logout()">${ic('logout',16)}&nbsp;Đăng xuất</button>`:`<button class="button" onclick="loginBox()">${ic('login',16)}&nbsp;Đăng nhập</button>`}<small>Dùng tài khoản chơi game</small></section>`}
 async function forum(){
