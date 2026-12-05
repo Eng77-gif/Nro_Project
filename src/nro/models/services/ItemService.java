@@ -798,6 +798,7 @@ public class ItemService {
         if (ops == null) {
             return false;
         }
+        it.itemOptions.removeIf(o -> o == null || o.optionTemplate == null || o.optionTemplate.id == 73); // dòng trống giữ chỗ: client hiện thành dấu "," đầu dòng
         for (int op : ops) {
             if (it.getOptionById(op) == null) {
                 it.itemOptions.add(new Item.ItemOption(op, 0));
