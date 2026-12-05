@@ -196,7 +196,8 @@ main:has(.village-home){padding:0;max-width:none}.village-home{background:#ffb55
 
 /* avatar thật của nhân vật (đầu / cải trang) thay ảnh Mabư mặc định */
 .dragon-cover .signed-medal.has-avatar{background:transparent;display:block;overflow:visible}
-.dragon-cover .signed-medal.has-avatar img{position:absolute;inset:8%;width:84%;height:84%;object-fit:contain;image-rendering:pixelated} /* hiện trọn đầu + tóc trong vòng như bản chính thức */
+.dragon-cover .signed-medal.has-avatar img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover;image-rendering:pixelated} /* như bản chính thức: icon avatar game phủ kín khung, cắt giữa */
+.compose-face{border-radius:2px;overflow:hidden}.compose-face img{object-fit:cover}
 
 /* diễn đàn theo bản chính thức (ảnh anh gửi): menu chữ in hoa không icon, tab chữ, khung đăng có avatar, dòng lọc chữ đỏ cam */
 .site>header .brand img{width:clamp(96px,25vw,140px)!important;height:clamp(36px,9vw,50px)!important}
