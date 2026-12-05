@@ -20,32 +20,61 @@ public class Dot141Migration {
             + "Mảnh Đội trưởng vàng, Rương mảnh thiên sứ, Capsule cải trang VIP, Hộp sao pha lê vàng (ra Sao pha lê vàng, Sao pha lê vàng cấp 2, "
             + "Sao pha lê vàng lấp lánh). Thời gian: 27/11 đến hết 05/12.";
 
-    private static final String TITLE = "Cập nhật tháng 12: nạp ngọc, Fan cứng, Capsule cải trang VIP, Black Friday";
+    private static final String TITLE = "CẬP NHẬT THÁNG 12: NẠP NGỌC, FAN CỨNG, CAPSULE CẢI TRANG VIP";
     private static final String POST = """
-            NẠP NGỌC TRÊN WEB
-            - Mỗi lần nạp từ 10 ngọc: nhận danh hiệu Fan cứng 30 ngày (vào thẳng mục danh hiệu, nạp nhiều lần được cộng dồn ngày) và 1 Hộp quà đầu tháng (Không giao dịch, hạn 30 ngày), mở ra 100 - 1.000 hồng ngọc.
-            - 1 ngọc nạp = 1 điểm Quy Lão. Điểm Quy Lão giờ chỉ có qua nạp web.
+            Chào các Cư Dân,
 
-            DANH HIỆU
-            - Phải có danh hiệu Fan cứng mới nhập được giftcode.
-            - Shop danh hiệu sắp xếp lại, bỏ dòng "Hoàn thành #%". Danh hiệu không thời hạn hiện HSD 10.000 ngày trong mục sở hữu.
-            - Đổi danh hiệu có thông báo "Đã đổi danh hiệu sang ...".
-            - Mùa đông không lạnh không bán ở shop, chỉ nhận qua đua top Giáng sinh (vào thẳng mục danh hiệu).
+            Admin đã tiến hành bảo trì để cập nhật một số nội dung mới trong tháng 12. Các Cư Dân cùng xem chi tiết bên dưới nhé!
 
-            HỘP QUÀ VÀ CAPSULE
-            - Cải trang, pet, đeo lưng, ván bay có hạn trong các hộp quà: 1% ra vĩnh viễn (CT Berus, CT Nappa Aura: 0,1%). Mở ra món vĩnh viễn có thông báo toàn server.
-            - Capsule cải trang VIP chứa tất cả cải trang có chỉ số chuẩn, tỉ lệ các cải trang như nhau, luôn ra vĩnh viễn và có thông báo toàn server. Capsule cải trang VIP khó ra hơn từ các hộp.
-            - Capsule cải trang VIP, Rương sao pha lê VIP, Mảnh Đội trưởng Vàng, Mảnh Rồng thần Namếc, Mảnh Khỉ Oozaru: Ký gửi ngọc, Không giao dịch.
-            - Cuốn sách cũ, Cápsule Kích hoạt 1 món tự chọn, Khoáng tái chế: Không giao dịch.
-            - Capsule 1 món kích hoạt, Con dấu VIP: Không giao dịch, hạn 30 ngày.
-            - Áp dụng cho cả món đang có trong hành trang, rương và đang treo ở ký gửi.
+            Thời gian: Áp dụng ngay sau bảo trì.
 
-            BLACK FRIDAY (27/11 - 05/12)
-            - 13 món giảm giá ở shop Chi Chi chỉ dành cho nhân vật trên 10 tỷ sức mạnh hoặc có danh hiệu Fan cứng, các món còn lại ai cũng mua được.
-            - Hộp quà Black Friday có thêm Hộp sao pha lê vàng, mở ra Sao pha lê vàng, Sao pha lê vàng cấp 2 hoặc Sao pha lê vàng lấp lánh.
+            Nội dung:
 
-            KHÁC
-            - Thông báo góc màn hình (info me) không còn bị mất khi nhiều thông báo đến cùng lúc.""";
+            1/ QUÀ NẠP NGỌC TRÊN WEB
+
+            **A. DANH HIỆU FAN CỨNG**
+
+            Mỗi lần nạp từ 10 ngọc trở lên, Cư Dân nhận ngay danh hiệu Fan Cứng 30 ngày (vào thẳng mục danh hiệu). Nạp nhiều lần sẽ được cộng dồn ngày sử dụng.
+
+            **B. HỘP QUÀ ĐẦU THÁNG**
+
+            Kèm theo mỗi lần nạp từ 10 ngọc, Cư Dân nhận x1 Hộp Quà Đầu Tháng [Không giao dịch, hạn sử dụng 30 ngày]. Mở ra nhận ngẫu nhiên 100 - 1.000 hồng ngọc.
+
+            **C. ĐIỂM QUY LÃO**
+
+            Mỗi 1 ngọc nạp được cộng 1 điểm Quy Lão. Điểm Quy Lão chỉ nhận được thông qua nạp web.
+
+            2/ DANH HIỆU
+
+            - Cư Dân cần có danh hiệu Fan Cứng mới có thể nhập Giftcode.
+            - Shop Danh Hiệu được sắp xếp lại, bỏ dòng "Hoàn thành #%".
+            - Danh hiệu không có thời hạn sẽ hiện hạn sử dụng 10.000 ngày trong mục sở hữu.
+            - Khi đổi danh hiệu sẽ có thông báo "Đã đổi danh hiệu sang ...".
+            - Danh hiệu Mùa Đông Không Lạnh không bán tại shop, chỉ nhận được qua Đua Top sự kiện Giáng Sinh.
+
+            3/ HỘP QUÀ VÀ CAPSULE
+
+            **A. TỈ LỆ VĨNH VIỄN**
+
+            Cải trang, pet, đeo lưng, ván bay có hạn sử dụng trong các hộp quà có tỉ lệ 1% nhận vĩnh viễn (Cải trang Berus, Cải trang Nappa Aura: 0,1%). Khi mở ra vật phẩm vĩnh viễn, toàn máy chủ sẽ nhận được thông báo chúc mừng.
+
+            **B. CAPSULE CẢI TRANG VIP**
+
+            Capsule Cải Trang VIP [Ký gửi ngọc, Không giao dịch] nay chứa tất cả cải trang có chỉ số chuẩn, tỉ lệ các cải trang như nhau và luôn nhận vĩnh viễn. Capsule Cải Trang VIP sẽ khó ra hơn từ các hộp quà.
+
+            **C. THÔNG TIN VẬT PHẨM**
+
+            - Rương Sao Pha Lê VIP, Mảnh Đội Trưởng Vàng, Mảnh Rồng Thần Namếc, Mảnh Khỉ Oozaru [Ký gửi ngọc, Không giao dịch].
+            - Cuốn Sách Cũ, Capsule Kích Hoạt 1 Món Tự Chọn, Khoáng Tái Chế [Không giao dịch].
+            - Capsule 1 Món Kích Hoạt, Con Dấu VIP [Không giao dịch, hạn sử dụng 30 ngày].
+
+            Áp dụng cho cả vật phẩm đang có trong hành trang, rương đồ và đang treo tại Ký Gửi.
+
+            4/ HỘP SAO PHA LÊ VÀNG
+
+            Hộp Quà Black Friday có thêm Hộp Sao Pha Lê Vàng. Mở ra nhận ngẫu nhiên Sao Pha Lê Vàng, Sao Pha Lê Vàng Cấp 2 hoặc Sao Pha Lê Vàng Lấp Lánh.
+
+            Chúc các Cư Dân có những giờ phút vui vẻ cùng Ngọc Rồng Online!""";
 
     // bài chính thức trên diễn đàn Ngọc Rồng Online (trang anh gửi)
     private static final String BF_TITLE = "SỰ KIỆN BLACK FRIDAY";
@@ -100,6 +129,14 @@ public class Dot141Migration {
                     ps.executeUpdate();
                 }
                 update(con, "insert into server_migration (name) values ('web_bf_mo_ta')");
+            }
+            if (!exists(con, "select 1 from server_migration where name = 'web_bai_cap_nhat_12_v2'")) { // viết lại theo phong cách diễn đàn
+                try (PreparedStatement ps = con.prepareStatement("update web_post set title = ?, content = ? where title = 'Cập nhật tháng 12: nạp ngọc, Fan cứng, Capsule cải trang VIP, Black Friday'")) {
+                    ps.setString(1, TITLE);
+                    ps.setString(2, POST);
+                    ps.executeUpdate();
+                }
+                update(con, "insert into server_migration (name) values ('web_bai_cap_nhat_12_v2')");
             }
             if (!exists(con, "select 1 from server_migration where name = 'web_bai_cap_nhat_12'")) {
                 // thông báo cập nhật trước, bài sự kiện sau (cùng giờ: id lớn hơn đứng trên)

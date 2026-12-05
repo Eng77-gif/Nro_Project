@@ -2903,3 +2903,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Web nro-web trỏ về server Termux: worker lưu link tunnel (KV BACKEND_KV) do Termux tự báo kèm khoá riêng; Termux bật cloudflared + báo link mỗi lần bật server.
 - Web: sửa mô tả Black Friday đúng luật (điều kiện chỉ với 13 món giảm giá, thêm Hộp sao pha lê vàng); đăng bài ghim 'Cập nhật tháng 12' tổng hợp thay đổi (Dot141Migration).
 - Web: thêm bài ghim 'SỰ KIỆN BLACK FRIDAY' đúng nội dung diễn đàn chính thức (tác giả như các bài sự kiện cũ).
+- Web: viết lại bài 'Cập nhật tháng 12' theo phong cách bài diễn đàn chính thức (Chào các Cư Dân, 1/ ... **A.** ...).
