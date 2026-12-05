@@ -1555,10 +1555,11 @@ public class Dot139Migration {
             writeStats(con, new int[][][]{{{1415}, {50, 20}, {77, 20}, {103, 20}, {3, 100}, {4, 2}, {5, 15}}});
             update(con, "insert into server_migration (name) values ('mo_lai_ct_dr_myuu')");
         }
+        update(con, "update item_template set icon_id = 17844 where id = 2127 and icon_id = 12180"); // hình Hộp sao pha lê vàng bản chính thức
         if (!exists(con, "select 1 from server_migration where name = 'hop_black_friday_theo_anh'")) {
             // Hộp sao pha lê vàng (mới, 2127, tạm hình Rương sao pha lê VIP): ra Sao pha lê vàng, vàng cấp 2, 9 loại Sao pha lê lấp lánh
             update(con, "insert into item_template (id, TYPE, gender, NAME, description, level, icon_id, part, is_up_to_up, power_require, gold, gem, head, body, leg) "
-                    + "select 2127, 27, 3, 'Hộp sao pha lê vàng', 'Vật phẩm sự kiện', 0, 12180, -1, 1, 0, 0, 0, -1, -1, -1 from dual where not exists (select 1 from item_template where id = 2127)");
+                    + "select 2127, 27, 3, 'Hộp sao pha lê vàng', 'Vật phẩm sự kiện', 0, 17844, -1, 1, 0, 0, 0, -1, -1, -1 from dual where not exists (select 1 from item_template where id = 2127)");
             update(con, "delete from item_box_reward where box_id = 2127");
             update(con, "insert into item_box_reward (box_id, item_id, qty_min, qty_max, weight, hsd_days, perm_rate, pity) values "
                     + "(2127, 446, 1, 3, 40, '', 0, 0), (2127, 1421, 1, 1, 20, '', 0, 0), (2127, 1426, 1, 1, 5, '', 0, 0), (2127, 1427, 1, 1, 5, '', 0, 0), "

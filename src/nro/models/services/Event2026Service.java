@@ -557,7 +557,7 @@ public class Event2026Service {
                 iconOut[0] = it.template.iconID;
             }
             InventoryService.gI().addItemBag(pl, it);
-            AnnounceService.gI().onOpenBox(pl, boxId, it);
+            AnnounceService.gI().onOpenBox(pl, boxId, it, pick.days.length > 0 && days == 0);
             got = (qty > 1 ? "x" + qty + " " : "") + it.template.name + (days > 0 ? " (" + days + " ngày)" : (pick.days.length > 0 ? " (vĩnh viễn)" : ""));
         }
         return baoHiem ? got + " [bảo hiểm]" : got;

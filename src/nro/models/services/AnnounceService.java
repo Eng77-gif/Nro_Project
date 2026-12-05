@@ -198,6 +198,16 @@ public class AnnounceService {
     }
 
     public void onOpenBox(Player pl, int boxId, Item it) {
+        onOpenBox(pl, boxId, it, false);
+    }
+
+    /** luckyPerm: quà có thể ra có hạn nhưng trúng vĩnh viễn -> luôn thông báo server */
+    public void onOpenBox(Player pl, int boxId, Item it, boolean luckyPerm) {
+        if (pl != null && luckyPerm && boxId != 1947) {
+            String box = ItemService.gI().getTemplate(boxId) != null ? ItemService.gI().getTemplate(boxId).name : "hộp quà";
+            ServerNotify.gI().notify("Chúc mừng " + pl.name + " đã may mắn mở " + box + " nhận được " + it.template.name + " hạn dùng vĩnh viễn");
+            return;
+        }
         if (pl != null && boxId == 1947 && it.template.type == 5 && it.itemOptions.stream().noneMatch(io -> io.optionTemplate.id == 93)) {
             ServerNotify.gI().notify("Chúc mừng " + pl.name + " đã may mắn mở Capsule cải trang VIP nhận được " + it.template.name + " hạn dùng vĩnh viễn");
             return;
