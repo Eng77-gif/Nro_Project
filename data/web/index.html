@@ -197,6 +197,28 @@ main:has(.village-home){padding:0;max-width:none}.village-home{background:#ffb55
 /* avatar thật của nhân vật (đầu / cải trang) thay ảnh Mabư mặc định */
 .dragon-cover .signed-medal.has-avatar{background:#f6bf83;display:block;overflow:visible}
 .dragon-cover .signed-medal.has-avatar img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:50% 30%;transform:scale(1.12);clip-path:circle(44.6% at 50% 50%);image-rendering:pixelated}
+
+/* diễn đàn theo bản chính thức (ảnh anh gửi): menu chữ in hoa không icon, tab chữ, khung đăng có avatar, dòng lọc chữ đỏ cam */
+.site>header .brand img{width:clamp(80px,20vw,120px)!important;height:44px!important}
+.site header nav a svg.nav-sprite,.site header nav a .gem-img{display:none!important}
+.site header nav a{text-transform:uppercase;font:700 clamp(11px,3vw,13px) Roboto,Arial,sans-serif;padding:10px 9px;border-radius:6px}
+.site header nav a.active,.site header nav a[aria-current=page]{background:#ffa53d;color:#fff}
+.dragon-feed .community-tabs{background:#ffd9a8;border:1px solid #e8a865;border-bottom:0;border-radius:6px 6px 0 0}
+.dragon-feed .community-tabs a,.dragon-feed .community-tabs a.active{font:500 clamp(14px,4vw,17px) Roboto,Arial,sans-serif;color:#94765a;padding:13px 2px;background:transparent;box-shadow:none;animation:none}
+.dragon-feed .community-tabs a.active{color:#5a3416;box-shadow:inset 0 -3px #6e3d14}
+.dragon-feed .community-tabs a .community-sprite{display:none!important}
+.dragon-compose{background:#ffd9a8;border:1px solid #e8a865;border-top:1px solid #f0c48e;border-radius:0 0 6px 6px;padding:18px 16px 8px}
+.compose-row{display:flex;align-items:center;gap:14px}
+.compose-face{flex:none;width:48px;height:48px;background:url('/assets/signed-face.png') 53% 33% / 181.54% 153.08% no-repeat;image-rendering:pixelated}
+.compose-face img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;background:#ffd9a8}
+.dragon-compose .write{flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:72px;padding:12px 14px!important;background:transparent!important;border:1px solid #f2b98a!important;box-shadow:none;border-radius:6px;color:#c09a7c;font:400 clamp(14px,4vw,16px) Roboto,Arial,sans-serif;text-align:left}
+.dragon-compose .write .ui-icon{color:#5a3416;margin:0}
+.dragon-compose>div:not(.compose-row){justify-content:flex-start;padding-left:62px;gap:4px;margin-top:6px}
+.dragon-compose>div:not(.compose-row) button{font:400 clamp(13px,3.6vw,15px) Roboto,Arial,sans-serif;color:#6b4a30;padding:8px 10px}
+.dragon-feed .dragon-filters{max-width:none;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;overflow:visible;margin:14px 0}
+.dragon-feed .dragon-filters button,.dragon-feed .dragon-filters button[aria-pressed=true]{box-shadow:none!important;min-height:0;white-space:normal;text-align:left;border-radius:0;padding:4px 2px;background:transparent!important;font:400 clamp(13px,4vw,17px)/1.3 Roboto,Arial,sans-serif;color:#7a5638!important;text-decoration:none}
+.dragon-feed .dragon-filters button[aria-pressed=true],.dragon-feed .dragon-filters button[data-filter=latest]{color:#f0594a!important}
+.dragon-feed .dragon-filters button[aria-pressed=true]{font-weight:500}
 </style>
 </head>
 <body>
@@ -289,7 +311,8 @@ async function authPage(){
       if(after)addEventListener('hashchange',()=>{if(me)after()},{once:true})
     }catch(x){error.textContent=x.message;if(widget!==undefined){proof='';window.turnstile.reset(widget)}}finally{btn.disabled=false}}
 }
-async function logout(){await api('logout',{}).catch(()=>{});token='';try{localStorage.removeItem('nro_token');sessionStorage.removeItem('nro_token')}catch(e){}me=null;route()}
+async function navLogout(){const n=document.querySelector('header nav');if(!n)return;n.querySelector('.nav-out')?.remove();if(me)n.insertAdjacentHTML('beforeend','<a href="#/" class="nav-out" onclick="logout();return false">Đăng xuất</a>')}
+async function logout(){await api('logout',{}).catch(()=>{});token='';try{localStorage.removeItem('nro_token');sessionStorage.removeItem('nro_token')}catch(e){}me=null;navLogout();route()}
 
 /* ---------- định tuyến ---------- */
 const NAV={'tai-xuong':'downloads','':'home','gioi-thieu':'about','dien-dan':'forum','bai':'forum','nap':'gems','bao-loi':'forum','to-cao':'forum','gop-y':'forum'};
@@ -368,7 +391,7 @@ async function about(){
 /* ---------- diễn đàn ---------- */
 const NAMES={forum:'Diễn đàn',bug:'Báo lỗi',report:'Tố cáo',idea:'Góp ý'};
 const tabSprites={"forum": "<path fill=\"#39302b\" d=\"M7 8h15v12h-3v3h-2v-2h-4v-1H7z\"/><path fill=\"#eda640\" d=\"M9 10h11v8h-3v2l-3-2H9z\"/><path fill=\"#29363c\" d=\"M1 2h17v2h2v11h-2v2h-8v2H7v2H4v-4H1z\"/><path fill=\"#4f9ea5\" d=\"M3 4h14v2h1v8H9v2H6v2H5v-4H3z\"/><path fill=\"#c5f1db\" d=\"M4 5h11v2H4zm1 4h9v2H5z\"/>", "bug": "<path fill=\"#432c24\" d=\"M6 1h2v2h2v2h4V3h2V1h2v3h-2v2h2v3h2v1h3v2h-4v2h4v2h-4v2h2v3h-2v-2h-2v2h-3v2H9v-2H6v-2H4v2H2v-3h3v-2H1v-2h4v-2H1v-2h4V7h3V4H6z\"/><path fill=\"#e56740\" d=\"M7 9h10v9h-2v2H9v-2H7z\"/><path fill=\"#ffb05e\" d=\"M7 9h4v4H7z\"/><path fill=\"#78372e\" d=\"M11 9h2v11h-2zm-3 6h2v2H8zm6-4h2v2h-2z\"/>", "report": "<path fill=\"#492e26\" d=\"M3 2h3v1h5V2h4v2h6v12h-5v-1h-5v-1H6v8H3z\"/><path fill=\"#ce483b\" d=\"M6 5h6V4h2v2h5v8h-3v-1h-5v-1H6z\"/><path fill=\"#ff9670\" d=\"M6 5h6v2H6z\"/><path fill=\"#ffc779\" d=\"M4 3h1v18H4z\"/>", "idea": "<path fill=\"#54341e\" d=\"M8 1h8v2h3v2h2v8h-2v3h-2v5h-3v2h-4v-2H7v-5H5v-3H3V5h2V3h3z\"/><path fill=\"#ffa935\" d=\"M8 4h8v2h3v6h-2v3h-2v2H9v-2H7v-3H5V6h3z\"/><path fill=\"#fff0aa\" d=\"M8 5h6v2h-4v3H7V7h1z\"/><path fill=\"#ab6c34\" d=\"M10 11h1v2h2v-2h2v3h-2v3h-2v-3h-1z\"/><path fill=\"#c6c5a7\" d=\"M9 18h6v2H9z\"/>"};
-const communityTabs=k=>`<nav class="community-tabs" aria-label="Cộng đồng">${[['dien-dan','forum','chat','Diễn đàn'],['bao-loi','bug','bug','Báo lỗi'],['to-cao','report','flag','Tố cáo'],['gop-y','idea','idea','Góp ý']].map(([r,kk,i,n])=>`<a href="#/${r}" aria-current="${k===kk?'page':'false'}" class="${k===kk?'active':''}"><svg class="community-sprite" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true">${tabSprites[kk]}</svg>${n}</a>`).join('')}</nav>`;
+const communityTabs=k=>`<nav class="community-tabs" aria-label="Cộng đồng">${[['dien-dan','forum','chat','Diễn Đàn'],['bao-loi','bug','bug','Báo Lỗi'],['to-cao','report','flag','Tố Cáo'],['gop-y','idea','idea','Góp Ý']].map(([r,kk,i,n])=>`<a href="#/${r}" aria-current="${k===kk?'page':'false'}" class="${k===kk?'active':''}"><svg class="community-sprite" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true">${tabSprites[kk]}</svg>${n}</a>`).join('')}</nav>`;
 let fCat='all',fQ='',fPage=1;
 function memberPanel(){return `<section class="member-panel"><div class="member-emblem">${ic('spark')}</div><span class="rail-label">GÓC CHIẾN BINH</span><h3>${me?esc(me.username):'Chào bạn mới!'}</h3><p>${me?'Chia sẻ kinh nghiệm, tìm đồng đội và theo dõi phiếu hỗ trợ của bạn.':'Đăng nhập bằng tài khoản game để viết bài và bình luận.'}</p>${me?`<button class="button member-logout" onclick="logout()">${ic('logout',16)}&nbsp;Đăng xuất</button>`:`<button class="button" onclick="loginBox()">${ic('login',16)}&nbsp;Đăng nhập</button>`}<small>Dùng tài khoản chơi game</small></section>`}
 async function forum(){
@@ -481,7 +504,8 @@ async function stream(kind,filter='all',page=1){
   const serial=++streamRequest, hash=location.hash;
   const privateBox=kind!=='forum';
   const filters=privateBox?[['all','Phiếu của tôi']]:[['all','Tất cả bài đăng'],['mine','Bài của tôi'],['admin','Bài của Admin'],['latest','Mới nhất']];
-  $('#app').innerHTML=`<div class="dragon-feed ${kind==='forum'?'classic-board':''}"><div class="dragon-cover">${me?`${(()=>{const av=Number(me.characters?.[0]?.avatar);return av>=0?`<span class="signed-medal has-avatar" role="img" aria-label="Avatar nhân vật"><img src="/icon/${av}" alt="" onerror="this.parentNode.classList.remove('has-avatar');this.remove()"></span>`:'<span class="signed-medal" role="img" aria-label="Avatar nhân vật đã đăng nhập"></span>'})()}<strong>${esc(me.characters?.[0]?.name||me.username)}</strong><button class="cover-exit" onclick="logout()">Đăng xuất</button>`:`<button class="cover-login" onclick="loginBox()" aria-label="Đăng nhập"><span class="entry-medal" aria-hidden="true"></span><i class="ki-star" aria-hidden="true"></i><i class="ki-star" aria-hidden="true"></i><i class="ki-star" aria-hidden="true"></i><i class="ki-star" aria-hidden="true"></i></button>`}</div>${communityTabs(kind)}<section class="dragon-compose" ${me?'':'hidden'}><button class="write">${ic('write',17)} <span>${kind==='forum'?'Bạn đang nghĩ gì? Chia sẻ với mọi người…':'Gửi '+NAMES[kind].toLowerCase()+' đến ban quản trị…'}</span>${ic('plus',15)}</button><div><button class="media">${ic('photo',15)} Ảnh/Video</button><button class="mood">${ic('mood',15)} Cảm xúc</button></div></section><nav class="dragon-filters">${filters.map(([id,label])=>`<button data-filter="${id}" aria-pressed="${filter===id}">${label}</button>`).join('')}</nav><div id="dragon-list" aria-live="polite">Đang tải…</div></div>`;
+  $('#app').innerHTML=`<div class="dragon-feed ${kind==='forum'?'classic-board':''}"><div class="dragon-cover">${me?`${(()=>{const av=Number(me.characters?.[0]?.avatar);return av>=0?`<span class="signed-medal has-avatar" role="img" aria-label="Avatar nhân vật"><img src="/icon/${av}" alt="" onerror="this.parentNode.classList.remove('has-avatar');this.remove()"></span>`:'<span class="signed-medal" role="img" aria-label="Avatar nhân vật đã đăng nhập"></span>'})()}<strong>${esc(me.characters?.[0]?.name||me.username)}</strong>`:`<button class="cover-login" onclick="loginBox()" aria-label="Đăng nhập"><span class="entry-medal" aria-hidden="true"></span><i class="ki-star" aria-hidden="true"></i><i class="ki-star" aria-hidden="true"></i><i class="ki-star" aria-hidden="true"></i><i class="ki-star" aria-hidden="true"></i></button>`}</div>${communityTabs(kind)}<section class="dragon-compose" ${me?'':'hidden'}><div class="compose-row">${me?(()=>{const av=Number(me.characters?.[0]?.avatar);return `<span class="compose-face">${av>=0?`<img src="/icon/${av}" alt="" onerror="this.remove()">`:''}</span>`})():''}<button class="write"><span>${kind==='forum'?'Bạn đang nghĩ gì? Chia sẻ ngay...':'Gửi '+NAMES[kind].toLowerCase()+' đến ban quản trị...'}</span>${ic('write',20)}</button></div><div><button class="media">${ic('photo',15)} Ảnh/Video</button><button class="mood">${ic('mood',15)} Cảm xúc</button></div></section><nav class="dragon-filters">${filters.map(([id,label])=>`<button data-filter="${id}" aria-pressed="${filter===id}">${label}</button>`).join('')}</nav><div id="dragon-list" aria-live="polite">Đang tải…</div></div>`;
+  navLogout();
   const compose=(focus)=>me?streamEditor(kind,focus):loginBox(()=>streamEditor(kind,focus));
   $('.write').onclick=()=>compose('title');$('.media').onclick=()=>compose('media');$('.mood').onclick=()=>compose('mood');
   document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>stream(kind,b.dataset.filter));

@@ -2925,3 +2925,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Panel sự kiện: xếp theo ngày diễn ra kỳ tới (đang/sắp diễn ra trước); xoá 3 sự kiện tự thêm Mưa vàng, Lễ hội Ngọc Rồng, Đá Ngũ Sắc (cả rơi đồ, đổi quà, top).
 - Sự kiện: chỉ giữ Halloween, 20/11, Giáng sinh, Black Friday; xoá mọi sự kiện khác cùng rơi đồ / đổi quà / NPC / quái / đua top (theo tên, mốc chi_giu_4_su_kien).
 - Đợt 141: đánh lại mã sự kiện theo ngày (1 Halloween, 2 Nhà giáo 20/11, 3 Black Friday, 4 Giáng sinh) kèm mọi bảng liên quan; hằng số sự kiện đã xoá về -1; danh sách sự kiện đang chạy (web, NPC) xếp theo ngày bắt đầu.
+- Web diễn đàn làm theo bản chính thức: menu chữ in hoa không icon, bỏ nút Đăng xuất trên ảnh bìa (chuyển vào cuối menu), tab Diễn Đàn/Báo Lỗi/Tố Cáo/Góp Ý chữ, khung đăng bài có avatar + bút, dòng lọc chữ đỏ cam.
