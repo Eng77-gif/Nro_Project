@@ -84,8 +84,7 @@ public class HoaHong extends Npc {
                     hoa.itemOptions.add(new Item.ItemOption(93, 35));
                     InventoryService.gI().addItemBag(player, hoa);
                     InventoryService.gI().sendItemBags(player);
-                    Service.gI().chat(player, "Bạn nhận được " + (dacBiet ? "Bó hoa hồng" : "Đóa hoa hồng"));
-                    Service.gI().sendThongBao(player, "Bạn nhận được " + (dacBiet ? "Bó hoa hồng" : "Đóa hoa hồng")); // info me cùng nội dung
+                    Service.gI().sendThongBao(player, "Bạn nhận được " + (dacBiet ? "Bó hoa hồng" : "Đóa hoa hồng"));
                 }
             } catch (Exception e) {
                 nro.models.utils.Logger.logException(HoaHong.class, e);

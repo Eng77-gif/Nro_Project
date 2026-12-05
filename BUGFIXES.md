@@ -2889,3 +2889,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Đua top đã kết thúc: hết hạn chót nhận giải thì ẩn khỏi Chi Chi cùng lúc với xoá quà chưa nhận (thống nhất tính theo ngày: datediff, trước đây ẩn / xoá theo giờ chốt nên còn hiện '(0 ngày nữa)').
 - nro_termux.sh: xoá cả vùng cuộn (\e[3J) mỗi lần vẽ lại menu / màn hình con, hết cảnh kéo lên thấy hàng chục khung TRẠNG THÁI chồng nhau.
 - Mua nhiều ở shop Santa / cửa hàng sự kiện (Chi Chi, Quy Lão), mở hòm hiệu ứng (Halloween...), tỉa hoa hồng: ngoài nhân vật nói còn hiện info me cùng nội dung.
+- Mua nhiều ở shop / cửa hàng sự kiện, mở hòm hiệu ứng, tỉa hoa: bỏ nhân vật nói, chỉ hiện info me.

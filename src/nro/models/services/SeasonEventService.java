@@ -2853,8 +2853,7 @@ public class SeasonEventService implements Runnable {
         exchange(pl, e, n);
         Service.gI().sendMoney(pl);
         if (count(pl, e.rewardItem) > before) {
-            Service.gI().chat(pl, "Bạn đã mua thành công " + n + " " + e.name.replace("\n", " "));
-            Service.gI().sendThongBao(pl, "Bạn đã mua thành công " + n + " " + e.name.replace("\n", " ")); // info me cùng nội dung
+            Service.gI().sendThongBao(pl, "Bạn đã mua thành công " + n + " " + e.name.replace("\n", " "));
         }
     }
 
