@@ -39,7 +39,7 @@ config_db() {  # git pull / chép lại sẽ ghi đè Config.properties: sửa m
     # địa chỉ server gửi cho người chơi: bore.pub:cổng khi mở ra ngoài, không thì máy này
     local gp=$(game_port)
     grep -q '^server.public.port=' Config.properties || echo 'server.public.port=' >> Config.properties
-    if [ -n "$gp" ]; then sed -i "s/^server.ip=.*/server.ip=bore.pub/; s/^server.public.port=.*/server.public.port=$gp/" Config.properties
+    if [ -n "$gp" ]; then sed -i "s/^server.ip=.*/server.ip=$(game_host)/; s/^server.public.port=.*/server.public.port=$gp/" Config.properties
     else sed -i "s/^server.ip=.*/server.ip=127.0.0.1/; s/^server.public.port=.*/server.public.port=/" Config.properties; fi
     sed -i "s/^web.enable=.*/web.enable=true/" Config.properties
     # tài khoản tự duyệt nạp trên web (phím W > 5), lưu riêng vì Config.properties bị ghi đè khi cập nhật
@@ -233,7 +233,7 @@ status() {
     box ├ ┤ "KẾT NỐI"
     kv "Game" "${W}${B}127.0.0.1:14445${C0}"
     [ -n "$ip" ] && kv "Wifi" "${W}$ip:14445${C0}"
-    if [ -n "$(game_port)" ]; then kv "Ngoài" "${W}${B}bore.pub:$(game_port)${C0}"; else kv "Ngoài" "${GR}○ chỉ trong máy · phím${C0} ${AC}${B}O${C0}"; fi
+    if [ -n "$(game_port)" ]; then kv "Ngoài" "${W}${B}$(game_addr)${C0}"; else kv "Ngoài" "${GR}○ chỉ trong máy · phím${C0} ${AC}${B}O${C0}"; fi
     kv "Panel" "${CY}http://${ip:-127.0.0.1}:8088${C0}"
     kv "Login" "${W}admin${C0} ${GR}/${C0} ${AC}${B}$pass${C0}"
     if tunnel_on; then st="${G}●${C0} ${CY}$(tunnel_url)${C0}"; st="${G}●${C0} nối nro-web"; else st="${GR}○ tắt · phím${C0} ${AC}${B}W${C0}"; fi
@@ -241,36 +241,49 @@ status() {
     box └ ┘
 }
 
-# ---------- Mở server cho người chơi ngoài (bore.pub chuyển tiếp TCP, không cần tài khoản) ----------
-game_on() { pgrep -f "bore local 14445" >/dev/null; }
-game_port() { game_on && grep -o 'bore.pub:[0-9]*' "$BLOG" 2>/dev/null | tail -1 | cut -d: -f2; }
+# ---------- Mở server cho người chơi ngoài (chuyển tiếp TCP miễn phí, không cần tài khoản: bore.pub, dự phòng serveo.net) ----------
+GPAT='bore local 14445|R 0:localhost:14445'
+game_on() { pgrep -f "$GPAT" >/dev/null; }
+game_addr() {  # host:cổng người chơi dùng
+    game_on || return
+    grep -aoE '(listening at bore\.pub|connections from serveo\.net):[0-9]+' "$BLOG" 2>/dev/null | tail -1 | grep -oE '[a-z.]+:[0-9]+$'
+}
+game_port() { game_addr | cut -s -d: -f2; }
+game_host() { game_addr | cut -s -d: -f1; }
+game_wait() { for i in $(seq 1 ${1:-15}); do [ -n "$(game_addr)" ] && return 0; game_on || return 1; sleep 1; done; return 1; }
 game_start() {
     [ -f "$PUB_FILE" ] || return 0
     game_on && return 0
-    command -v bore >/dev/null || pkg install -y bore >/dev/null 2>&1 || { err "Không cài được bore (pkg install bore)."; return 1; }
-    local want=$(cat "$PUB_FILE" 2>/dev/null | tr -cd 0-9) try
     mkdir -p logs
-    for try in "$want" ""; do  # giữ cổng cũ để người chơi khỏi đổi IP; bị chiếm thì lấy cổng mới
-        : > "$BLOG"
-        nohup bore local 14445 --to bore.pub ${try:+--port $try} > "$BLOG" 2>&1 &
-        for i in $(seq 1 15); do [ -n "$(game_port)" ] && break; game_on || break; sleep 1; done
-        [ -n "$(game_port)" ] && { game_port > "$PUB_FILE"; return 0; }
-        pkill -f "bore local 14445"
-        [ -z "$want" ] && break
-    done
-    err "Không mở được cổng ra ngoài, cuối log:"; tail -n 5 "$BLOG"; return 1
+    local want=$(cat "$PUB_FILE" 2>/dev/null | tr -cd 0-9) try
+    if command -v bore >/dev/null || pkg install -y bore >/dev/null 2>&1; then
+        for try in "$want" ""; do  # giữ cổng cũ để người chơi khỏi đổi IP; bị chiếm thì lấy cổng mới
+            : > "$BLOG"
+            nohup bore local 14445 --to bore.pub ${try:+--port $try} > "$BLOG" 2>&1 &
+            game_wait 15 && { game_port > "$PUB_FILE"; return 0; }
+            pkill -f "bore local 14445"
+            [ -z "$want" ] && break
+        done
+        echo "bore.pub không kết nối được, thử serveo.net ..."
+    fi
+    command -v ssh >/dev/null || pkg install -y openssh >/dev/null 2>&1 || { err "Không cài được openssh."; return 1; }
+    : > "$BLOG"
+    nohup ssh -T -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -R 0:localhost:14445 serveo.net > "$BLOG" 2>&1 < /dev/null &
+    game_wait 20 && { game_port > "$PUB_FILE"; return 0; }
+    pkill -f "R 0:localhost:14445"
+    err "Không mở được cổng ra ngoài (bore.pub và serveo.net đều không vào được), cuối log:"; tail -n 5 "$BLOG"; return 1
 }
 game_menu() {
     if [ -f "$PUB_FILE" ]; then
         ok "Đang mở cho người chơi ngoài."
-        [ -n "$(game_port)" ] && row "IP   " "${W}${B}bore.pub:$(game_port)${C0}"
+        [ -n "$(game_port)" ] && row "IP   " "${W}${B}$(game_addr)${C0}"
         echo; opt 1 "Tắt (chỉ chơi trong máy / cùng wifi)"; opt 0 "Quay lại"; echo; read -rsn1 c
-        [ "$c" = 1 ] && { rm -f "$PUB_FILE"; pkill -f "bore local 14445"; config_db; ok "Đã tắt. Khởi động lại server (3) để áp dụng."; }
+        [ "$c" = 1 ] && { rm -f "$PUB_FILE"; pkill -f "bore local 14445"; pkill -f "R 0:localhost:14445"; config_db; ok "Đã tắt. Khởi động lại server (3) để áp dụng."; }
     else
         warn "Server chỉ chơi được trong máy / cùng wifi."
-        echo "  Mở ra ngoài: người chơi ở bất kỳ đâu vào bằng IP bore.pub:<cổng> (dịch vụ miễn phí, đôi khi chậm hoặc gián đoạn)."
+        echo "  Mở ra ngoài: người chơi ở bất kỳ đâu vào bằng IP dạng bore.pub:<cổng> hoặc serveo.net:<cổng> (dịch vụ miễn phí, đôi khi chậm hoặc gián đoạn)."
         echo; opt 1 "Mở cho người chơi ngoài"; opt 0 "Quay lại"; echo; read -rsn1 c
-        [ "$c" = 1 ] && { : > "$PUB_FILE"; spin "Mở cổng" game_start && config_db && ok "IP cho người chơi: ${B}bore.pub:$(game_port)${C0} — khởi động lại server (3) để danh sách máy chủ trong game nhận IP mới."; }
+        [ "$c" = 1 ] && { : > "$PUB_FILE"; spin "Mở cổng" game_start && config_db && ok "IP cho người chơi: ${B}$(game_addr)${C0} — khởi động lại server (3) để danh sách máy chủ trong game nhận IP mới."; }
     fi
 }
 
@@ -399,7 +412,7 @@ ip_info() {
     local ip=$(my_ip)
     row "Game " "${W}${B}127.0.0.1:14445${C0}"
     [ -n "$ip" ] && row "Wifi " "${W}$ip:14445${C0}"
-    [ -n "$(game_port)" ] && row "Ngoài" "${W}${B}bore.pub:$(game_port)${C0}"
+    [ -n "$(game_port)" ] && row "Ngoài" "${W}${B}$(game_addr)${C0}"
     row "Panel" "${CY}http://${ip:-127.0.0.1}:8088${C0}"
     row "Login" "${W}admin${C0} ${GR}/${C0} ${AC}${B}$(panel_pass)${C0}"
     row "Web  " "${CY}http://${ip:-127.0.0.1}:8080${C0} ${GR}$(tunnel_url)${C0}"
