@@ -2890,3 +2890,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - nro_termux.sh: xoá cả vùng cuộn (\e[3J) mỗi lần vẽ lại menu / màn hình con, hết cảnh kéo lên thấy hàng chục khung TRẠNG THÁI chồng nhau.
 - Mua nhiều ở shop Santa / cửa hàng sự kiện (Chi Chi, Quy Lão), mở hòm hiệu ứng (Halloween...), tỉa hoa hồng: ngoài nhân vật nói còn hiện info me cùng nội dung.
 - Mua nhiều ở shop / cửa hàng sự kiện, mở hòm hiệu ứng, tỉa hoa: bỏ nhân vật nói, chỉ hiện info me.
+- Hộp sao pha lê vàng: chỉ ra sao pha lê vàng (thường 1-3, cấp 2, lấp lánh), bỏ các màu khác.
