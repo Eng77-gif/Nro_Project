@@ -333,7 +333,7 @@ async function home(){
 
 /* ---------- giới thiệu ---------- */
 const guideArt={"upgrade": "/assets/guide/upgrade.webp", "arena": "/assets/guide/arena.webp", "disciple": "/assets/guide/disciple.webp", "flight": "/assets/guide/flight.webp", "bag": "/assets/guide/bag.webp", "village": "/assets/guide/village.webp", "choose": "/assets/guide/choose.webp", "teacher": "/assets/guide/teacher.webp"};
-function poster(title){if(title==="S\u1ef0 KI\u1ec6N HALLOWEEN 2026")return "/assets/forum-halloween.webp";if(title==="S\u1ef0 KI\u1ec6N CH\u00c0O M\u1eeaNG NG\u00c0Y NH\u00c0 GI\u00c1O VI\u1ec6T NAM")return "/assets/forum-teacher.webp";if(/ơn thầy|nghĩa trò|nhà giáo/i.test(title))return guideArt.teacher;if(/halloween/i.test(title))return '/assets/event-halloween.png';if(/20\/10|phụ nữ/i.test(title))return '/assets/event-october.png';return ''}
+function poster(title){if(/black friday/i.test(title))return "/assets/forum-black-friday.webp";if(title==="S\u1ef0 KI\u1ec6N HALLOWEEN 2026")return "/assets/forum-halloween.webp";if(title==="S\u1ef0 KI\u1ec6N CH\u00c0O M\u1eeaNG NG\u00c0Y NH\u00c0 GI\u00c1O VI\u1ec6T NAM")return "/assets/forum-teacher.webp";if(/ơn thầy|nghĩa trò|nhà giáo/i.test(title))return guideArt.teacher;if(/halloween/i.test(title))return '/assets/event-halloween.png';if(/20\/10|phụ nữ/i.test(title))return '/assets/event-october.png';return ''}
 async function downloads(){
  const {download={}}=await getInfo();
  if(location.hash!=='#/tai-xuong')return;
