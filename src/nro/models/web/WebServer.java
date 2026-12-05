@@ -576,9 +576,9 @@ public class WebServer {
         List<Map<String,Object>> rows = new ArrayList<>();
         long pages = 1, total = 0;
         for (int group = 0; group < (mixed ? 2 : 1); group++) {
-            int limit = mixed ? (group == 0 ? 1 : 9) : size;
-            boolean fixedPins = mixed && group == 0;
-            String condition = where + (fixedPins ? " and pinned=1 and " + admin : mixed ? " and not (pinned=1 and " + admin + ")" : "");
+            int limit = mixed ? (group == 0 ? 2 : 8) : size;
+            boolean fixedPins = mixed && group == 0; // trang Diễn đàn: chỉ 2 bài admin mới nhất (bài ghim trên), còn lại xem ở mục Bài của Admin
+            String condition = where + (fixedPins ? " and " + admin : mixed ? " and not " + admin : "");
             long count = ((Number) PanelApi.rows("select count(*) n from web_post where " + condition, args).get(0).get("n")).longValue();
             total += fixedPins ? Math.min(count, limit) : count;
             if (!fixedPins) pages = Math.max(pages, (count + limit - 1) / limit);
@@ -587,7 +587,7 @@ public class WebServer {
             List<Object> params = new ArrayList<>(argl);
             params.add(limit);
             params.add(offset);
-            rows.addAll(PanelApi.rows(select + condition + order + " limit ? offset ?", params.toArray()));
+            rows.addAll(PanelApi.rows(select + condition + (fixedPins ? " order by pinned desc, web_post.created_at desc, id desc" : order) + " limit ? offset ?", params.toArray()));
         }
         return Map.of("rows", rows, "page", page, "pages", pages, "total", total);
     }

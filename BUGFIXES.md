@@ -2911,3 +2911,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Web diễn đàn: bài sắp theo ngày đăng, mới trên cũ dưới (bình luận không đẩy bài cũ lên).
 - Web diễn đàn: mọi mục xếp thuần theo ngày đăng (mới trên, cũ dưới), bài ghim không còn bị đẩy lên trước bài mới hơn.
 - Web diễn đàn: chỉ ghim bài admin mới nhất, admin đăng bài mới thì bài cũ tự bỏ ghim; bài admin cũ hiện chung danh sách theo ngày.
+- Web diễn đàn: trang Diễn đàn chỉ hiện 2 bài admin mới nhất (bài ghim trên), bài admin cũ hơn ở mục Bài của Admin.
