@@ -253,12 +253,17 @@ playit_install() {  # gói playit dựng cho Termux ở kho TUR (bản tĩnh tr�
     { dpkg -s tur-repo >/dev/null 2>&1 || pkg install -y tur-repo; } >/dev/null 2>&1
     pkg install -y playit >/dev/null 2>&1 || { err "Không cài được playit (pkg install tur-repo && pkg install playit)."; return 1; }
 }
+# chạy nền tách khỏi menu: không có setsid thì Ctrl+C thoát menu cũng tắt luôn playit/cloudflared
+daemon() {
+    if command -v setsid >/dev/null; then setsid "$@"; else "$@"; fi
+}
 game_start() {
     [ -s "$PK_FILE" ] || return 0
     game_on && return 0
+    command -v setsid >/dev/null || pkg install -y util-linux >/dev/null 2>&1
     playit_install || return 1
     mkdir -p logs
-    nohup playitd --secret-path "$PK_FILE" --socket-path "$PREFIX/tmp/playitd.sock" > "$PLOG" 2>&1 &
+    daemon nohup playitd --secret-path "$PK_FILE" --socket-path "$PREFIX/tmp/playitd.sock" > "$PLOG" 2>&1 &
     sleep 4; game_on || { err "playit tắt ngay, cuối log:"; tail -n 8 "$PLOG"; return 1; }
 }
 playit_api() { curl -s -m 20 -X POST "https://api.playit.gg/claim/$1" -H 'content-type: application/json' -d "$2"; }
@@ -314,12 +319,13 @@ tunnel_on() { pgrep -f "cloudflared tunnel" >/dev/null; }
 tunnel_url() { grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' "$TLOG" 2>/dev/null | tail -1; }
 tunnel_start() {  # có token: tunnel cố định; không: link tạm trycloudflare (đổi mỗi lần bật)
     tunnel_on && return 0
+    command -v setsid >/dev/null || pkg install -y util-linux >/dev/null 2>&1
     command -v cloudflared >/dev/null || pkg install -y cloudflared >/dev/null 2>&1 || { err "Không cài được cloudflared (pkg install cloudflared)."; return 1; }
     mkdir -p logs; : > "$TLOG"
     if [ -s "$CF_FILE" ]; then
-        TUNNEL_TOKEN=$(cat "$CF_FILE") nohup cloudflared tunnel --no-autoupdate run > "$TLOG" 2>&1 &
+        TUNNEL_TOKEN=$(cat "$CF_FILE") daemon nohup cloudflared tunnel --no-autoupdate run > "$TLOG" 2>&1 &
     else
-        nohup cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8080 > "$TLOG" 2>&1 &
+        daemon nohup cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8080 > "$TLOG" 2>&1 &
         for i in $(seq 1 30); do [ -n "$(tunnel_url)" ] && break; sleep 1; done
     fi
     sleep 2; tunnel_on || { err "Tunnel tắt ngay, cuối log:"; tail -n 8 "$TLOG"; return 1; }
@@ -394,11 +400,12 @@ ram() {
 # ---------- server ----------
 start() {
     if running; then ok "Server đang chạy."; return; fi
+    command -v setsid >/dev/null || pkg install -y util-linux >/dev/null 2>&1
     [ -s "$PK_FILE" ] && { spin "Mở cổng cho người chơi ngoài (playit)" game_start || warn "Chưa mở được ra ngoài, vẫn chơi trong máy / wifi được."; }
     spin "Kiểm tra database" ensure_db || { err "Database lỗi, xem dòng trên."; return 1; }
     mkdir -p logs; : > "$LOG"
     command -v termux-wake-lock >/dev/null && termux-wake-lock
-    RAM_MAX=$(ram_val) nohup sh run_vps_yeu.sh > "$LOG" 2>&1 &
+    RAM_MAX=$(ram_val) daemon nohup sh run_vps_yeu.sh > "$LOG" 2>&1 &
     local t=0 pct=0 txt n
     printf "%s" "$HIDE"
     while :; do
