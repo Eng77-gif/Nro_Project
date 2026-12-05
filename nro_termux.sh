@@ -15,7 +15,7 @@ CF_FILE="$DIR/.termux_cf_token"   # token Cloudflare Tunnel (web nro-web.workers
 KEY_FILE="$DIR/.termux_proxykey"  # khoá riêng của máy này, gửi kèm link tunnel cho web (server tin IP người chơi theo khoá này)
 WEB_URL=https://nro-web.dov77471.workers.dev
 TLOG=logs/tunnel.log
-PUB_FILE="$DIR/.termux_public"      # địa chỉ playit cho người chơi ngoài (tên:cổng)
+PUB_FILE="$DIR/.termux_public"      # có file = mở cho người chơi ngoài qua bore.pub; nội dung: cổng giữ cố định
 NAP_FILE="$DIR/.termux_nap_users"   # tài khoản được tự duyệt nạp trên web
 LOG=logs/server.log
 
@@ -35,7 +35,7 @@ config_db() {  # git pull / chép lại sẽ ghi đè Config.properties: sửa m
     [ -f Config.properties ] || cp Config.default.properties Config.properties
     sed -i "s/^panel.pass=.*/panel.pass=$(panel_pass)/" Config.properties
     sed -i "s/^database.user=.*/database.user=$DB_USER/; s/^database.pass=.*/database.pass=$DB_PASS/; s/^database.host=.*/database.host=127.0.0.1/" Config.properties
-    # địa chỉ server gửi cho người chơi: địa chỉ playit khi mở ra ngoài, không thì máy này
+    # địa chỉ server gửi cho người chơi: bore.pub:cổng khi mở ra ngoài, không thì máy này
     local gp=$(game_port)
     grep -q '^server.public.port=' Config.properties || echo 'server.public.port=' >> Config.properties
     if [ -n "$gp" ]; then sed -i "s/^server.ip=.*/server.ip=$(game_host)/; s/^server.public.port=.*/server.public.port=$gp/" Config.properties
@@ -240,78 +240,48 @@ status() {
     box └ ┘
 }
 
-# ---------- Mở server cho người chơi ngoài qua playit.gg (miễn phí, địa chỉ cố định; tài khoản playit tạo 1 lần) ----------
-PK_FILE="$DIR/.termux_playit_key"   # khoá agent playit (bí mật, không đẩy lên git)
-PLOG=logs/playit.log
-game_on() { pgrep -f "playitd --secret-path" >/dev/null; }
-game_addr() { game_on && grep -oE '^[A-Za-z0-9.-]+:[0-9]+$' "$PUB_FILE" 2>/dev/null; }  # địa chỉ anh nhập từ trang playit
-game_port() { game_addr | cut -s -d: -f2; }
-game_host() { game_addr | cut -s -d: -f1; }
-playit_install() {  # gói playit dựng cho Termux ở kho TUR (bản tĩnh trên GitHub bị Android chặn: "unexpected e_type: 2")
-    dpkg -s playit >/dev/null 2>&1 && return 0
-    rm -f "$PREFIX/bin/playitd" "$PREFIX/bin/playit-cli"  # bản GitHub tải trước đây
-    { dpkg -s tur-repo >/dev/null 2>&1 || pkg install -y tur-repo; } >/dev/null 2>&1
-    pkg install -y playit >/dev/null 2>&1 || { err "Không cài được playit (pkg install tur-repo && pkg install playit)."; return 1; }
-}
-# chạy nền tách khỏi menu: không có setsid thì Ctrl+C thoát menu cũng tắt luôn playit/cloudflared
+# ---------- Mở server cho người chơi ngoài qua bore.pub (chuyển tiếp TCP miễn phí, không cần tài khoản) ----------
+# PUB_FILE có = đang mở ra ngoài; nội dung = cổng bore.pub giữ cố định (APK người chơi trỏ vào bore.pub:<cổng>)
+BLOG=logs/bore.log
+# chạy nền tách khỏi menu: không có setsid thì Ctrl+C thoát menu cũng tắt luôn bore/cloudflared/server
 daemon() {
     if command -v setsid >/dev/null; then setsid "$@"; else "$@"; fi
 }
+game_on() { pgrep -f "bore local 14445" >/dev/null; }
+game_addr() { game_on && grep -aoE 'listening at bore\.pub:[0-9]+' "$BLOG" 2>/dev/null | tail -1 | grep -oE 'bore\.pub:[0-9]+$'; }
+game_port() { game_addr | cut -s -d: -f2; }
+game_host() { game_addr | cut -s -d: -f1; }
+game_wait() { for i in $(seq 1 15); do [ -n "$(game_addr)" ] && return 0; game_on || return 1; sleep 1; done; return 1; }
 game_start() {
-    [ -s "$PK_FILE" ] || return 0
+    [ -f "$PUB_FILE" ] || return 0
     game_on && return 0
+    pkill -f "playitd --secret-path" 2>/dev/null  # bản trước dùng playit
     command -v setsid >/dev/null || pkg install -y util-linux >/dev/null 2>&1
-    playit_install || return 1
+    command -v bore >/dev/null || pkg install -y bore >/dev/null 2>&1 || { err "Không cài được bore (pkg install bore)."; return 1; }
     mkdir -p logs
-    daemon nohup playitd --secret-path "$PK_FILE" --socket-path "$PREFIX/tmp/playitd.sock" > "$PLOG" 2>&1 &
-    sleep 4; game_on || { err "playit tắt ngay, cuối log:"; tail -n 8 "$PLOG"; return 1; }
-}
-playit_api() { curl -s -m 20 -X POST "https://api.playit.gg/claim/$1" -H 'content-type: application/json' -d "$2"; }
-playit_claim() {  # liên kết máy này với tài khoản playit (API claim/setup + claim/exchange như playit-cli)
-    local code r key i
-    code=$(od -An -N5 -tx1 /dev/urandom | tr -d ' \n')
-    echo; echo "  1. Mở link này, đăng nhập / tạo tài khoản playit.gg rồi bấm đồng ý (Accept):"
-    echo "     ${CY}https://playit.gg/claim/$code${C0}"
-    command -v termux-open-url >/dev/null && termux-open-url "https://playit.gg/claim/$code"
-    printf "  Đang chờ (tối đa 10 phút) "
-    for i in $(seq 1 300); do
-        r=$(playit_api setup "{\"code\":\"$code\",\"agent_type\":\"self-managed\",\"version\":\"playit 2.1.0\"}")
-        case $r in
-            *UserAccepted*) break ;;
-            *UserRejected*) echo; err "Anh đã bấm từ chối trên playit."; return 1 ;;
-            *'"fail"'*) echo; err "playit báo lỗi: $r"; return 1 ;;
-        esac
-        printf "."; sleep 2
+    local want=$(grep -oE '^[0-9]{4,5}$' "$PUB_FILE" 2>/dev/null) try
+    [ -n "$want" ] || want=$((20000 + RANDOM % 40000))  # lần đầu: tự chọn 1 cổng rồi giữ mãi
+    for try in "$want" ""; do  # cổng cũ bị chiếm thì lấy cổng ngẫu nhiên (phải build lại APK)
+        : > "$BLOG"
+        daemon nohup bore local 14445 --to bore.pub ${try:+--port $try} > "$BLOG" 2>&1 &
+        game_wait && { game_port > "$PUB_FILE"; [ -z "$try" ] && warn "Cổng $want bị chiếm, đổi sang $(game_port): phải build lại APK."; return 0; }
+        pkill -f "bore local 14445"
     done
-    echo
-    r=$(playit_api exchange "{\"code\":\"$code\"}")
-    key=$(printf '%s' "$r" | grep -oE '"secret_key" *: *"[0-9a-f]+"' | grep -oE '[0-9a-f]{16,}')
-    [ -n "$key" ] || { err "Chưa nhận được khoá từ playit: $r"; return 1; }
-    printf '%s' "$key" > "$PK_FILE"; chmod 600 "$PK_FILE"
-    pkill -f "playitd --secret-path"; spin "Bật playit" game_start && ok "Đã liên kết playit."
-    echo "  2. Trên trang playit.gg: Tunnels > Add Tunnel > loại TCP, Local Port 14445 (Local IP 127.0.0.1)."
-    echo "     Tạo xong, chép địa chỉ (dạng abc.gl.at.ply.gg:12345) rồi chọn mục 2 ở đây để nhập."
+    err "Không mở được bore.pub, cuối log:"; tail -n 5 "$BLOG"; return 1
 }
 game_menu() {
-    local c t
-    if [ -s "$PK_FILE" ]; then
-        if game_on; then ok "playit đang chạy."; else warn "playit đang tắt."; fi
-        row "IP   " "${W}${B}$(cat "$PUB_FILE" 2>/dev/null || echo 'chưa nhập')${C0}"
+    local c
+    if [ -f "$PUB_FILE" ]; then
+        if game_on; then ok "Đang mở cho người chơi ngoài."; else warn "Đã bật nhưng bore đang tắt (khởi động lại server để bật)."; fi
+        row "IP   " "${W}${B}bore.pub:$(cat "$PUB_FILE" 2>/dev/null)${C0}"
+        echo; opt 1 "Tắt (chỉ chơi trong máy / cùng wifi)"; opt 0 "Quay lại"; echo; read -rsn1 c
+        [ "$c" = 1 ] && { rm -f "$PUB_FILE"; pkill -f "bore local 14445"; config_db; ok "Đã tắt. Khởi động lại server (3) để áp dụng."; }
     else
         warn "Server chỉ chơi được trong máy / cùng wifi."
-        echo "  Mở ra ngoài qua playit.gg: miễn phí, địa chỉ cố định, người chơi ở bất kỳ đâu vào được."
+        echo "  Mở ra ngoài qua bore.pub: miễn phí, không cần tài khoản, người chơi vào bằng bore.pub:<cổng>."
+        echo; opt 1 "Mở cho người chơi ngoài"; opt 0 "Quay lại"; echo; read -rsn1 c
+        [ "$c" = 1 ] && { : > "$PUB_FILE"; spin "Mở cổng" game_start && config_db && ok "IP cho người chơi: ${B}$(game_addr)${C0} — khởi động lại server (3) để danh sách máy chủ trong game nhận IP mới."; }
     fi
-    echo; opt 1 "Liên kết tài khoản playit"; opt 2 "Nhập địa chỉ playit cho người chơi"; opt 3 "Tắt mở ra ngoài"; opt 0 "Quay lại"
-    echo; read -rsn1 c
-    case $c in
-        1) playit_claim ;;
-        2) read -rp "  Địa chỉ (vd abc.gl.at.ply.gg:12345): " t
-           t=$(printf '%s' "$t" | tr -d ' ')
-           if printf '%s' "$t" | grep -qE '^[A-Za-z0-9.-]+:[0-9]+$'; then printf '%s\n' "$t" > "$PUB_FILE"; game_start; config_db
-               ok "Đã lưu. Khởi động lại server (3) để danh sách máy chủ trong game nhận IP mới."
-           else err "Sai dạng, cần tên:cổng."; fi ;;
-        3) pkill -f "playitd --secret-path"; rm -f "$PK_FILE" "$PUB_FILE"; config_db; ok "Đã tắt. Khởi động lại server (3) để áp dụng." ;;
-    esac
 }
 
 # ---------- Web qua Cloudflare Tunnel ----------
@@ -401,7 +371,7 @@ ram() {
 start() {
     if running; then ok "Server đang chạy."; return; fi
     command -v setsid >/dev/null || pkg install -y util-linux >/dev/null 2>&1
-    [ -s "$PK_FILE" ] && { spin "Mở cổng cho người chơi ngoài (playit)" game_start || warn "Chưa mở được ra ngoài, vẫn chơi trong máy / wifi được."; }
+    [ -f "$PUB_FILE" ] && { spin "Mở cổng cho người chơi ngoài (bore.pub)" game_start || warn "Chưa mở được ra ngoài, vẫn chơi trong máy / wifi được."; }
     spin "Kiểm tra database" ensure_db || { err "Database lỗi, xem dòng trên."; return 1; }
     mkdir -p logs; : > "$LOG"
     command -v termux-wake-lock >/dev/null && termux-wake-lock

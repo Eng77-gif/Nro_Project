@@ -2940,3 +2940,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Bật tặng ngọc rồng Quy Lão theo lịch 20/11 (19/11 → 17/12); sự kiện phụ hết ngày kết thúc tự tắt, Quy Lão tự chốt top phát quà (kể cả server tắt qua ngày).
 - Quy Lão chỉ còn Giao 1 bộ / Giao tất cả; đua top Giao 7 viên ngọc rồng thành đua top chung (top 9017, xem top + nhận quà ở Chi Chi, điểm cũ chuyển sang), top 1-3 vẫn nhận hào quang; sự kiện phụ hết hạn tự chốt top của nó.
 - nro_termux.sh: playit/cloudflared/server chạy bằng setsid (util-linux) — trước đây Ctrl+C thoát menu nro tắt luôn playitd (log 'Received Ctrl+C'), cổng ngoài đóng.
+- nro_termux.sh: mở ra ngoài quay lại bore.pub (playit miễn phí không chuyển TCP của game, tunnel TCP phải trả phí); giữ cổng bore cố định trong .termux_public, lần đầu tự chọn, bị chiếm mới đổi.
