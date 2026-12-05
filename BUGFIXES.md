@@ -2910,3 +2910,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Web diễn đàn: sắp bài theo ngày thật (trước đây sắp theo chữ 'dd/mm' nên 23/11 đứng trên 05/12, bài ghim mới bị đẩy xuống).
 - Web diễn đàn: bài sắp theo ngày đăng, mới trên cũ dưới (bình luận không đẩy bài cũ lên).
 - Web diễn đàn: mọi mục xếp thuần theo ngày đăng (mới trên, cũ dưới), bài ghim không còn bị đẩy lên trước bài mới hơn.
+- Web diễn đàn: chỉ ghim bài admin mới nhất, admin đăng bài mới thì bài cũ tự bỏ ghim; bài admin cũ hiện chung danh sách theo ngày.

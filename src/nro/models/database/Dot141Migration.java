@@ -163,6 +163,11 @@ public class Dot141Migration {
                 update(con, "insert into server_migration (name) values ('web_bai_black_friday')");
                 Logger.success("Đợt 141: đăng bài SỰ KIỆN BLACK FRIDAY lên web\n");
             }
+            if (!exists(con, "select 1 from server_migration where name = 'web_ghim_bai_moi'")) { // chỉ ghim bài admin mới nhất
+                update(con, "update web_post p join (select max(w.id) m from web_post w join account a on a.id = w.account_id and a.is_admin = 1 "
+                        + "where w.kind = 'forum') x set p.pinned = (p.id = x.m) where p.kind = 'forum' and x.m is not null");
+                update(con, "insert into server_migration (name) values ('web_ghim_bai_moi')");
+            }
         } catch (Exception e) {
             Logger.error("Đợt 141: " + e.getMessage() + "\n");
         }

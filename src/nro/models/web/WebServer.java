@@ -576,9 +576,9 @@ public class WebServer {
         List<Map<String,Object>> rows = new ArrayList<>();
         long pages = 1, total = 0;
         for (int group = 0; group < (mixed ? 2 : 1); group++) {
-            int limit = mixed ? (group == 0 ? 2 : 8) : size;
+            int limit = mixed ? (group == 0 ? 1 : 9) : size;
             boolean fixedPins = mixed && group == 0;
-            String condition = where + (fixedPins ? " and pinned=1 and " + admin : mixed ? " and not " + admin : "");
+            String condition = where + (fixedPins ? " and pinned=1 and " + admin : mixed ? " and not (pinned=1 and " + admin + ")" : "");
             long count = ((Number) PanelApi.rows("select count(*) n from web_post where " + condition, args).get(0).get("n")).longValue();
             total += fixedPins ? Math.min(count, limit) : count;
             if (!fixedPins) pages = Math.max(pages, (count + limit - 1) / limit);
@@ -628,6 +628,12 @@ public class WebServer {
         } catch (Exception invalid) { throw new ApiError(400, "Không đọc được ảnh JPEG"); }
     }
 
+    /** bài mới nhất của admin được ghim cho đến khi admin đăng bài mới (bài cũ tự bỏ ghim) */
+    public static void pinNewestAdminPost() throws Exception {
+        PanelApi.update("update web_post p join (select max(w.id) m from web_post w join account a on a.id = w.account_id and a.is_admin = 1 "
+                + "where w.kind = 'forum') x set p.pinned = (p.id = x.m) where p.kind = 'forum' and x.m is not null");
+    }
+
     private Map<String, Object> createPost(Session s, Map<String, Object> b) throws Exception {
         String kind = str(b.get("kind")), title = str(b.get("title")).trim(), content = str(b.get("content")).trim(), target = str(b.get("target")).trim();
         if (!KINDS.contains(kind)) {
@@ -646,6 +652,9 @@ public class WebServer {
         String photo = validatedPhoto(str(b.get("photo")));
         PanelApi.update("insert into web_post (kind, account_id, author, title, target, content, photo) values (?, ?, ?, ?, ?, ?, ?)",
                 kind, s.accountId, author(s), title, kind.equals("report") ? target : null, content, photo);
+        if (kind.equals("forum")) {
+            pinNewestAdminPost();
+        }
         statusCache = null;
         return Map.of("ok", true, "id", PanelApi.rows("select max(id) id from web_post where account_id = ?", s.accountId).get(0).get("id"));
     }
