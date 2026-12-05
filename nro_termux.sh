@@ -242,7 +242,7 @@ status() {
 }
 
 # ---------- Mở server cho người chơi ngoài (chuyển tiếp TCP miễn phí, không cần tài khoản: bore.pub, dự phòng serveo.net) ----------
-GPAT='bore local 14445|R 0:localhost:14445'
+GPAT='bore local 14445|:localhost:14445 serveo.net'
 game_on() { pgrep -f "$GPAT" >/dev/null; }
 game_addr() {  # host:cổng người chơi dùng
     game_on || return
@@ -267,10 +267,14 @@ game_start() {
         echo "bore.pub không kết nối được, thử serveo.net ..."
     fi
     command -v ssh >/dev/null || pkg install -y openssh >/dev/null 2>&1 || { err "Không cài được openssh."; return 1; }
-    : > "$BLOG"
-    nohup ssh -T -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -R 0:localhost:14445 serveo.net > "$BLOG" 2>&1 < /dev/null &
-    game_wait 20 && { game_port > "$PUB_FILE"; return 0; }
-    pkill -f "R 0:localhost:14445"
+    # serveo không cấp cổng ngẫu nhiên (cổng 0): xin cổng cũ, 14445, rồi vài cổng ngẫu nhiên
+    for try in $want 14445 $((20000 + RANDOM % 40000)) $((20000 + RANDOM % 40000)); do
+        : > "$BLOG"
+        nohup ssh -T -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -R $try:localhost:14445 serveo.net > "$BLOG" 2>&1 < /dev/null &
+        game_wait 20 && { game_port > "$PUB_FILE"; return 0; }
+        pkill -f ":localhost:14445 serveo.net"
+        grep -aq "forwarding failed" "$BLOG" || break  # lỗi khác (không vào được serveo): thử cổng khác cũng vô ích
+    done
     err "Không mở được cổng ra ngoài (bore.pub và serveo.net đều không vào được), cuối log:"; tail -n 5 "$BLOG"; return 1
 }
 game_menu() {
@@ -278,7 +282,7 @@ game_menu() {
         ok "Đang mở cho người chơi ngoài."
         [ -n "$(game_port)" ] && row "IP   " "${W}${B}$(game_addr)${C0}"
         echo; opt 1 "Tắt (chỉ chơi trong máy / cùng wifi)"; opt 0 "Quay lại"; echo; read -rsn1 c
-        [ "$c" = 1 ] && { rm -f "$PUB_FILE"; pkill -f "bore local 14445"; pkill -f "R 0:localhost:14445"; config_db; ok "Đã tắt. Khởi động lại server (3) để áp dụng."; }
+        [ "$c" = 1 ] && { rm -f "$PUB_FILE"; pkill -f "bore local 14445"; pkill -f ":localhost:14445 serveo.net"; config_db; ok "Đã tắt. Khởi động lại server (3) để áp dụng."; }
     else
         warn "Server chỉ chơi được trong máy / cùng wifi."
         echo "  Mở ra ngoài: người chơi ở bất kỳ đâu vào bằng IP dạng bore.pub:<cổng> hoặc serveo.net:<cổng> (dịch vụ miễn phí, đôi khi chậm hoặc gián đoạn)."

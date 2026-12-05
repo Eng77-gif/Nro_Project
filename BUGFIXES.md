@@ -2918,3 +2918,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Web nạp: tự duyệt chỉ cho tài khoản chọn trong web.nap.auto.users (Termux: W > 5), thay cho tự duyệt tất cả.
 - Termux: phím O mở server cho người chơi ngoài qua bore.pub (giữ cổng cũ nếu được), danh sách máy chủ gửi bore.pub:cổng (server.public.port).
 - Termux mở ra ngoài: bore.pub không vào được thì tự dùng serveo.net (ssh), chỉ nhận đúng dòng địa chỉ đã mở.
+- Termux: serveo xin cổng cụ thể (cổng cũ / 14445 / ngẫu nhiên) vì không cấp cổng 0.
