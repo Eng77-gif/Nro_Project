@@ -2896,3 +2896,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Cuốn sách cũ: Không giao dịch; Mảnh Đội trưởng Vàng / Rồng thần Namếc / Khỉ Oozaru: Ký gửi ngọc + Không giao dịch (như Capsule cải trang VIP). Thêm cho món mới (mọi nguồn, lúc vào hành trang) và món cũ (đăng nhập).
 - Rương sao pha lê VIP: Ký gửi ngọc + Không giao dịch như Capsule cải trang VIP (món mới và món cũ).
 - Capsule cải trang VIP / Rương SPL VIP / mảnh thẻ / Cuốn sách cũ: bỏ dòng trống giữ chỗ (option 73) khi thêm Ký gửi ngọc / Không giao dịch, hết dấu ',' đầu dòng trong hành trang.
+- Capsule 1 món kích hoạt, Con dấu VIP: món mới có Không giao dịch + hạn sử dụng 30 ngày (dòng mặc định item_template_option).
