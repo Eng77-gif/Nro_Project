@@ -2901,3 +2901,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Ký gửi: món đang treo (capsule CT VIP, rương SPL VIP, sách cũ, mảnh, capsule 1 món KH, con dấu VIP...) hiện đủ dòng Ký gửi ngọc/Không giao dịch/HSD như trong hành trang.
 - Termux: phím W 'Web nạp' bật Cloudflare Tunnel (cloudflared) trỏ web nro-web về server trên điện thoại; lưu token tunnel + PROXY_KEY cục bộ, tự bật tunnel khi bật server; hiện dòng Web ở trạng thái.
 - Web nro-web trỏ về server Termux: worker lưu link tunnel (KV BACKEND_KV) do Termux tự báo kèm khoá riêng; Termux bật cloudflared + báo link mỗi lần bật server.
+- Web: sửa mô tả Black Friday đúng luật (điều kiện chỉ với 13 món giảm giá, thêm Hộp sao pha lê vàng); đăng bài ghim 'Cập nhật tháng 12' tổng hợp thay đổi (Dot141Migration).

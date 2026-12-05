@@ -418,6 +418,7 @@ public final class Manager {
             }
             nro.models.database.Dot139Migration.run(ConnectionDatabase);
             nro.models.database.Dot140Migration.run(ConnectionDatabase);
+            nro.models.database.Dot141Migration.run(ConnectionDatabase);
             try { // đổi mã option sang bảng chính thức (1 lần, có sao lưu); lỗi thì không chạy server với dữ liệu lẫn mã cũ / mới
                 nro.models.database.OptionRemapMigration.run(ConnectionDatabase);
             } catch (RuntimeException e) {
