@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# Quản lý server NRO trên Termux. Gõ `nro` để mở menu, hoặc: nro setup|start|stop|restart|log|update|backup|restore|ram|ip|ngam
+# Quản lý server NRO trên Termux. Gõ `nro` để mở menu, hoặc: nro setup|start|stop|restart|log|update|backup|restore|ram|ip|ngam|web|tunnel
 DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 cd "$DIR" || exit 1
 # Java / MariaDB trên Termux không tự biết múi giờ Android (chạy theo UTC, lệch 7 tiếng với dữ liệu từ VPS)
@@ -11,6 +11,9 @@ BACKUP_DIR="$HOME/storage/downloads/nro_backup"
 [ -d "$HOME/storage/downloads" ] || BACKUP_DIR="$DIR/backup"
 RAM_FILE="$DIR/.termux_ram"
 PASS_FILE="$DIR/.termux_panel"
+CF_FILE="$DIR/.termux_cf_token"   # token Cloudflare Tunnel (web nro-web.workers.dev trỏ về máy này)
+KEY_FILE="$DIR/.termux_proxykey"  # PROXY_KEY trùng với worker, để server tin IP người chơi
+TLOG=logs/tunnel.log
 LOG=logs/server.log
 
 db_up() {
@@ -29,6 +32,8 @@ config_db() {  # git pull / chép lại sẽ ghi đè Config.properties: sửa m
     [ -f Config.properties ] || cp Config.default.properties Config.properties
     sed -i "s/^panel.pass=.*/panel.pass=$(panel_pass)/" Config.properties
     sed -i "s/^database.user=.*/database.user=$DB_USER/; s/^database.pass=.*/database.pass=$DB_PASS/; s/^database.host=.*/database.host=127.0.0.1/; s/^server.ip=.*/server.ip=127.0.0.1/" Config.properties
+    sed -i "s/^web.enable=.*/web.enable=true/" Config.properties
+    [ -s "$KEY_FILE" ] && sed -i "s/^web.proxy.key=.*/web.proxy.key=$(cat "$KEY_FILE")/; s/^web.cloudflare=.*/web.cloudflare=true/" Config.properties
 }
 
 # user database cho server: chạy mỗi lần bật (MariaDB trên Termux chỉ cho user Termux đăng nhập qua socket;
@@ -217,7 +222,46 @@ status() {
     [ -n "$ip" ] && kv "Wifi" "${W}$ip:14445${C0}"
     kv "Panel" "${CY}http://${ip:-127.0.0.1}:8088${C0}"
     kv "Login" "${W}admin${C0} ${GR}/${C0} ${AC}${B}$pass${C0}"
+    if tunnel_on; then st="${G}●${C0} ${CY}$(tunnel_url)${C0}"; [ -s "$CF_FILE" ] && st="${G}●${C0} tunnel Cloudflare"; else st="${GR}○ tắt · phím${C0} ${AC}${B}W${C0}"; fi
+    kv "Web" "$st"
     box └ ┘
+}
+
+# ---------- Web qua Cloudflare Tunnel ----------
+tunnel_on() { pgrep -f "cloudflared tunnel" >/dev/null; }
+tunnel_url() { grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' "$TLOG" 2>/dev/null | tail -1; }
+tunnel_start() {  # có token: tunnel cố định; không: link tạm trycloudflare (đổi mỗi lần bật)
+    tunnel_on && return 0
+    command -v cloudflared >/dev/null || pkg install -y cloudflared >/dev/null 2>&1 || { err "Không cài được cloudflared (pkg install cloudflared)."; return 1; }
+    mkdir -p logs; : > "$TLOG"
+    if [ -s "$CF_FILE" ]; then
+        TUNNEL_TOKEN=$(cat "$CF_FILE") nohup cloudflared tunnel --no-autoupdate run > "$TLOG" 2>&1 &
+    else
+        nohup cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8080 > "$TLOG" 2>&1 &
+        for i in $(seq 1 30); do [ -n "$(tunnel_url)" ] && break; sleep 1; done
+    fi
+    sleep 2; tunnel_on || { err "Tunnel tắt ngay, cuối log:"; tail -n 8 "$TLOG"; return 1; }
+}
+tunnel_stop() { pkill -f "cloudflared tunnel"; }
+web_menu() {
+    local c t k
+    if tunnel_on; then ok "Tunnel đang chạy."; else warn "Tunnel đang tắt."; fi
+    [ -s "$CF_FILE" ] && row "Kiểu " "${W}tunnel cố định (đã lưu token)${C0}" || row "Kiểu " "${W}link tạm trycloudflare${C0}"
+    [ -n "$(tunnel_url)" ] && row "Link " "${CY}$(tunnel_url)${C0}"
+    echo
+    opt 1 "Bật tunnel"; opt 2 "Tắt tunnel"; opt 3 "Nhập token tunnel + PROXY_KEY"; opt 4 "Xoá token (dùng link tạm)"; opt 0 "Quay lại"
+    echo; read -rsn1 c
+    case $c in
+        1) spin "Bật tunnel" tunnel_start && ok "Đã bật." ;;
+        2) tunnel_stop; ok "Đã tắt." ;;
+        3) echo "  Token lấy ở Cloudflare Zero Trust > Networks > Tunnels > tunnel của anh (chuỗi sau --token)."
+           echo "  Public hostname của tunnel trỏ tới http://localhost:8080; worker đặt BACKEND_URL = hostname đó."
+           read -rp "  Token: " t; read -rp "  PROXY_KEY (trùng worker, Enter = bỏ qua): " k
+           [ -n "$t" ] && { printf '%s' "$t" > "$CF_FILE"; chmod 600 "$CF_FILE"; }
+           [ -n "$k" ] && { printf '%s' "$k" > "$KEY_FILE"; chmod 600 "$KEY_FILE"; }
+           config_db; tunnel_stop; spin "Bật tunnel" tunnel_start && ok "Đã lưu. Khởi động lại server để nhận PROXY_KEY." ;;
+        4) rm -f "$CF_FILE"; tunnel_stop; ok "Đã xoá token." ;;
+    esac
 }
 
 # ---------- RAM ----------
@@ -272,6 +316,7 @@ start() {
     done
     printf "%s\n\n" "$SHOW"
     ok "Server đã chạy sau $((t / 2)) giây"
+    [ -s "$CF_FILE" ] && { tunnel_start && ok "Tunnel web Cloudflare đã bật"; }
     ip_info
 }
 
@@ -292,6 +337,7 @@ ip_info() {
     [ -n "$ip" ] && row "Wifi " "${W}$ip:14445${C0}"
     row "Panel" "${CY}http://${ip:-127.0.0.1}:8088${C0}"
     row "Login" "${W}admin${C0} ${GR}/${C0} ${AC}${B}$(panel_pass)${C0}"
+    row "Web  " "${CY}http://${ip:-127.0.0.1}:8080${C0} ${GR}$(tunnel_url)${C0}"
 }
 
 # chỉ lấy file server cần chạy: bỏ mã nguồn / công cụ / tài liệu và file chạy Windows (.bat .exe) khỏi thư mục (20.jar đã gồm thư viện lib/)
@@ -543,7 +589,7 @@ menu() {
         sec "HỆ THỐNG"
         two "$(mi 8 'Đổi RAM')" "$(mi 9 'Mật khẩu')"
         two "$(mi L 'Hết lag')" "$(mi N 'Chạy ngầm')"
-        two "$(mi 0 'Thoát')" ""
+        two "$(mi W 'Web nạp')" "$(mi 0 'Thoát')"
         printf "\n  ${LN}%s${C0}\n" "$(rep ─ $((IW + 2)))"
         printf "  ${GR}Chọn phím · tự làm mới sau 15 giây${C0} "; read -rsn1 -t 15 c || continue
         printf '\r\e[K'; echo
@@ -560,6 +606,7 @@ menu() {
             l|L) title "Hết lag"; lag_help; pause ;;
             n|N) title "Chạy ngầm"; ngam; pause ;;
             g|G) title "Dữ liệu GitHub"; gh_menu; pause ;;
+            w|W) title "Web nạp qua Cloudflare"; web_menu; pause ;;
             0) printf '\e[H\e[2J\e[3J'; echo; hdr; echo; ok "Server vẫn chạy nền. Gõ ${B}nro${C0} để mở lại menu."; echo; exit 0 ;;
         esac
     done
@@ -568,5 +615,5 @@ menu() {
 case "$1" in
     setup) setup ;; start) start ;; stop) stop ;; restart) stop; start ;;
     log) view_log ;; update) update ;; backup) backup ;; restore) restore ;;
-    ram) ram ;; ip) ip_info ;; pass) set_pass ;; github) gh_menu ;; ngam) ngam ;; start-menu) start; menu ;; *) menu ;;
+    ram) ram ;; ip) ip_info ;; pass) set_pass ;; github) gh_menu ;; ngam) ngam ;; web) web_menu ;; tunnel) tunnel_start ;; start-menu) start; menu ;; *) menu ;;
 esac

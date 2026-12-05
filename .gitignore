@@ -25,6 +25,8 @@ logs/
 .termux_ngam
 __pycache__/
 .termux_panel
+.termux_cf_token
+.termux_proxykey
 /backup.key
 /sql/*.tmp
 /backup.properties
