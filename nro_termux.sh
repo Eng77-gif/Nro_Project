@@ -12,7 +12,8 @@ BACKUP_DIR="$HOME/storage/downloads/nro_backup"
 RAM_FILE="$DIR/.termux_ram"
 PASS_FILE="$DIR/.termux_panel"
 CF_FILE="$DIR/.termux_cf_token"   # token Cloudflare Tunnel (web nro-web.workers.dev trỏ về máy này)
-KEY_FILE="$DIR/.termux_proxykey"  # PROXY_KEY trùng với worker, để server tin IP người chơi
+KEY_FILE="$DIR/.termux_proxykey"  # khoá riêng của máy này, gửi kèm link tunnel cho web (server tin IP người chơi theo khoá này)
+WEB_URL=https://nro-web.dov77471.workers.dev
 TLOG=logs/tunnel.log
 LOG=logs/server.log
 
@@ -33,7 +34,8 @@ config_db() {  # git pull / chép lại sẽ ghi đè Config.properties: sửa m
     sed -i "s/^panel.pass=.*/panel.pass=$(panel_pass)/" Config.properties
     sed -i "s/^database.user=.*/database.user=$DB_USER/; s/^database.pass=.*/database.pass=$DB_PASS/; s/^database.host=.*/database.host=127.0.0.1/; s/^server.ip=.*/server.ip=127.0.0.1/" Config.properties
     sed -i "s/^web.enable=.*/web.enable=true/" Config.properties
-    [ -s "$KEY_FILE" ] && sed -i "s/^web.proxy.key=.*/web.proxy.key=$(cat "$KEY_FILE")/; s/^web.cloudflare=.*/web.cloudflare=true/" Config.properties
+    [ -s "$KEY_FILE" ] || tr -dc 'A-Za-z0-9' < /dev/urandom 2>/dev/null | head -c 32 > "$KEY_FILE"
+    sed -i "s/^web.proxy.key=.*/web.proxy.key=$(cat "$KEY_FILE")/; s/^web.cloudflare=.*/web.cloudflare=true/" Config.properties
 }
 
 # user database cho server: chạy mỗi lần bật (MariaDB trên Termux chỉ cho user Termux đăng nhập qua socket;
@@ -222,7 +224,7 @@ status() {
     [ -n "$ip" ] && kv "Wifi" "${W}$ip:14445${C0}"
     kv "Panel" "${CY}http://${ip:-127.0.0.1}:8088${C0}"
     kv "Login" "${W}admin${C0} ${GR}/${C0} ${AC}${B}$pass${C0}"
-    if tunnel_on; then st="${G}●${C0} ${CY}$(tunnel_url)${C0}"; [ -s "$CF_FILE" ] && st="${G}●${C0} tunnel Cloudflare"; else st="${GR}○ tắt · phím${C0} ${AC}${B}W${C0}"; fi
+    if tunnel_on; then st="${G}●${C0} ${CY}$(tunnel_url)${C0}"; st="${G}●${C0} nối nro-web"; else st="${GR}○ tắt · phím${C0} ${AC}${B}W${C0}"; fi
     kv "Web" "$st"
     box └ ┘
 }
@@ -241,25 +243,33 @@ tunnel_start() {  # có token: tunnel cố định; không: link tạm trycloudf
         for i in $(seq 1 30); do [ -n "$(tunnel_url)" ] && break; sleep 1; done
     fi
     sleep 2; tunnel_on || { err "Tunnel tắt ngay, cuối log:"; tail -n 8 "$TLOG"; return 1; }
+    [ -s "$CF_FILE" ] || web_register
+}
+web_register() {  # báo link tunnel mới cho trang web (link trycloudflare đổi mỗi lần bật)
+    local u=$(tunnel_url) r
+    [ -n "$u" ] || { err "Chưa lấy được link tunnel."; return 1; }
+    r=$(curl -s -m 20 -X POST "$WEB_URL/api/_backend" -H 'content-type: application/json' -d "{\"url\":\"$u\",\"key\":\"$(cat "$KEY_FILE")\"}")
+    case $r in *'"ok"'*) return 0 ;; *) err "Web không nhận link: $r"; return 1 ;; esac
 }
 tunnel_stop() { pkill -f "cloudflared tunnel"; }
 web_menu() {
-    local c t k
+    local c t
     if tunnel_on; then ok "Tunnel đang chạy."; else warn "Tunnel đang tắt."; fi
     [ -s "$CF_FILE" ] && row "Kiểu " "${W}tunnel cố định (đã lưu token)${C0}" || row "Kiểu " "${W}link tạm trycloudflare${C0}"
     [ -n "$(tunnel_url)" ] && row "Link " "${CY}$(tunnel_url)${C0}"
     echo
-    opt 1 "Bật tunnel"; opt 2 "Tắt tunnel"; opt 3 "Nhập token tunnel + PROXY_KEY"; opt 4 "Xoá token (dùng link tạm)"; opt 0 "Quay lại"
+    row "Web  " "${CY}$WEB_URL${C0}"
+    echo
+    opt 1 "Bật tunnel"; opt 2 "Tắt tunnel"; opt 3 "Nhập token tunnel cố định (không bắt buộc)"; opt 4 "Xoá token (dùng link tạm)"; opt 0 "Quay lại"
     echo; read -rsn1 c
     case $c in
         1) spin "Bật tunnel" tunnel_start && ok "Đã bật." ;;
         2) tunnel_stop; ok "Đã tắt." ;;
         3) echo "  Token lấy ở Cloudflare Zero Trust > Networks > Tunnels > tunnel của anh (chuỗi sau --token)."
            echo "  Public hostname của tunnel trỏ tới http://localhost:8080; worker đặt BACKEND_URL = hostname đó."
-           read -rp "  Token: " t; read -rp "  PROXY_KEY (trùng worker, Enter = bỏ qua): " k
+           read -rp "  Token: " t
            [ -n "$t" ] && { printf '%s' "$t" > "$CF_FILE"; chmod 600 "$CF_FILE"; }
-           [ -n "$k" ] && { printf '%s' "$k" > "$KEY_FILE"; chmod 600 "$KEY_FILE"; }
-           config_db; tunnel_stop; spin "Bật tunnel" tunnel_start && ok "Đã lưu. Khởi động lại server để nhận PROXY_KEY." ;;
+           tunnel_stop; spin "Bật tunnel" tunnel_start && ok "Đã lưu." ;;
         4) rm -f "$CF_FILE"; tunnel_stop; ok "Đã xoá token." ;;
     esac
 }
@@ -316,7 +326,7 @@ start() {
     done
     printf "%s\n\n" "$SHOW"
     ok "Server đã chạy sau $((t / 2)) giây"
-    [ -s "$CF_FILE" ] && { tunnel_start && ok "Tunnel web Cloudflare đã bật"; }
+    spin "Nối web $WEB_URL" tunnel_start
     ip_info
 }
 

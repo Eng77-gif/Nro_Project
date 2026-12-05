@@ -2,9 +2,13 @@
 // hostname của Cloudflare Tunnel), kèm IP thật của người chơi. Trình duyệt chỉ thấy 1 tên miền nên không cần CORS.
 // Biến môi trường (Pages > Settings > Variables): BACKEND_URL (vd. https://api.ten-mien.com), PROXY_KEY (bí mật, trùng web.proxy.key).
 export async function proxy({ request, env }) {
-  const backend = String(env.BACKEND_URL || '').replace(/\/+$/, '');
-  if (!backend) return json(503, 'Trang web chưa cấu hình BACKEND_URL');
   const url = new URL(request.url);
+  // server chạy trên Termux (link trycloudflare đổi mỗi lần bật) tự báo địa chỉ, lưu ở KV BACKEND_KV
+  const saved = env.BACKEND_KV ? await env.BACKEND_KV.get('backend', 'json') : null;
+  if (url.pathname === '/api/_backend' && request.method === 'POST') return register(request, env, saved);
+  const backend = String((saved && saved.url) || env.BACKEND_URL || '').replace(/\/+$/, '');
+  const key = (saved && saved.key) || env.PROXY_KEY;
+  if (!backend) return json(503, 'Trang web chưa cấu hình BACKEND_URL');
   const headers = new Headers();
   for (const h of ['content-type', 'x-token', 'authorization']) { // authorization: webhook SePay (Apikey ...)
     const v = request.headers.get(h);
@@ -12,7 +16,7 @@ export async function proxy({ request, env }) {
   }
   // server chỉ tin IP này khi kèm đúng PROXY_KEY (xem WebServer.clientIp)
   headers.set('x-nro-client-ip', request.headers.get('cf-connecting-ip') || '');
-  if (env.PROXY_KEY) headers.set('x-nro-proxy-key', env.PROXY_KEY);
+  if (key) headers.set('x-nro-proxy-key', key);
   const init = { method: request.method, headers, redirect: 'manual' };
   if (request.method !== 'GET' && request.method !== 'HEAD') init.body = await request.arrayBuffer();
   try {
@@ -31,6 +35,18 @@ export async function proxy({ request, env }) {
   } catch (e) {
     return json(502, 'Máy chủ game đang bảo trì hoặc không kết nối được, thử lại sau');
   }
+}
+
+// {url, key}: khoá do máy chủ Termux tự tạo; lần đầu được ghi nhận, các lần sau phải trùng khoá (xoá key "backend" trong KV để đổi máy)
+async function register(request, env, saved) {
+  if (!env.BACKEND_KV) return json(404, 'Không hỗ trợ');
+  let b;
+  try { b = await request.json(); } catch (e) { return json(400, 'Sai dữ liệu'); }
+  const u = String(b.url || ''), k = String(b.key || '');
+  if (!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(u) || k.length < 16) return json(400, 'Sai dữ liệu');
+  if (saved && saved.key && saved.key !== k) return json(403, 'Sai khoá');
+  await env.BACKEND_KV.put('backend', JSON.stringify({ url: u, key: k }));
+  return new Response('{"ok":true}', { headers: { 'content-type': 'application/json' } });
 }
 
 function json(status, error) {

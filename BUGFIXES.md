@@ -2900,3 +2900,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Capsule 1 món kích hoạt, Con dấu VIP cũ trong hành trang / rương: thêm Không giao dịch + hạn 30 ngày (tính từ lần đăng nhập đầu sau cập nhật); Cápsule kích hoạt 1 món tự chọn, Khoáng tái chế: Không giao dịch (món mới và cũ).
 - Ký gửi: món đang treo (capsule CT VIP, rương SPL VIP, sách cũ, mảnh, capsule 1 món KH, con dấu VIP...) hiện đủ dòng Ký gửi ngọc/Không giao dịch/HSD như trong hành trang.
 - Termux: phím W 'Web nạp' bật Cloudflare Tunnel (cloudflared) trỏ web nro-web về server trên điện thoại; lưu token tunnel + PROXY_KEY cục bộ, tự bật tunnel khi bật server; hiện dòng Web ở trạng thái.
+- Web nro-web trỏ về server Termux: worker lưu link tunnel (KV BACKEND_KV) do Termux tự báo kèm khoá riêng; Termux bật cloudflared + báo link mỗi lần bật server.

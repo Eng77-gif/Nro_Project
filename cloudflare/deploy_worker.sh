@@ -8,7 +8,10 @@ API="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/workers/script
 if [ -n "${PROXY_KEY:-}" ]; then
   META=$(printf '{"main_module":"worker.js","compatibility_date":"2024-09-23","bindings":[{"type":"plain_text","name":"BACKEND_URL","text":"%s"},{"type":"secret_text","name":"PROXY_KEY","text":"%s"}]}' "$BACKEND_URL" "$PROXY_KEY")
 else # cập nhật giao diện: giữ BACKEND_URL / PROXY_KEY đã đặt trên Cloudflare
-  META='{"main_module":"worker.js","compatibility_date":"2024-09-23","keep_bindings":["plain_text","secret_text"]}'
+  META='{"main_module":"worker.js","compatibility_date":"2024-09-23","keep_bindings":["plain_text","secret_text","kv_namespace"]}'
+fi
+if [ -n "${KV_ID:-}" ]; then # gắn KV BACKEND_KV (server Termux tự báo link tunnel)
+  META=$(printf '%s' "$META" | python3 -c "import sys,json;m=json.load(sys.stdin);m.setdefault('bindings',[]).append({'type':'kv_namespace','name':'BACKEND_KV','namespace_id':'$KV_ID'});print(json.dumps(m))")
 fi
 ASSET_ARGS=()
 IDX=$(mktemp)
