@@ -304,7 +304,7 @@ async function route(){
 addEventListener('hashchange',route);
 
 /* ---------- trang chủ ---------- */
-const evArt=n=>/halloween|hlw|bí ngô|ma/i.test(n)?'event-halloween.png':/20\/10|tháng 10|phụ nữ|8\/3/i.test(n)?'event-october.png':'hero.png';
+const evArt=n=>/black friday/i.test(n)?'forum-black-friday.webp':/halloween|hlw|bí ngô|ma/i.test(n)?'event-halloween.png':/20\/10|tháng 10|phụ nữ|8\/3/i.test(n)?'event-october.png':'hero.png';
 let homeFilter='Tất cả';
 function newsCards(s){
   const ev=s.events.map(e=>({type:'Sự kiện',title:e.name,text:e.description,art:evArt(e.name),meta:e.end?'Đến hết '+e.end.split('-').reverse().join('/'):'Đang diễn ra',href:'#/dien-dan'}));

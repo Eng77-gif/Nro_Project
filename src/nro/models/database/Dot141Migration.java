@@ -102,9 +102,12 @@ public class Dot141Migration {
             - TOP 51-100: Ra Đa Ngọc Rồng Vip 5, Sách Cũ x5, Phiếu đổi capsule x10
             - Đặc biệt: TOP 1 đạt 41.250 điểm nhận thêm 1 Set Gohan Cấp 12.""";
 
+    private static final String AUTHOR = "Black Goku"; // tên đăng như các bài sự kiện cũ
+
     /** đăng bài ghim; tác giả = admin của bài admin gần nhất (như các bài sự kiện cũ), không có thì admin đầu tiên. false: chưa có admin */
     private static boolean post(Connection con, String title, String content, int pinned) throws Exception {
-        try (PreparedStatement ps = con.prepareStatement("(select p.account_id, p.author from web_post p join account a on a.id = p.account_id where a.is_admin = 1 order by p.id desc limit 1) "
+        try (PreparedStatement ps = con.prepareStatement("(select a.id, 'Black Goku' from account a join player p on p.account_id = a.id where a.is_admin = 1 and p.name = 'Black Goku' limit 1) union all "
+                + "(select p.account_id, p.author from web_post p join account a on a.id = p.account_id where a.is_admin = 1 order by p.id desc limit 1) "
                 + "union all (select a.id, coalesce((select name from player p where p.account_id = a.id limit 1), a.username) from account a where a.is_admin = 1 order by a.id limit 1) limit 1");
                 ResultSet rs = ps.executeQuery()) {
             if (!rs.next()) {
@@ -112,7 +115,7 @@ public class Dot141Migration {
             }
             try (PreparedStatement in = con.prepareStatement("insert into web_post (kind, account_id, author, title, content, pinned) values ('forum', ?, ?, ?, ?, ?)")) {
                 in.setInt(1, rs.getInt(1));
-                in.setString(2, rs.getString(2));
+                in.setString(2, AUTHOR);
                 in.setString(3, title);
                 in.setString(4, content);
                 in.setInt(5, pinned);
@@ -138,6 +141,15 @@ public class Dot141Migration {
                     ps.executeUpdate();
                 }
                 update(con, "insert into server_migration (name) values ('web_bai_cap_nhat_12_v2')");
+            }
+            if (!exists(con, "select 1 from server_migration where name = 'web_bai_black_goku'")) {
+                try (PreparedStatement ps = con.prepareStatement("update web_post set author = ? where title in (?, ?)")) {
+                    ps.setString(1, AUTHOR);
+                    ps.setString(2, TITLE);
+                    ps.setString(3, BF_TITLE);
+                    ps.executeUpdate();
+                }
+                update(con, "insert into server_migration (name) values ('web_bai_black_goku')");
             }
             if (!exists(con, "select 1 from server_migration where name = 'web_bai_cap_nhat_12'")) {
                 // bài cập nhật (không ghim, xem ở mục Bài của Admin) + bài Black Friday (ghim)
