@@ -183,6 +183,16 @@ public class Dot141Migration {
                 update(con, "delete from web_post where title = 'Trss' and author = 'admin'");
                 update(con, "insert into server_migration (name) values ('web_xoa_bai_trss')");
             }
+            if (!exists(con, "select 1 from server_migration where name = 'xoa_su_kien_tu_them'")) { // 3 sự kiện bật tay không có trên diễn đàn chính thức
+                String ids = "(select id from season_event where name in ('Mưa vàng', 'Lễ hội Ngọc Rồng', 'Đá Ngũ Sắc'))";
+                for (String t : new String[]{"season_event_drop", "season_event_exchange", "season_event_npc", "season_event_mob", "season_event_force"}) {
+                    update(con, "delete from " + t + " where event_id in " + ids);
+                }
+                update(con, "delete from season_event_top_reward where top_id in (select id from season_event_top where event_id in " + ids + ")");
+                update(con, "delete from season_event_top where event_id in " + ids);
+                update(con, "delete from season_event where name in ('Mưa vàng', 'Lễ hội Ngọc Rồng', 'Đá Ngũ Sắc')");
+                update(con, "insert into server_migration (name) values ('xoa_su_kien_tu_them')");
+            }
         } catch (Exception e) {
             Logger.error("Đợt 141: " + e.getMessage() + "\n");
         }

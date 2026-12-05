@@ -420,8 +420,12 @@ public class SeasonEventService implements Runnable {
             m.put("drops", s.drops.size());
             m.put("exchanges", s.exchanges.size());
             m.put("tops", s.tops.size());
+            m.put("_start", w == null ? LocalDate.MAX : w[0]);
             out.add(m);
         }
+        // theo ngày bắt đầu kỳ tới (đang diễn ra / sắp tới trước), sự kiện không có lịch để cuối
+        out.sort(java.util.Comparator.comparing(m -> (LocalDate) m.get("_start")));
+        out.forEach(m -> m.remove("_start"));
         return out;
     }
 
