@@ -34,6 +34,8 @@ config_db() {  # git pull / chép lại sẽ ghi đè Config.properties: sửa m
     sed -i "s/^panel.pass=.*/panel.pass=$(panel_pass)/" Config.properties
     sed -i "s/^database.user=.*/database.user=$DB_USER/; s/^database.pass=.*/database.pass=$DB_PASS/; s/^database.host=.*/database.host=127.0.0.1/; s/^server.ip=.*/server.ip=127.0.0.1/" Config.properties
     sed -i "s/^web.enable=.*/web.enable=true/" Config.properties
+    grep -q '^web.nap.auto=' Config.properties || echo 'web.nap.auto=true' >> Config.properties
+    sed -i "s/^web.nap.auto=.*/web.nap.auto=true/" Config.properties  # server local: nạp trên web tự duyệt
     [ -s "$KEY_FILE" ] || tr -dc 'A-Za-z0-9' < /dev/urandom 2>/dev/null | head -c 32 > "$KEY_FILE"
     sed -i "s/^web.proxy.key=.*/web.proxy.key=$(cat "$KEY_FILE")/; s/^web.cloudflare=.*/web.cloudflare=true/" Config.properties
 }

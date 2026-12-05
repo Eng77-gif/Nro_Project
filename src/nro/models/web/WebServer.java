@@ -717,6 +717,11 @@ public class WebServer {
         }
     }
 
+    /** web.nap.auto=true (Termux tự đặt): máy chủ chạy local để thử, yêu cầu nạp được duyệt ngay không cần admin / cổng thẻ */
+    private boolean napAuto() {
+        return "true".equalsIgnoreCase(conf("web.nap.auto"));
+    }
+
     private Map<String, Object> topupBank(Session s, Map<String, Object> b) throws Exception {
         if (conf("web.bank.code").isEmpty() || conf("web.bank.account").isEmpty()) {
             throw new ApiError(400, "Máy chủ chưa mở nạp chuyển khoản");
@@ -730,6 +735,9 @@ public class WebServer {
         int id = intv(PanelApi.rows("select max(id) id from web_topup where account_id = ?", s.accountId).get(0).get("id"));
         String memo = "NAP" + id + " " + s.username;
         PanelApi.update("update web_topup set note = ? where id = ?", memo, id);
+        if (napAuto()) {
+            approve(id, amount, "Tự duyệt (máy chủ local)");
+        }
         return Map.of("ok", true, "id", id, "memo", memo, "amount", amount, "bank", conf("web.bank.code"), "account", conf("web.bank.account"), "owner", conf("web.bank.owner"));
     }
 
@@ -749,7 +757,9 @@ public class WebServer {
         PanelApi.update("insert into web_topup (account_id, username, method, amount, telco, serial, code) values (?, ?, 'card', ?, ?, ?, ?)",
                 s.accountId, s.username, amount, telco, serial, code);
         int id = intv(PanelApi.rows("select max(id) id from web_topup where account_id = ? and method = 'card'", s.accountId).get(0).get("id"));
-        if (!conf("web.card.partner_id").isEmpty() && !conf("web.card.partner_key").isEmpty()) {
+        if (napAuto()) {
+            approve(id, amount, "Tự duyệt (máy chủ local)");
+        } else if (!conf("web.card.partner_id").isEmpty() && !conf("web.card.partner_key").isEmpty()) {
             sendCard(id, telco, serial, code, amount);
         } else {
             PanelApi.update("update web_topup set note = 'Chờ admin kiểm tra thẻ' where id = ?", id);

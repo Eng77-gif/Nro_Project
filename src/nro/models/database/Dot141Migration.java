@@ -177,6 +177,12 @@ public class Dot141Migration {
                 update(con, nro.models.web.WebServer.PIN_NEWEST);
                 update(con, "insert into server_migration (name) values ('web_ghim_2_bai')");
             }
+            if (!exists(con, "select 1 from server_migration where name = 'web_xoa_bai_trss'")) { // bài thử "Trss" của admin
+                update(con, "delete from web_post_like where post_id in (select id from web_post where title = 'Trss' and author = 'admin')");
+                update(con, "delete from web_reply where post_id in (select id from web_post where title = 'Trss' and author = 'admin')");
+                update(con, "delete from web_post where title = 'Trss' and author = 'admin'");
+                update(con, "insert into server_migration (name) values ('web_xoa_bai_trss')");
+            }
         } catch (Exception e) {
             Logger.error("Đợt 141: " + e.getMessage() + "\n");
         }

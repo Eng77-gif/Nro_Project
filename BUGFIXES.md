@@ -2914,3 +2914,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Web diễn đàn: trang Diễn đàn chỉ hiện 2 bài admin mới nhất (bài ghim trên), bài admin cũ hơn ở mục Bài của Admin.
 - Web: ghim bài Cập nhật tháng 12 (bỏ ghim bài khác).
 - Web diễn đàn: ghim cả 2 bài admin mới nhất, xếp mới trên cũ dưới; admin đăng bài mới thì bài cũ nhất trong 2 bài tự bỏ ghim.
+- Web: xoá bài thử 'Trss'; web.nap.auto=true (Termux tự bật) thì nạp thẻ / chuyển khoản trên web được duyệt ngay.
