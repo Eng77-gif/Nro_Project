@@ -2887,3 +2887,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Hộp quà Black Friday: Capsule cải trang VIP còn 1% (tỉ lệ các món khác giữ nguyên tương quan).
 - Capsule cải trang VIP: luôn đặt mọi cải trang cùng trọng số (chia đều tỉ lệ, 191 món ~0,52%/món).
 - Đua top đã kết thúc: hết hạn chót nhận giải thì ẩn khỏi Chi Chi cùng lúc với xoá quà chưa nhận (thống nhất tính theo ngày: datediff, trước đây ẩn / xoá theo giờ chốt nên còn hiện '(0 ngày nữa)').
+- nro_termux.sh: xoá cả vùng cuộn (\\e[3J) mỗi lần vẽ lại menu / màn hình con, hết cảnh kéo lên thấy hàng chục khung TRẠNG THÁI chồng nhau.

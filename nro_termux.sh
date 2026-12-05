@@ -182,7 +182,7 @@ hdr() {
     printf "  %s%s%s\n" "$l" "$(rep ' ' $(( IW + 2 - $(vlen "$l") - $(vlen "$r") )))" "$r"
     printf "  ${GR}Ngọc Rồng Online · Termux${C0}\n"
 }
-title() { term_w; printf '\e[H\e[2J'; echo; hdr; echo; printf "  ${AC}${B}%s${C0}\n  ${LN}%s${C0}\n" "$1" "$(rep ─ $((IW + 2)))"; }  # đầu màn hình con
+title() { term_w; printf '\e[H\e[2J\e[3J'; echo; hdr; echo; printf "  ${AC}${B}%s${C0}\n  ${LN}%s${C0}\n" "$1" "$(rep ─ $((IW + 2)))"; }  # đầu màn hình con
 chip() { printf "\e[48;5;237m${AC}${B} %s ${C0}" "$1"; }  # phím bấm
 opt()  { printf "  %s %s\n" "$(chip "$1")" "$2"; }      # dòng chọn của màn hình con
 
@@ -191,7 +191,7 @@ status() {
     term_w
     pid=$(pgrep -f "java.*20.jar" | head -1); ip=$(my_ip); pass=$(panel_pass)
     rmax=$(to_mb "$(ram_val)")
-    printf '\e[H\e[2J'; echo; hdr; echo
+    printf '\e[H\e[2J\e[3J'; echo; hdr; echo
     box ┌ ┐ "TRẠNG THÁI"
     if [ -n "$pid" ]; then
         up=$(nice_time "$(ps -o etime= -p "$pid" 2>/dev/null | tr -d ' ')")
@@ -560,7 +560,7 @@ menu() {
             l|L) title "Hết lag"; lag_help; pause ;;
             n|N) title "Chạy ngầm"; ngam; pause ;;
             g|G) title "Dữ liệu GitHub"; gh_menu; pause ;;
-            0) printf '\e[H\e[2J'; echo; hdr; echo; ok "Server vẫn chạy nền. Gõ ${B}nro${C0} để mở lại menu."; echo; exit 0 ;;
+            0) printf '\e[H\e[2J\e[3J'; echo; hdr; echo; ok "Server vẫn chạy nền. Gõ ${B}nro${C0} để mở lại menu."; echo; exit 0 ;;
         esac
     done
 }
