@@ -2930,3 +2930,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Web diễn đàn sát bản chính thức: avatar lấp kín vòng ảnh bìa (nền trong), logo to, menu cao hơn, tab chữ đậm, 'Góp ý', thẻ bài: avatar 48px, tên + nhãn ghim đỏ cam.
 - Web: avatar ảnh bìa diễn đàn hiện trọn đầu + tóc (không cắt mặt); nhãn GHIM BỞI ADMIN nằm gọn góc thẻ.
 - Web: avatar diễn đàn hiển thị như bản chính thức (icon avatar game = avatar/small{id}.png, phủ kín khung, cắt giữa, không phóng / dịch).
+- Web: avatar diễn đàn dùng icon cỡ nhỏ x1 (/icon/s{id}) phóng to ra hạt pixel như avatar/small của bản chính thức.

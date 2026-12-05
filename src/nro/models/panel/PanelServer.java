@@ -276,7 +276,9 @@ public class PanelServer {
 
     public static void serveIcon(HttpExchange ex, String name) throws IOException {
         String id = name.replaceAll("[^0-9]", "");
-        for (String z : new String[]{"x2", "x3", "x1", "x4"}) {
+        // "s123" = cỡ nhỏ x1 như avatar/small của diễn đàn chính thức (phóng to ra hạt pixel)
+        String[] order = name.startsWith("s") ? new String[]{"x1", "x2", "x3", "x4"} : new String[]{"x2", "x3", "x1", "x4"};
+        for (String z : order) {
             File f = new File("data/icon/" + z + "/" + id + ".png");
             if (!id.isEmpty() && f.exists()) {
                 ex.getResponseHeaders().add("Cache-Control", "max-age=86400");
