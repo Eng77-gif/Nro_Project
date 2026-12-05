@@ -786,22 +786,24 @@ public class ItemService {
     /** Món đổi từ chỉ số tạm trùng nhau sang chỉ số riêng (bảng item_stat_varied, Dot139Migration.variedStats): đồ cũ lấy chỉ số mới. */
     public static final java.util.Set<Integer> VARIED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
-    /** Dòng cố định thêm cho món cũ khi đăng nhập (Dot139Migration thêm cùng dòng cho món mới): 87 Ký gửi ngọc, 30 Không giao dịch */
-    private static final java.util.Map<Integer, int[]> FIXED_OPS = java.util.Map.of(
-            1947, new int[]{87, 30}, 1453, new int[]{87, 30}, // Capsule cải trang VIP, Rương sao pha lê VIP
-            956, new int[]{87, 30}, 1204, new int[]{87, 30}, 1771, new int[]{87, 30}, // Mảnh Đội trưởng Vàng, Rồng thần Namếc, Khỉ Oozaru
-            1283, new int[]{30}); // Cuốn sách cũ
+    /** Dòng cố định {option, param} thêm cho món còn thiếu (Dot139Migration thêm cùng dòng mặc định cho món mới): 87 Ký gửi ngọc, 30 Không giao dịch, 93 hạn sử dụng (ngày) */
+    private static final int[][] KG_KGD = {{87, 0}, {30, 0}}, KGD = {{30, 0}}, KGD_30D = {{30, 0}, {93, 30}};
+    private static final java.util.Map<Integer, int[][]> FIXED_OPS = java.util.Map.of(
+            1947, KG_KGD, 1453, KG_KGD, // Capsule cải trang VIP, Rương sao pha lê VIP
+            956, KG_KGD, 1204, KG_KGD, 1771, KG_KGD, // Mảnh Đội trưởng Vàng, Rồng thần Namếc, Khỉ Oozaru
+            1283, KGD, 1655, KGD, 1656, KGD, // Cuốn sách cũ, Cápsule kích hoạt 1 món tự chọn, Khoáng tái chế
+            1559, KGD_30D, 2122, KGD_30D); // Capsule 1 món kích hoạt, Con dấu VIP: món cũ hạn 30 ngày tính từ lúc thêm
 
     /** Thêm dòng cố định (FIXED_OPS) còn thiếu; true nếu là món trong FIXED_OPS. Gọi khi đăng nhập và khi vào hành trang. */
     public static boolean addFixedOps(Item it) {
-        int[] ops = it == null || it.template == null ? null : FIXED_OPS.get((int) it.template.id);
+        int[][] ops = it == null || it.template == null ? null : FIXED_OPS.get((int) it.template.id);
         if (ops == null) {
             return false;
         }
         it.itemOptions.removeIf(o -> o == null || o.optionTemplate == null || o.optionTemplate.id == 73); // dòng trống giữ chỗ: client hiện thành dấu "," đầu dòng
-        for (int op : ops) {
-            if (it.getOptionById(op) == null) {
-                it.itemOptions.add(new Item.ItemOption(op, 0));
+        for (int[] op : ops) {
+            if (it.getOptionById(op[0]) == null) {
+                it.itemOptions.add(new Item.ItemOption(op[0], op[1]));
             }
         }
         return true;
