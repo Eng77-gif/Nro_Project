@@ -103,18 +103,19 @@ public class Dot141Migration {
             - Đặc biệt: TOP 1 đạt 41.250 điểm nhận thêm 1 Set Gohan Cấp 12.""";
 
     /** đăng bài ghim; tác giả = admin của bài admin gần nhất (như các bài sự kiện cũ), không có thì admin đầu tiên. false: chưa có admin */
-    private static boolean post(Connection con, String title, String content) throws Exception {
+    private static boolean post(Connection con, String title, String content, int pinned) throws Exception {
         try (PreparedStatement ps = con.prepareStatement("(select p.account_id, p.author from web_post p join account a on a.id = p.account_id where a.is_admin = 1 order by p.id desc limit 1) "
                 + "union all (select a.id, coalesce((select name from player p where p.account_id = a.id limit 1), a.username) from account a where a.is_admin = 1 order by a.id limit 1) limit 1");
                 ResultSet rs = ps.executeQuery()) {
             if (!rs.next()) {
                 return false;
             }
-            try (PreparedStatement in = con.prepareStatement("insert into web_post (kind, account_id, author, title, content, pinned) values ('forum', ?, ?, ?, ?, 1)")) {
+            try (PreparedStatement in = con.prepareStatement("insert into web_post (kind, account_id, author, title, content, pinned) values ('forum', ?, ?, ?, ?, ?)")) {
                 in.setInt(1, rs.getInt(1));
                 in.setString(2, rs.getString(2));
                 in.setString(3, title);
                 in.setString(4, content);
+                in.setInt(5, pinned);
                 in.executeUpdate();
             }
             return true;
@@ -139,8 +140,8 @@ public class Dot141Migration {
                 update(con, "insert into server_migration (name) values ('web_bai_cap_nhat_12_v2')");
             }
             if (!exists(con, "select 1 from server_migration where name = 'web_bai_cap_nhat_12'")) {
-                // thông báo cập nhật trước, bài sự kiện sau (cùng giờ: id lớn hơn đứng trên)
-                if (post(con, TITLE, POST) && post(con, BF_TITLE, BF_POST)) {
+                // bài cập nhật (không ghim, xem ở mục Bài của Admin) + bài Black Friday (ghim)
+                if (post(con, TITLE, POST, 0) && post(con, BF_TITLE, BF_POST, 1)) {
                     update(con, "insert into server_migration (name) values ('web_bai_cap_nhat_12')");
                     Logger.success("Đợt 141: đăng bài Black Friday + cập nhật tháng 12 lên web\n");
                 }
