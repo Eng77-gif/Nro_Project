@@ -788,7 +788,7 @@ public class ItemService {
 
     /** Dòng cố định thêm cho món cũ khi đăng nhập (Dot139Migration thêm cùng dòng cho món mới): 87 Ký gửi ngọc, 30 Không giao dịch */
     private static final java.util.Map<Integer, int[]> FIXED_OPS = java.util.Map.of(
-            1947, new int[]{87, 30}, // Capsule cải trang VIP
+            1947, new int[]{87, 30}, 1453, new int[]{87, 30}, // Capsule cải trang VIP, Rương sao pha lê VIP
             956, new int[]{87, 30}, 1204, new int[]{87, 30}, 1771, new int[]{87, 30}, // Mảnh Đội trưởng Vàng, Rồng thần Namếc, Khỉ Oozaru
             1283, new int[]{30}); // Cuốn sách cũ
 

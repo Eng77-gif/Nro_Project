@@ -1564,7 +1564,7 @@ public class Dot139Migration {
         }
         update(con, "update item_template set icon_id = 17844 where id = 2127 and icon_id = 12180");
         // Capsule cải trang VIP, Mảnh Đội trưởng Vàng / Rồng thần Namếc / Khỉ Oozaru: Ký gửi ngọc + Không giao dịch; Cuốn sách cũ: Không giao dịch
-        for (int[] t : new int[][]{{1947, 87}, {1947, 30}, {956, 87}, {956, 30}, {1204, 87}, {1204, 30}, {1771, 87}, {1771, 30}, {1283, 30}}) {
+        for (int[] t : new int[][]{{1947, 87}, {1947, 30}, {1453, 87}, {1453, 30}, {956, 87}, {956, 30}, {1204, 87}, {1204, 30}, {1771, 87}, {1771, 30}, {1283, 30}}) {
             update(con, "insert into item_template_option (template_id, option_id, param, param_max, chance, group_id) select " + t[0] + ", " + t[1] + ", 0, 0, 100, 0 from dual "
                     + "where not exists (select 1 from item_template_option where template_id = " + t[0] + " and option_id = " + t[1] + ")");
         }
