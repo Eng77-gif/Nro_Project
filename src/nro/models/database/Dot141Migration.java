@@ -259,6 +259,27 @@ public class Dot141Migration {
                 update(con, "insert into server_migration (name) values ('su_kien_phu')");
                 Logger.success("Đợt 141: thêm 2 sự kiện phụ (bật tay)\n");
             }
+            if (!exists(con, "select 1 from server_migration where name = 'bat_quy_lao_theo_20_11'")) {
+                // anh yêu cầu: bật tặng ngọc rồng Quy Lão theo lịch 20/11 đang chạy (Giao 7 viên ngọc rồng trước thuộc 20/11), hết ngày tự tắt + chốt top
+                try (PreparedStatement ps = con.prepareStatement("select month, day, days_before, days_after from season_event where name = 'Nhà giáo Việt Nam 20/11'"); ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        java.time.LocalDate today = java.time.LocalDate.now(), a = java.time.LocalDate.of(today.getYear(), rs.getInt(1), rs.getInt(2));
+                        java.time.LocalDate from = a.minusDays(rs.getInt(3)), to = a.plusDays(rs.getInt(4));
+                        if (!today.isAfter(to)) {
+                            try (PreparedStatement up = con.prepareStatement("update season_event set start_at = ?, end_at = ? where name = ?")) {
+                                up.setDate(1, java.sql.Date.valueOf(from));
+                                up.setDate(2, java.sql.Date.valueOf(to));
+                                up.setString(3, nro.models.services.SeasonEventService.QUY_LAO_NAME);
+                                up.executeUpdate();
+                            }
+                            update(con, "create table if not exists season_event_force (event_id int primary key, force_on tinyint not null)");
+                            update(con, "replace into season_event_force (event_id, force_on) select id, 1 from season_event where name = '" + nro.models.services.SeasonEventService.QUY_LAO_NAME + "'");
+                            Logger.success("Đợt 141: bật tặng ngọc rồng Quy Lão " + from + " → " + to + "\n");
+                        }
+                    }
+                }
+                update(con, "insert into server_migration (name) values ('bat_quy_lao_theo_20_11')");
+            }
         } catch (Exception e) {
             Logger.error("Đợt 141: " + e.getMessage() + "\n");
         }

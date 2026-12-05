@@ -540,6 +540,18 @@ public class SeasonEventService implements Runnable {
                 }
             }
         }
+        // sự kiện phụ hết ngày kết thúc: tự tắt (đang bật tay thì chuyển tắt tay), Quy Lão thì tự chốt top phát quà
+        // (kiểm tra cả lúc server tắt qua ngày kết thúc, không chỉ lúc đang chạy chuyển sang dừng)
+        for (Season s : seasons.values()) {
+            if (s.sub && testDate == null && s.to != null && d.isAfter(s.to) && Boolean.TRUE.equals(forced.get(s.id))) {
+                forced.put(s.id, false);
+                saveForced(s.id);
+                Logger.success("Sự kiện phụ " + s.name + " hết hạn " + s.to + ": tự tắt\n");
+                if (QUY_LAO_NAME.equals(s.name)) {
+                    Logger.success("Tự chốt top Quy Lão: " + Event2026Service.gI().closeRace(null) + " người nhận quà\n");
+                }
+            }
+        }
         closeHalloweenTopsOnce(d);
         if (testDate == null) {
             checkQuyLaoShopEnd();

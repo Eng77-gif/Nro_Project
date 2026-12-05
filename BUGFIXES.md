@@ -2937,3 +2937,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Bà Hạt Mít / Nhiệm vụ Sao pha lê 10: bấm Nhận thưởng đóng bảng để thông báo hiện ngay (trước mở lại bảng che mất).
 - Quy Lão: nút 'Giao 7 viên ngọc rồng' thuộc sự kiện phụ tặng bộ ngọc rồng (chỉ hiện khi bật, cộng điểm đua top Quy Lão, có Xem top); bỏ đua top Giao 7 viên ngọc rồng khỏi 20/11.
 - Panel Đua top sự kiện: nút Sửa quà cho mọi đua top (khối theo khung hạng, chọn vật phẩm, số lượng, hạn, vàng/ngọc/hồng ngọc, điểm tối thiểu); quà top Quy Lão chuyển vào season_event_top_reward (top 9017) để sửa trên panel, có Top 100 + Chốt top.
+- Bật tặng ngọc rồng Quy Lão theo lịch 20/11 (19/11 → 17/12); sự kiện phụ hết ngày kết thúc tự tắt, Quy Lão tự chốt top phát quà (kể cả server tắt qua ngày).
