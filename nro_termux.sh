@@ -247,8 +247,9 @@ BLOG=logs/bore.log
 daemon() {
     if command -v setsid >/dev/null; then setsid "$@"; else "$@"; fi
 }
-game_on() { pgrep -f "bore local 14445" >/dev/null; }
-game_addr() { game_on && grep -aoE 'listening at bore\.pub:[0-9]+' "$BLOG" 2>/dev/null | tail -1 | grep -oE 'bore\.pub:[0-9]+$'; }
+GPAT='bore local 14445|:localhost:14445 serveo'
+game_on() { pgrep -f "$GPAT" >/dev/null; }
+game_addr() { game_on && grep -aoE '(listening at bore\.pub|connections from serveo\.net):[0-9]+' "$BLOG" 2>/dev/null | tail -1 | grep -oE '[a-z.]+:[0-9]+$'; }
 game_port() { game_addr | cut -s -d: -f2; }
 game_host() { game_addr | cut -s -d: -f1; }
 game_wait() { for i in $(seq 1 15); do [ -n "$(game_addr)" ] && return 0; game_on || return 1; sleep 1; done; return 1; }
@@ -257,28 +258,38 @@ game_start() {
     game_on && return 0
     pkill -f "playitd --secret-path" 2>/dev/null  # bản trước dùng playit
     command -v setsid >/dev/null || pkg install -y util-linux >/dev/null 2>&1
-    command -v bore >/dev/null || pkg install -y bore >/dev/null 2>&1 || { err "Không cài được bore (pkg install bore)."; return 1; }
+    command -v bore >/dev/null || pkg install -y bore >/dev/null 2>&1
     mkdir -p logs
     local want=$(grep -oE '^[0-9]{4,5}$' "$PUB_FILE" 2>/dev/null) try
     [ -n "$want" ] || want=$((20000 + RANDOM % 40000))  # lần đầu: tự chọn 1 cổng rồi giữ mãi
-    for try in "$want" ""; do  # cổng cũ bị chiếm thì lấy cổng ngẫu nhiên (phải build lại APK)
+    command -v bore >/dev/null && for try in "$want" ""; do  # cổng cũ bị chiếm thì lấy cổng ngẫu nhiên (phải build lại APK)
         : > "$BLOG"
         daemon nohup bore local 14445 --to bore.pub ${try:+--port $try} > "$BLOG" 2>&1 &
         game_wait && { game_port > "$PUB_FILE"; [ -z "$try" ] && warn "Cổng $want bị chiếm, đổi sang $(game_port): phải build lại APK."; return 0; }
         pkill -f "bore local 14445"
+        grep -qi "already in use" "$BLOG" || break  # chỉ thử cổng khác khi cổng bị chiếm; còn lại là bore.pub sập / bị chặn
     done
-    err "Không mở được bore.pub, cuối log:"; tail -n 5 "$BLOG"; return 1
+    echo "bore.pub không vào được, thử serveo.net ..."
+    command -v ssh >/dev/null || pkg install -y openssh >/dev/null 2>&1 || { err "Không cài được openssh."; return 1; }
+    for try in "$want" 0; do
+        : > "$BLOG"
+        daemon nohup ssh -T -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -R $try:localhost:14445 serveo.net > "$BLOG" 2>&1 < /dev/null &
+        game_wait && { game_port > "$PUB_FILE"; [ "$try" = 0 ] && warn "Cổng $want bị chiếm, đổi sang $(game_port): phải build lại APK."; return 0; }
+        pkill -f ":localhost:14445 serveo"
+        grep -qi "forwarding failed" "$BLOG" || break
+    done
+    err "Không mở được cổng ra ngoài (bore.pub và serveo.net đều không vào được), cuối log:"; tail -n 5 "$BLOG"; return 1
 }
 game_menu() {
     local c
     if [ -f "$PUB_FILE" ]; then
         if game_on; then ok "Đang mở cho người chơi ngoài."; else warn "Đã bật nhưng bore đang tắt (khởi động lại server để bật)."; fi
-        row "IP   " "${W}${B}bore.pub:$(cat "$PUB_FILE" 2>/dev/null)${C0}"
+        row "IP   " "${W}${B}$(game_addr || echo "cổng $(cat "$PUB_FILE" 2>/dev/null)")${C0}"
         echo; opt 1 "Tắt (chỉ chơi trong máy / cùng wifi)"; opt 0 "Quay lại"; echo; read -rsn1 c
-        [ "$c" = 1 ] && { rm -f "$PUB_FILE"; pkill -f "bore local 14445"; config_db; ok "Đã tắt. Khởi động lại server (3) để áp dụng."; }
+        [ "$c" = 1 ] && { rm -f "$PUB_FILE"; pkill -f "bore local 14445"; pkill -f ":localhost:14445 serveo"; config_db; ok "Đã tắt. Khởi động lại server (3) để áp dụng."; }
     else
         warn "Server chỉ chơi được trong máy / cùng wifi."
-        echo "  Mở ra ngoài qua bore.pub: miễn phí, không cần tài khoản, người chơi vào bằng bore.pub:<cổng>."
+        echo "  Mở ra ngoài qua bore.pub (dự phòng serveo.net): miễn phí, không cần tài khoản, người chơi vào bằng <máy>:<cổng>."
         echo; opt 1 "Mở cho người chơi ngoài"; opt 0 "Quay lại"; echo; read -rsn1 c
         [ "$c" = 1 ] && { : > "$PUB_FILE"; spin "Mở cổng" game_start && config_db && ok "IP cho người chơi: ${B}$(game_addr)${C0} — khởi động lại server (3) để danh sách máy chủ trong game nhận IP mới."; }
     fi
