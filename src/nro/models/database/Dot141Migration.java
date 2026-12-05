@@ -47,6 +47,51 @@ public class Dot141Migration {
             KHÁC
             - Thông báo góc màn hình (info me) không còn bị mất khi nhiều thông báo đến cùng lúc.""";
 
+    // bài chính thức trên diễn đàn Ngọc Rồng Online (trang anh gửi)
+    private static final String BF_TITLE = "SỰ KIỆN BLACK FRIDAY";
+    private static final String BF_POST = """
+            Sự kiện Black FriDay đã đến! Ghé shop Chi Chi săn ưu đãi, mở rộng rương và hành trang với nửa giá, rồi cùng tranh hạng Đua Top Hộp Black Friday nhé!
+
+            Thời gian: Sau bảo trì hôm nay đến hết ngày 05/12
+
+            1. Shop giảm giá tại NPC Chi Chi
+            Gặp NPC Chi Chi để xem danh sách vật phẩm đang được giảm giá trong sự kiện.
+            (Nhân vật trên 10 tỷ sức mạnh hoặc có danh hiệu Fan cứng mới có thể mua được các vật phẩm tại cửa hàng này)
+
+            2. Giảm 50% phí mở rộng rương và hành trang bằng ngọc
+            Chi phí mở rộng rương đồ và mở rộng hành trang được giảm 50% trong thời gian diễn ra sự kiện.
+
+            3. Shop URON giảm 50% giá kỹ năng
+            Các kỹ năng tại Shop URON được giảm 50%.
+
+            4. Đua Top Hộp Black Friday
+            - TOP 1: Ra Đa Ngọc Rồng Vip 100, Sách Cũ x70, Capsule 1 món kích hoạt x3, 3 Capsule vỡ, 10 Khóa Chỉ Số 1 Bông Tai Cấp 3, 999 Item Tà Ác, 2 Con Dấu Vip
+            - TOP 2: Ra Đa Ngọc Rồng Vip 50, Sách Cũ x60, Capsule 1 món kích hoạt x2, 2 Capsule vỡ, 5 Khóa Chỉ Số 1 Bông Tai Cấp 3, 500 Item Tà Ác, 1 Con Dấu Vip
+            - TOP 3: Ra Đa Ngọc Rồng Vip 30, Sách Cũ x50, Capsule 1 món kích hoạt x1, 1 Capsule vỡ, 2 Khóa Chỉ Số 1 Bông Tai Cấp 3, 200 Item Tà Ác
+            - TOP 4-10: Ra Đa Ngọc Rồng Vip 20, Sách Cũ x20, Phiếu đổi capsule x50, 100 Mảnh Capsule vỡ, 20 Item Tà Ác
+            - TOP 11-50: Ra Đa Ngọc Rồng Vip 10, Sách Cũ x10, Phiếu đổi capsule x20, 20 Mảnh Capsule vỡ
+            - TOP 51-100: Ra Đa Ngọc Rồng Vip 5, Sách Cũ x5, Phiếu đổi capsule x10
+            - Đặc biệt: TOP 1 đạt 41.250 điểm nhận thêm 1 Set Gohan Cấp 12.""";
+
+    /** đăng bài ghim; tác giả = admin của bài admin gần nhất (như các bài sự kiện cũ), không có thì admin đầu tiên. false: chưa có admin */
+    private static boolean post(Connection con, String title, String content) throws Exception {
+        try (PreparedStatement ps = con.prepareStatement("(select p.account_id, p.author from web_post p join account a on a.id = p.account_id where a.is_admin = 1 order by p.id desc limit 1) "
+                + "union all (select a.id, coalesce((select name from player p where p.account_id = a.id limit 1), a.username) from account a where a.is_admin = 1 order by a.id limit 1) limit 1");
+                ResultSet rs = ps.executeQuery()) {
+            if (!rs.next()) {
+                return false;
+            }
+            try (PreparedStatement in = con.prepareStatement("insert into web_post (kind, account_id, author, title, content, pinned) values ('forum', ?, ?, ?, ?, 1)")) {
+                in.setInt(1, rs.getInt(1));
+                in.setString(2, rs.getString(2));
+                in.setString(3, title);
+                in.setString(4, content);
+                in.executeUpdate();
+            }
+            return true;
+        }
+    }
+
     public static void run(Connection con) {
         try {
             if (!exists(con, "select 1 from server_migration where name = 'web_bf_mo_ta'")) {
@@ -57,20 +102,10 @@ public class Dot141Migration {
                 update(con, "insert into server_migration (name) values ('web_bf_mo_ta')");
             }
             if (!exists(con, "select 1 from server_migration where name = 'web_bai_cap_nhat_12'")) {
-                // tác giả: tài khoản admin đầu tiên; chưa có admin thì để lần khởi động sau
-                try (PreparedStatement ps = con.prepareStatement("select a.id, coalesce((select name from player p where p.account_id = a.id limit 1), a.username) n "
-                        + "from account a where a.is_admin = 1 order by a.id limit 1"); ResultSet rs = ps.executeQuery()) {
-                    if (rs.next()) {
-                        try (PreparedStatement in = con.prepareStatement("insert into web_post (kind, account_id, author, title, content, pinned) values ('forum', ?, ?, ?, ?, 1)")) {
-                            in.setInt(1, rs.getInt(1));
-                            in.setString(2, rs.getString(2));
-                            in.setString(3, TITLE);
-                            in.setString(4, POST);
-                            in.executeUpdate();
-                        }
-                        update(con, "insert into server_migration (name) values ('web_bai_cap_nhat_12')");
-                        Logger.success("Đợt 141: đăng bài cập nhật tháng 12 lên web\n");
-                    }
+                // thông báo cập nhật trước, bài sự kiện sau (cùng giờ: id lớn hơn đứng trên)
+                if (post(con, TITLE, POST) && post(con, BF_TITLE, BF_POST)) {
+                    update(con, "insert into server_migration (name) values ('web_bai_cap_nhat_12')");
+                    Logger.success("Đợt 141: đăng bài Black Friday + cập nhật tháng 12 lên web\n");
                 }
             }
         } catch (Exception e) {
