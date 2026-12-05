@@ -587,7 +587,7 @@ public class WebServer {
             List<Object> params = new ArrayList<>(argl);
             params.add(limit);
             params.add(offset);
-            rows.addAll(PanelApi.rows(select + condition + (fixedPins ? " order by pinned desc, web_post.created_at desc, id desc" : order) + " limit ? offset ?", params.toArray()));
+            rows.addAll(PanelApi.rows(select + condition + order + " limit ? offset ?", params.toArray()));
         }
         return Map.of("rows", rows, "page", page, "pages", pages, "total", total);
     }
@@ -628,10 +628,12 @@ public class WebServer {
         } catch (Exception invalid) { throw new ApiError(400, "Không đọc được ảnh JPEG"); }
     }
 
-    /** bài mới nhất của admin được ghim cho đến khi admin đăng bài mới (bài cũ tự bỏ ghim) */
+    /** 2 bài mới nhất của admin (2 bài hiện ở trang Diễn đàn) được ghim; admin đăng bài mới thì bài cũ nhất trong 2 bài tự bỏ ghim */
+    public static final String PIN_NEWEST = "update web_post p left join (select w.id from web_post w join account a on a.id = w.account_id and a.is_admin = 1 "
+            + "where w.kind = 'forum' order by w.created_at desc, w.id desc limit 2) x on x.id = p.id set p.pinned = (x.id is not null) where p.kind = 'forum'";
+
     public static void pinNewestAdminPost() throws Exception {
-        PanelApi.update("update web_post p join (select max(w.id) m from web_post w join account a on a.id = w.account_id and a.is_admin = 1 "
-                + "where w.kind = 'forum') x set p.pinned = (p.id = x.m) where p.kind = 'forum' and x.m is not null");
+        PanelApi.update(PIN_NEWEST);
     }
 
     private Map<String, Object> createPost(Session s, Map<String, Object> b) throws Exception {

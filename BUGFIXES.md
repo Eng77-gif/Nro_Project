@@ -2913,3 +2913,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Web diễn đàn: chỉ ghim bài admin mới nhất, admin đăng bài mới thì bài cũ tự bỏ ghim; bài admin cũ hiện chung danh sách theo ngày.
 - Web diễn đàn: trang Diễn đàn chỉ hiện 2 bài admin mới nhất (bài ghim trên), bài admin cũ hơn ở mục Bài của Admin.
 - Web: ghim bài Cập nhật tháng 12 (bỏ ghim bài khác).
+- Web diễn đàn: ghim cả 2 bài admin mới nhất, xếp mới trên cũ dưới; admin đăng bài mới thì bài cũ nhất trong 2 bài tự bỏ ghim.

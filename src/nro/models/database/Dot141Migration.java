@@ -173,6 +173,10 @@ public class Dot141Migration {
                 update(con, "update web_post set pinned = (title = '" + TITLE + "') where kind = 'forum'");
                 update(con, "insert into server_migration (name) values ('web_ghim_cap_nhat_12')");
             }
+            if (!exists(con, "select 1 from server_migration where name = 'web_ghim_2_bai'")) { // ghim cả 2 bài admin mới nhất
+                update(con, nro.models.web.WebServer.PIN_NEWEST);
+                update(con, "insert into server_migration (name) values ('web_ghim_2_bai')");
+            }
         } catch (Exception e) {
             Logger.error("Đợt 141: " + e.getMessage() + "\n");
         }
