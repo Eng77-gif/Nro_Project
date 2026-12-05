@@ -2908,3 +2908,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Web: thẻ sự kiện Black Friday ở trang chủ dùng banner; bài đăng tên Black Goku.
 - Web: sửa bài Black Friday không được đăng trên máy đã chạy bản cũ (mốc riêng web_bai_black_friday), bỏ ghim bài cập nhật.
 - Web diễn đàn: sắp bài theo ngày thật (trước đây sắp theo chữ 'dd/mm' nên 23/11 đứng trên 05/12, bài ghim mới bị đẩy xuống).
+- Web diễn đàn: bài sắp theo ngày đăng, mới trên cũ dưới (bình luận không đẩy bài cũ lên).
