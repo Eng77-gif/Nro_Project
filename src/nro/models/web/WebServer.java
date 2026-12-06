@@ -1098,6 +1098,7 @@ public class WebServer {
 
     /** Mỗi lần nạp qua web (từ 10.000đ, có ra ngọc) được 1 Hộp quà đầu tháng; offline / hành trang đầy thì nhận ở lần vào game sau. */
     public static final int HOP_QUA_DAU_THANG = 2011;
+    public static final int VE_TANG_NGOC = 718;
     public static final int BOX_MIN_GEM = 10; // đơn nạp từ 10 ngọc mới tặng hộp
 
     private static void claimTopupBoxes(Player pl) {
@@ -1106,14 +1107,16 @@ public class WebServer {
         }
         try {
             // box_given: 0 = chưa nhận gì, 2 = đã nhận danh hiệu (hộp chờ hành trang trống), 1 = xong
-            for (Map<String, Object> r : PanelApi.rows("select id from web_topup where account_id = ? and status = 1 and box_given in (0, 2)", pl.getSession().userId)) {
+            for (Map<String, Object> r : PanelApi.rows("select id, credited from web_topup where account_id = ? and status = 1 and box_given in (0, 2)", pl.getSession().userId)) {
                 synchronized (pl) {
                     if (PanelApi.update("update web_topup set box_given = 2 where id = ? and box_given = 0", r.get("id")) > 0) {
                         nro.models.player_badges.BadgesService.giveBadge(pl, 228, 30, true); // Fan cứng +30 ngày (cộng dồn) vào thẳng mục danh hiệu
                         nro.models.services.Service.gI().sendThongBao(pl, "Bạn nhận được Danh hiệu Fan cứng (30 ngày)");
                     }
-                    if (nro.models.services.InventoryService.gI().getCountEmptyBag(pl) <= 0) {
-                        nro.models.services.Service.gI().sendThongBao(pl, "Hành trang đầy, chưa nhận được Hộp quà đầu tháng (nhận ở lần vào game sau)");
+                    int ve = intv(r.get("credited")) / 10000 * 10; // vé tặng ngọc: cùng tỉ lệ đổi số dư (10 vé / 10.000đ)
+                    int need = 1 + (ve > 0 && nro.models.services.InventoryService.gI().findItemBag(pl, VE_TANG_NGOC) == null ? 1 : 0);
+                    if (nro.models.services.InventoryService.gI().getCountEmptyBag(pl) < need) {
+                        nro.models.services.Service.gI().sendThongBao(pl, "Hành trang cần " + need + " ô trống để nhận quà nạp (nhận ở lần vào game sau)");
                         return;
                     }
                     if (PanelApi.update("update web_topup set box_given = 1 where id = ? and box_given = 2", r.get("id")) <= 0) {
@@ -1122,8 +1125,11 @@ public class WebServer {
                     nro.models.item.Item it = nro.models.services.Event2026Service.gI().createItem(HOP_QUA_DAU_THANG, 1, 30);
                     it.itemOptions.add(0, new nro.models.item.Item.ItemOption(30, 0)); // Không giao dịch, trên dòng hạn sử dụng
                     nro.models.services.InventoryService.gI().addItemBag(pl, it);
+                    if (ve > 0) {
+                        nro.models.services.InventoryService.gI().addItemBag(pl, nro.models.services.ItemService.gI().createNewItem((short) VE_TANG_NGOC, ve));
+                    }
                     nro.models.services.InventoryService.gI().sendItemBags(pl);
-                    nro.models.services.Service.gI().sendThongBao(pl, "Bạn nhận được Hộp quà đầu tháng");
+                    nro.models.services.Service.gI().sendThongBao(pl, "Bạn nhận được Hộp quà đầu tháng" + (ve > 0 ? " và " + ve + " vé tặng ngọc" : ""));
                 }
             }
         } catch (Exception e) {

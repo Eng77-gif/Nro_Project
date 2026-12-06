@@ -295,6 +295,10 @@ public class Dot141Migration {
                 update(con, "alter table web_topup add column payos_link varchar(64) null");
                 update(con, "insert into server_migration (name) values ('payos_link')");
             }
+            if (!exists(con, "select 1 from server_migration where name = 've_tang_ngoc_10'")) { // vé tặng ngọc: 1 vé tặng 10 ngọc, không phí
+                update(con, "update item_template set description = 'Mỗi vé tặng được 10 ngọc cho người khác. Nhận khi nạp từ 10k' where id = 718");
+                update(con, "insert into server_migration (name) values ('ve_tang_ngoc_10')");
+            }
         } catch (Exception e) {
             Logger.error("Đợt 141: " + e.getMessage() + "\n");
         }

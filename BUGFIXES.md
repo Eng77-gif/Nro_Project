@@ -2951,3 +2951,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Web nạp payOS: trang thanh toán QR toàn màn hình trên web (mã VietQR của payOS, chép STK/số tiền/nội dung), đếm ngược 10 phút; hết giờ hoặc bấm huỷ thì huỷ yêu cầu + huỷ link payOS (expiredAt 10 phút); tự hiện Thanh toán thành công khi tiền về; tiền về muộn sau khi huỷ vẫn được cộng.
 - Web nạp: thay trang QR tự làm bằng trang thanh toán chính chủ payOS (iframe full màn), giữ đếm ngược 10 phút tự huỷ, nút huỷ, nhận báo PAID/CANCELLED từ payOS và kiểm tra trạng thái 3s/lần.
 - Web nạp: bỏ khung iframe, bấm thanh toán chuyển thẳng sang trang payOS (trang payOS tự đếm 10 phút, hết hạn tự huỷ).
+- Vé tặng ngọc (718) theo thông báo chính thức: dùng vé → nhập tên + số ngọc, mỗi 10 ngọc tốn 1 vé, người nhận được đủ (bỏ phí 10%); nạp web từ 10k nhận vé cùng Hộp quà đầu tháng (10 vé/10.000đ, cần ô trống).

@@ -2910,7 +2910,7 @@ public class UseItem {
     }
 
     private void VeTangNgoc(Player pl, Item item) {
-        NpcService.gI().createMenuConMeo(pl, 900, -1, "Nhập tên người chơi mà bạn muốn tặng ngọc", "Tặng", "Từ chối");
+        Input.gI().createFormFindPlayer1(pl);
     }
 
     public void LoaTheGioi(Player pl, Item item) {
