@@ -2990,3 +2990,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Panel Mùa VIP Tori Bot chuyển sang bố cục xưởng: gói VIP 1-4 | giá, tặng đệ tử, quà dạng ô + sửa quà | cấu hình mùa, lưu, danh sách người chơi có VIP.
 - Panel Sửa boss: Rơi đồ chuyển sang tab riêng ở cột phải (Kỹ năng / Rơi đồ) cho trang đỡ dài.
 - Panel Nhiệm vụ KOL chuyển sang bố cục xưởng: danh sách nhiệm vụ | loại, số lượng, mô tả, quà thường / VIP dạng ô + sửa, đổi thứ tự | đợt, ngọc mở VIP, Lưu tất cả; bảng tiến độ người chơi ở dưới.
+- Panel trên điện thoại: các trang xưởng có thanh dính phía trên để nhảy giữa Danh sách / Chi tiết / Sửa, danh sách bên trái thành 1 hàng cuộn ngang, ô nhập xếp 2 cột; chọn mục trong danh sách tự cuộn tới phần chi tiết, bấm ô vật phẩm tự cuộn tới phần sửa.
