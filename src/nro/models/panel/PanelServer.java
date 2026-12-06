@@ -277,7 +277,18 @@ public class PanelServer {
     private void serveFile(HttpExchange ex, String path) throws IOException {
         File f = new File(path);
         if (f.exists() && f.isFile()) {
-            ex.getResponseHeaders().add("Cache-Control", "max-age=86400");
+            // no-cache + Last-Modified: trình duyệt hỏi lại mỗi lần, ảnh thay trong data (vd thú cưỡi mới) hiện ngay thay vì ảnh cũ 24h
+            long lm = f.lastModified() / 1000 * 1000;
+            ex.getResponseHeaders().add("Cache-Control", "no-cache");
+            ex.getResponseHeaders().add("Last-Modified", java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME.format(java.time.Instant.ofEpochMilli(lm).atZone(java.time.ZoneOffset.UTC)));
+            String ims = ex.getRequestHeaders().getFirst("If-Modified-Since");
+            try {
+                if (ims != null && java.time.ZonedDateTime.parse(ims, java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli() >= lm) {
+                    ex.sendResponseHeaders(304, -1);
+                    return;
+                }
+            } catch (Exception ignored) {
+            }
             sendText(ex, 200, "image/png", Files.readAllBytes(f.toPath()));
         } else {
             ex.sendResponseHeaders(404, -1);
