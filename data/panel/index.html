@@ -247,7 +247,9 @@ body{background:radial-gradient(ellipse at 90% 0%,color-mix(in srgb,var(--acc2) 
 .be .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}.be label.f{display:grid;gap:4px;font-size:12px;color:var(--mute)}.be label.f input,.be label.f select,.be label.f textarea{width:100%}
 .be .stage{position:relative;background:#0a0f1c;background-image:radial-gradient(ellipse at 50% 85%,#2a1a3a 0,transparent 60%),linear-gradient(#ffffff07 1px,transparent 1px),linear-gradient(90deg,#ffffff07 1px,transparent 1px);background-size:auto,22px 22px,22px 22px;border:1px solid #23304a;border-radius:10px;overflow:hidden}
 .be .stage canvas{display:block;width:100%;image-rendering:pixelated}.be .chg{border-color:var(--acc)!important;box-shadow:0 0 0 1px var(--acc)}
-.be table.sk{width:100%;border-collapse:collapse;font-size:12.5px}.be table.sk th{text-align:left;color:var(--acc2);padding:4px;border-bottom:1px solid var(--line)}.be table.sk td{padding:3px 4px;border-bottom:1px solid var(--line)}.be table.sk select{width:100%;min-width:130px}.be table.sk input{width:64px}
+.be .skw{border:1px solid var(--line);border-radius:8px;overflow:auto;min-height:320px;background:#ffffff05}.be table.sk{width:100%;border-collapse:collapse;font-size:12.5px}.be table.sk th{position:sticky;top:0;background:var(--panel);text-align:center;font-weight:600;padding:7px 6px;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}.be table.sk th:last-child,.be table.sk td:last-child{border-right:0}
+.be table.sk td{padding:0;border-bottom:1px solid var(--line);border-right:1px solid var(--line);cursor:pointer}.be table.sk tr:hover td{background:#ffffff08}.be table.sk tr.sel td{background:#f5a52422}
+.be table.sk select,.be table.sk input{width:100%;background:transparent;border:0;border-radius:0;padding:8px 6px;font-size:12.5px;color:inherit;box-shadow:none}.be table.sk select{min-width:150px}.be table.sk td:nth-child(2) input,.be table.sk td:nth-child(3) input{text-align:center;width:70px}.be table.sk select:focus,.be table.sk input:focus{outline:1px solid var(--acc);outline-offset:-1px}.be table.sk option{background:var(--panel)}
 .be textarea{min-height:90px;font-size:12px}.be .bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}.be .q{display:flex;gap:4px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--mute)}.be .q button{padding:3px 8px;font-size:12px}
 </style>
 <style>.nro-art{width:1.45em;height:1.45em;vertical-align:middle;object-fit:contain;flex:none}#nav a i,#tabbar a i{display:inline-flex;align-items:center;justify-content:center}#nav a i .nro-art,#tabbar a i .nro-art{width:26px;height:26px;max-width:none}#nav a i:has(.nro-art){min-width:26px}</style></head>
@@ -1046,7 +1048,7 @@ async function saveBossRate(id){const x=BRWD.rows.find(r=>r.id==id),v=+document.
 async function resetDrops(){if(!confirm('Xoá số liệu đếm và đếm lại từ bây giờ?'))return;await api('drops/reset',{});DROPS=await api('drops');drawDrops()}
 
 /* ---------- sửa boss (boss_override): cấu hình, sân khấu, dạng biến hình, kỹ năng ---------- */
-let BE={list:[],skills:[],maps:[],cur:null,id:null,lv:0,filter:'all',scale:2},PARTS={},PIMG={};
+let BE={list:[],skills:[],maps:[],cur:null,id:null,lv:0,filter:'all',scale:2,sel:-1},PARTS={},PIMG={};
 const BE_GENDER=['Trái Đất','Namếc','Xayda'];
 // khung đứng của client: [đầu, chân, thân] = [chỉ số ảnh trong part, dx, dy]
 const CHAR_STAND=[[0,-13,34],[1,-8,10],[1,-9,16]];
@@ -1071,7 +1073,7 @@ function beList(){document.querySelectorAll('#bef button').forEach(b=>b.classLis
   $('#bel').innerHTML=L.map(b=>`<button type="button" data-id="${b.id}" class="${b.id===BE.id?'on':''}"><canvas width="44" height="44" data-o="${(b.outfit||[]).join(',')}"></canvas><span style="min-width:0"><b>#${b.id} ${esc(b.name)}${b.edited?' <span class="tag" style="font-size:10px">đã sửa</span>':''}</b><small>${b.forms} dạng · HP ${esc(shortPower(b.hp))} · SĐ ${esc(shortPower(b.dame))}${b.team?' · đội '+b.team:''}</small></span></button>`).join('')||'<div class="mute">Không có boss phù hợp</div>';
   $('#bel').querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>beOpen(+b.dataset.id));
   $('#bel').querySelectorAll('canvas').forEach(c=>{const o=c.dataset.o.split(',').map(Number),ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;beDraw(ctx,o,22,40)})}
-async function beOpen(id){BE.id=id;BE.lv=0;document.querySelectorAll('#bel button').forEach(b=>b.classList.toggle('on',+b.dataset.id===id));
+async function beOpen(id){BE.id=id;BE.lv=0;BE.sel=-1;document.querySelectorAll('#bel button').forEach(b=>b.classList.toggle('on',+b.dataset.id===id));
   try{BE.cur=await api('boss/edit/get?id='+id)}catch(e){toast(e.message,1);return}
   BE.cur.forms.forEach(f=>f.edit=JSON.parse(JSON.stringify(f.cur)));beDrawForm()}
 const beF=()=>BE.cur.forms[BE.lv];
@@ -1100,7 +1102,7 @@ function beDrawForm(){const F=beF(),e=F.edit,d=F.def,n=BE.cur.forms.length;
   document.querySelectorAll('#bemid input,#bemid select,#bemid textarea').forEach(i=>i.onchange=()=>{sync();beDrawForm()});
   document.querySelectorAll('#bemid [data-o]').forEach(i=>i.oninput=async()=>{sync();await bePartsLoad(e.outfit.slice(0,3));beStage()});
   document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{BE.scale=+b.dataset.z;beDrawForm()});
-  document.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{sync();BE.lv=+b.dataset.lv;beDrawForm()});
+  document.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{sync();BE.lv=+b.dataset.lv;BE.sel=-1;beDrawForm()});
   document.querySelectorAll('[data-hp]').forEach(b=>b.onclick=()=>{sync();e.hp=[+b.dataset.hp];beDrawForm()});
   document.querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>{sync();e.dame=+b.dataset.dm;beDrawForm()});
   $('#besave').onclick=async()=>{sync();if(await act(()=>api('boss/edit/save',{id:BE.cur.id,lv:BE.lv,data:e}))){const keep=BE.lv;await beReload();BE.lv=keep;beDrawForm()}};
@@ -1117,13 +1119,20 @@ async function beStage(){const c=$('#bestage');if(!c)return;const e=beF().edit,z
     ctx.fillStyle='#00000055';ctx.beginPath();ctx.ellipse(cx,cy+1,16,4,0,0,7);ctx.fill();await beDraw(ctx,b.outfit||[],cx,cy)}
   ctx.setTransform(1,0,0,1,0,0);ctx.font='600 12px system-ui';ctx.textAlign='center';
   all.forEach((b,i)=>{const cx=(W/2+(i-(all.length-1)/2)*gap)*z;ctx.fillStyle=b.main?'#ffd27a':'#9cc0ff';ctx.fillText((b.main?'':'#'+(b.id||'')+' ')+(b.name||''),cx,i%2?30:14);if(b.main){ctx.fillStyle='#ff9aa8';ctx.fillText(`HP ${shortPower(b.hp)} · SĐ ${shortPower(b.dame)}`,cx,46)}})}
-function beSkills(){const e=beF().edit,d=beF().def,opt=id=>BE.skills.map(s=>`<option value="${s.id}" ${+s.id===+id?'selected':''}>${esc(s.name)} (${s.id})</option>`).join('');
-  $('#beright').innerHTML=`<h4>KỸ NĂNG — F${BE.lv}</h4><table class="sk"><thead><tr><th>Kỹ năng</th><th>Cấp (1-7)</th><th>Hồi (ms)</th><th></th></tr></thead><tbody>${e.skills.map((s,i)=>`<tr><td><select data-si="${i}" data-k="0" aria-label="Kỹ năng">${opt(s[0])}</select></td><td><input type="number" min="1" max="7" data-si="${i}" data-k="1" value="${s[1]}" aria-label="Cấp"></td><td><input type="number" min="0" data-si="${i}" data-k="2" value="${s[2]??1000}" aria-label="Hồi chiêu" style="width:74px"></td><td><button class="s d" data-del="${i}" aria-label="Xoá kỹ năng">Xoá</button></td></tr>`).join('')||'<tr><td colspan="4" class="mute">Chưa có kỹ năng</td></tr>'}</tbody></table>
-   <div class="bar"><button class="p" id="beadd">+ Kỹ năng</button><button class="s d" id="beclr">Xoá hết</button></div>
-   <p class="mute" style="font-size:11.5px">${JSON.stringify(e.skills)!==JSON.stringify(d.skills)?'Đã khác số gốc — bấm Lưu dạng ở giữa để áp.':'Giống số gốc.'}</p>`;
-  document.querySelectorAll('#beright [data-si]').forEach(i=>i.onchange=()=>{const s=e.skills[+i.dataset.si];while(s.length<3)s.push(1000);s[+i.dataset.k]=+i.value;beSkills()});
-  document.querySelectorAll('#beright [data-del]').forEach(b=>b.onclick=()=>{e.skills.splice(+b.dataset.del,1);beSkills()});
-  $('#beadd').onclick=()=>{e.skills.push([BE.skills[0]?+BE.skills[0].id:0,7,1000]);beSkills()};$('#beclr').onclick=()=>{if(confirm('Xoá hết kỹ năng của dạng này?')){e.skills=[];beSkills()}}}
+// bảng kỹ năng kiểu bảng tính: bấm dòng để chọn, sửa thẳng trong ô; nút nhanh thêm bộ kỹ năng hay dùng
+const BE_PRESET={chuong:[1,3,5],khien:[19,8],tusat:[14]};
+function beSkills(){const e=beF().edit,d=beF().def,seen=new Set(),sk=BE.skills.filter(s=>!seen.has(+s.id)&&seen.add(+s.id)),
+   opt=id=>(sk.some(s=>+s.id===+id)?'':`<option value="${id}" selected>Kỹ năng ${id}</option>`)+sk.map(s=>`<option value="${s.id}" ${+s.id===+id?'selected':''}>${esc(s.name)} (${s.id})</option>`).join('');
+  if(BE.sel>=e.skills.length)BE.sel=e.skills.length-1;
+  $('#beright').innerHTML=`<h4>KỸ NĂNG — F${BE.lv}</h4><div class="seg"><button data-pre="chuong">Chưởng</button><button data-pre="khien">Khiên+Hồi</button><button data-pre="tusat">Tự Sát</button></div>
+   <div class="skw"><table class="sk"><thead><tr><th>Kỹ Năng</th><th>Lv (1-7)</th><th>Hồi (ms)</th></tr></thead><tbody>${e.skills.map((s,i)=>`<tr data-row="${i}" class="${i===BE.sel?'sel':''}"><td><select data-si="${i}" data-k="0" aria-label="Kỹ năng">${opt(s[0])}</select></td><td><input type="number" min="1" max="7" data-si="${i}" data-k="1" value="${s[1]}" aria-label="Cấp"></td><td><input type="number" min="0" step="100" data-si="${i}" data-k="2" value="${s[2]??1000}" aria-label="Hồi chiêu"></td></tr>`).join('')}</tbody></table>${e.skills.length?'':'<p class="mute" style="text-align:center;font-size:12px">Chưa có kỹ năng</p>'}</div>
+   <div class="bar" style="justify-content:flex-end"><button class="p" id="beadd">+ Skill</button><button class="s d" id="bedel" ${BE.sel>=0?'':'disabled'}>— Xóa</button><button class="s d" id="beclr" ${e.skills.length?'':'disabled'}>Xóa hết</button></div>
+   <p class="mute" style="font-size:11.5px;margin:0">${JSON.stringify(e.skills)!==JSON.stringify(d.skills)?'Đã khác số gốc — bấm Lưu dạng ở giữa để áp.':'Giống số gốc.'}</p>`;
+  document.querySelectorAll('#beright tr[data-row]').forEach(r=>r.onclick=()=>{if(BE.sel!==+r.dataset.row){BE.sel=+r.dataset.row;document.querySelectorAll('#beright tr[data-row]').forEach(x=>x.classList.toggle('sel',x===r));$('#bedel').disabled=false}});
+  document.querySelectorAll('#beright [data-si]').forEach(i=>i.onchange=()=>{const s=e.skills[+i.dataset.si];while(s.length<3)s.push(1000);let v=+i.value;if(+i.dataset.k===1)v=Math.min(7,Math.max(1,v||1));if(+i.dataset.k===2)v=Math.max(0,v||0);s[+i.dataset.k]=v;BE.sel=+i.dataset.si;beSkills()});
+  document.querySelectorAll('#beright [data-pre]').forEach(b=>b.onclick=()=>{BE_PRESET[b.dataset.pre].forEach(id=>{if(!e.skills.some(s=>+s[0]===id))e.skills.push([id,7,1000])});BE.sel=e.skills.length-1;beSkills()});
+  $('#bedel').onclick=()=>{if(BE.sel>=0){e.skills.splice(BE.sel,1);beSkills()}};
+  $('#beadd').onclick=()=>{e.skills.push([sk[0]?+sk[0].id:0,7,1000]);BE.sel=e.skills.length-1;beSkills()};$('#beclr').onclick=()=>{if(confirm('Xoá hết kỹ năng của dạng này?')){e.skills=[];BE.sel=-1;beSkills()}}}
 
 /* ---------- đập đồ Bà Hạt Mít: tỉ lệ / chi phí (combine_rate), bố cục studio ---------- */
 let CB=null,CBK={},cbView='all',cbMul=100,ST={kind:'phale',lv:0,n:0,gold:0,gem:0,stone:0,sample:0,busy:0};
