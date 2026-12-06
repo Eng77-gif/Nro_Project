@@ -2409,6 +2409,9 @@ public class PanelApi {
             for (Map.Entry<?, ?> e : m.entrySet()) {
                 String k = String.valueOf(e.getKey());
                 String val = String.valueOf(e.getValue()).replace("\n", "").trim();
+                if (secret(k) && val.length() > 6 && val.startsWith("******")) {
+                    val = val.substring(6).trim(); // dán khoá mới nối sau dấu ****** đang hiện trong ô
+                }
                 if (EDITABLE.contains(k) && !val.equals("******")) {
                     changes.put(k, val);
                 }
