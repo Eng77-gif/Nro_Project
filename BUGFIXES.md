@@ -2976,3 +2976,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Panel: trang Hộp quà kiểu xưởng (danh sách hộp | quà trong hộp dạng ô + mở thử 10 / 1.000 lần theo tỉ trọng | sửa dòng quà bên phải). Dùng API box cũ.
 - Panel: trang Thẻ radar kiểu xưởng (danh sách thẻ lọc theo hạng | sửa tên / mô tả + aura Lv.1-3 động trên nhân vật | bảng chỉ số theo cấp kiểu bảng tính, Lưu). Dùng API radar cũ.
 - Panel: trang Đeo lưng & thú cưỡi kiểu xưởng (danh sách Đeo lưng / Thú cưỡi / Hiệu ứng | xem trên nhân vật: cờ sau lưng, thú cưỡi chân ở tâm khung, hiệu ứng theo Đứng / Chạy / Bay | sửa khung, gán, chọn hình bên phải). fxFrame dùng chung cho fxDraw.
+- Panel: trang Hiệu ứng & aura kiểu xưởng (danh sách aura / hiệu ứng có hình nhỏ, lọc đang dùng | chạy trên nhân vật, hiệu ứng gắn chân / đầu, chọn hoạt ảnh | đang dùng cho gì, ảnh gốc, gán aura cho thẻ radar).

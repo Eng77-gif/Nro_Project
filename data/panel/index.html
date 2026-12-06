@@ -1606,12 +1606,46 @@ function editBadge(id){const x=_bdg.find(r=>r.id===id);const m=modal(`<h3>${icon
   m.querySelector('#bs').onclick=()=>act(()=>api('badge/save',{id,name:$('#bn').value,options:$('#bo').value})).then(r=>{if(r){m.remove();page_badges()}})}
 
 /* ---------- hiệu ứng & aura ---------- */
-async function page_fx(){const r=await api('fx');
-  $('#main').innerHTML=`<h2>Hiệu ứng & aura</h2><div class="card"><b>Đang dùng</b>${table(r.used,[['what','Dùng cho'],['kind','Loại'],['id','Mã',(v,x)=>`<img class="fx" onerror="this.remove()" src="/fx/${x.kind==='aura'?'aura':'eff'}/${v}"> ${v}`]])}</div>
-  <div class="tabs"><button class="on" id="t1">✨ Hiệu ứng (${r.effects.length})</button><button id="t2">🔥 Aura (${r.auras.length})</button><input id="fq" placeholder="Tìm mã" style="width:110px"><button id="t3">🎞 Aura động</button></div><div id="fg"></div>`;
-  let kind='eff';const draw=()=>{const k=$('#fq').value.trim();const ids=(kind==='eff'?r.effects:r.auras).filter(i=>!k||String(i).includes(k));
-   $('#fg').innerHTML='<div class="gal">'+ids.map(i=>`<div><b>${kind==='eff'?'hiệu ứng':'aura'} ${i}</b><img loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'mute',textContent:'(chưa có ảnh)'}))" src="/fx/${kind}/${i}"></div>`).join('')+'</div>'};
-  $('#t1').onclick=()=>{kind='eff';$('#t1').classList.add('on');$('#t2').classList.remove('on');draw()};$('#t3').onclick=async()=>{$('#t3').classList.add('on');$('#t1').classList.remove('on');$('#t2').classList.remove('on');animGallery($('#fg'),await auraCards(),null,200)};$('#t2').onclick=()=>{kind='aura';$('#t2').classList.add('on');$('#t1').classList.remove('on');draw()};$('#fq').oninput=draw;draw()}
+let FX={tab:'aura',id:null,at:'feet',r:null,auras:[],radar:null,ch:null};
+async function page_fx(){const [r,au]=await Promise.all([api('fx'),api('auras')]);FX.r=r;FX.auras=au;
+  $('#main').innerHTML=`<div class="people-heading"><div><div class="eyebrow">NỘI DUNG</div><h2>Hiệu ứng & aura</h2><p>Chọn aura / hiệu ứng bên trái để xem chạy trên nhân vật; cột phải ghi đang dùng cho gì, gán aura cho thẻ radar.</p></div></div>
+  <div class="be"><div class="box"><h4>DANH SÁCH</h4><div class="seg" id="fxt"><button data-t="aura">Aura (${au.length})</button><button data-t="eff">Hiệu ứng (${r.effects.length})</button></div><input id="fq" placeholder="Tìm mã / nơi dùng…" aria-label="Tìm" style="width:100%"><label class="row" style="font-size:12px;justify-content:flex-start;gap:6px;margin:6px 0"><input type="checkbox" id="fu" style="width:auto;flex:none"> chỉ mục đang dùng</label><div class="mute" id="fxc" style="font-size:11.5px;margin-bottom:6px"></div><div class="bl" id="fxl"></div></div>
+   <div class="box" id="fxmid"><p class="mute">Chọn một mục bên trái.</p></div><div class="box be-r" id="fxr"><h4>CHI TIẾT</h4></div></div>`;
+  $('#fxt').onclick=e=>{const b=e.target.closest('button');if(b){FX.tab=b.dataset.t;FX.id=null;fxList(true)}};$('#fq').oninput=()=>fxList();$('#fu').onchange=()=>fxList();
+  const o=[64,57,58];await bePartsLoad(o);FX.ch=document.createElement('canvas');FX.ch.width=80;FX.ch.height=80;await beDraw(FX.ch.getContext('2d'),o,40,76);fxList(true)}
+const fxUsed=(kind,id)=>FX.r.used.filter(u=>(u.kind==='aura')===(kind==='aura')&&+u.id===+id);
+function fxList(open){document.querySelectorAll('#fxt button').forEach(b=>b.classList.toggle('on',b.dataset.t===FX.tab));const k=vn($('#fq').value.trim().toLowerCase()),only=$('#fu').checked;
+  const ids=FX.tab==='aura'?FX.auras.map(x=>x.id):FX.r.effects,L=ids.filter(i=>{const u=fxUsed(FX.tab,i);return(!only||u.length)&&(!k||String(i).includes(k)||u.some(x=>vn(x.what.toLowerCase()).includes(k)))});
+  $('#fxc').textContent=`${L.length} / ${ids.length}`;
+  $('#fxl').innerHTML=L.map(i=>{const u=fxUsed(FX.tab,i);return `<button type="button" data-id="${i}" class="${i===FX.id?'on':''}"><canvas width="44" height="44" data-th="${i}"></canvas><span style="min-width:0"><b>${FX.tab==='aura'?'Aura':'Hiệu ứng'} ${i}</b><small>${u.length?esc(u[0].what)+(u.length>1?` (+${u.length-1})`:''):'chưa dùng'}</small></span></button>`}).join('')||'<div class="mute">Không có mục phù hợp</div>';
+  $('#fxl').querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>fxOpen(+b.dataset.id));
+  const tab=FX.tab,io=new IntersectionObserver(es=>es.forEach(async en=>{if(!en.isIntersecting)return;io.unobserve(en.target);const c=en.target,id=+c.dataset.th,g=c.getContext('2d');g.imageSmoothingEnabled=false;
+    if(tab==='aura'){const x=FX.auras.find(y=>y.id===id),im=await loadImg('/ibn/aura_'+id+'_0');if(!im)return;const fw=im.width,fh=im.height/x.n0,k=Math.min(44/fw,44/fh);g.drawImage(im,0,0,fw,fh,22-fw*k/2,44-fh*k,fw*k,fh*k)}
+    else{const im=await loadImg('/fx/eff/'+id);if(!im)return;const k=Math.min(44/im.width,44/im.height);g.drawImage(im,22-im.width*k/2,22-im.height*k/2,im.width*k,im.height*k)}}),{root:$('#fxl')});
+  $('#fxl').querySelectorAll('canvas[data-th]').forEach(c=>io.observe(c));if(open&&L.length)fxOpen(L.includes(FX.id)?FX.id:L[0])}
+async function fxOpen(id){FX.id=id;const tab=FX.tab;document.querySelectorAll('#fxl button').forEach(b=>b.classList.toggle('on',+b.dataset.id===id));
+  let x=null,i0=null,i1=null,d=null;if(tab==='aura'){x=FX.auras.find(y=>y.id===id);[i0,i1]=await Promise.all([x.n0?loadImg('/ibn/aura_'+id+'_0'):null,x.n1?loadImg('/ibn/aura_'+id+'_1'):null])}else d=await fxLoad(id).catch(()=>null);
+  if(FX.id!==id||FX.tab!==tab)return;const keys=d?Object.keys(d.anim):[];FX.ak=keys.includes(FX.ak)?FX.ak:keys.includes('all')?'all':keys[0];
+  $('#fxmid').innerHTML=`<h4>${tab==='aura'?'AURA':'HIỆU ỨNG'} ${id}</h4><div class="stage"><canvas id="fxst" width="480" height="240"></canvas></div>
+   ${tab==='eff'?`<div class="seg"><span class="mute" style="font-size:12px;align-self:center">Gắn ở:</span>${[['feet','Chân'],['head','Đầu']].map(([v,t])=>`<button data-at="${v}" class="${FX.at===v?'on':''}">${t}</button>`).join('')}${keys.length>1?`<span class="mute" style="font-size:12px;align-self:center;margin-left:8px">Hoạt ảnh:</span>${keys.map(k=>`<button data-ak="${esc(k)}" class="${FX.ak===k?'on':''}">${esc(k)}</button>`).join('')}`:''}</div>`:''}
+   <p class="mute" style="font-size:11.5px">${tab==='aura'?`Lớp 0 sau nhân vật (${x.n0} khung), lớp 1 trước nhân vật (${x.n1} khung), neo dưới chân.${id<1000&&FX.auras.some(y=>y.id===id+1000)?` Người chơi thấy bản gộp aura ${id+1000}.`:''}`:d?`${d.frames.length} khung · ${keys.length} hoạt ảnh. Vị trí thật tuỳ chỗ client vẽ (chân: hào quang, bóng mờ; đầu: danh hiệu).`:'Không đọc được dữ liệu khung của hiệu ứng này, xem ảnh gốc bên phải.'}</p>`;
+  document.querySelectorAll('#fxmid [data-at]').forEach(b=>b.onclick=()=>{FX.at=b.dataset.at;document.querySelectorAll('#fxmid [data-at]').forEach(y=>y.classList.toggle('on',y===b))});
+  document.querySelectorAll('#fxmid [data-ak]').forEach(b=>b.onclick=()=>{FX.ak=b.dataset.ak;document.querySelectorAll('#fxmid [data-ak]').forEach(y=>y.classList.toggle('on',y===b))});
+  fxRight(id,x);const tok=FX.tok=Symbol();let t=0;
+  const step=()=>{const c=$('#fxst');if(!c||FX.tok!==tok)return;const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.imageSmoothingEnabled=false;g.scale(2,2);
+    const ax=120,ay=104;g.fillStyle='#00000055';g.beginPath();g.ellipse(ax,ay,16,4,0,0,7);g.fill();
+    if(tab==='aura'){const k=Math.floor(t/2);drawStrip(g,i0,x.n0,k,ax,ay,.5);g.drawImage(FX.ch,ax-40,ay-76);drawStrip(g,i1,x.n1,k,ax,ay+2,.5)}
+    else{g.drawImage(FX.ch,ax-40,ay-76);if(d&&d.img){const seq=d.anim[FX.ak]||[],fr=seq.length?d.frames[seq[t%seq.length]]:null,hy=FX.at==='head'?ay-48:ay;
+      if(fr)for(const [dx,dy,im] of fr){const ii=d.imgs.find(y=>y[0]===im);if(ii)g.drawImage(d.img,ii[1]*2,ii[2]*2,ii[3]*2,ii[4]*2,ax+dx,hy+dy,ii[3],ii[4])}}}
+    t++;setTimeout(step,100)};step()}
+async function fxRight(id,x){const u=fxUsed(FX.tab,id);
+  const used=`<h4>ĐANG DÙNG CHO (${u.length})</h4>${u.length?`<div class="skw" style="min-height:0"><table class="sk"><tbody>${u.map(y=>`<tr><td style="padding:7px 8px">${esc(y.what)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mute" style="font-size:12px">Chưa có nơi nào dùng.</p>'}`;
+  if(FX.tab==='eff'){$('#fxr').innerHTML=used+`<h4 style="margin-top:14px">ẢNH GỐC</h4><div class="stage" style="padding:8px;text-align:center"><img src="/fx/eff/${id}" alt="ảnh hiệu ứng ${id}" style="max-width:100%;image-rendering:pixelated" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'mute',textContent:'(chưa có ảnh)'}))"></div>`;return}
+  FX.radar=FX.radar||await api('radar');if(FX.id!==id)return;
+  $('#fxr').innerHTML=used+`<h4 style="margin-top:14px">GÁN CHO THẺ RADAR</h4><div class="grid"><label class="f" style="grid-column:1/-1">Thẻ<select id="fxcard">${FX.radar.map(c=>`<option value="${c.id}">#${c.id} ${esc(c.name)} (Lv: ${c.aura.map(a=>a<0?'—':a).join(' / ')})</option>`).join('')}</select></label>
+   <label class="f">Cấp<select id="fxlv"><option value="1">Lv.1</option><option value="2">Lv.2</option><option value="3">Lv.3</option></select></label></div>
+   <div class="bar" style="margin-top:8px"><button class="p" id="fxas">Gán aura ${id}</button></div><p class="mute" style="font-size:11.5px">Người chơi bật lại thẻ để thấy. Đổi chỉ số thẻ ở trang Thẻ radar.</p>`;
+  $('#fxas').onclick=()=>act(()=>api('radar/aura',{card:+$('#fxcard').value,lv:+$('#fxlv').value,aura:id})).then(async r=>{if(r){FX.radar=null;FX.r=await api('fx');fxList();fxRight(id,x)}})}
 
 /* ---------- đeo lưng & thú cưỡi ---------- */
 let LK={tab:1,id:null,st:'2',f:[],m:[],fx:[],mi:[],ch:null};
