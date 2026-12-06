@@ -1614,25 +1614,62 @@ async function page_fx(){const r=await api('fx');
   $('#t1').onclick=()=>{kind='eff';$('#t1').classList.add('on');$('#t2').classList.remove('on');draw()};$('#t3').onclick=async()=>{$('#t3').classList.add('on');$('#t1').classList.remove('on');$('#t2').classList.remove('on');animGallery($('#fg'),await auraCards(),null,200)};$('#t2').onclick=()=>{kind='aura';$('#t2').classList.add('on');$('#t1').classList.remove('on');draw()};$('#fq').oninput=draw;draw()}
 
 /* ---------- đeo lưng & thú cưỡi ---------- */
-async function page_looks(){const [f,m,v]=await Promise.all([api('flags'),api('mounts'),api('dataver')]);
-  const bad=f.filter(x=>x.warn&&x.items.length).length,mbad=m.filter(x=>x.warn).length;
-  $('#main').innerHTML=`<h2>Đeo lưng & thú cưỡi</h2>
+let LK={tab:1,id:null,st:'2',f:[],m:[],fx:[],mi:[],ch:null};
+async function page_looks(){const [f,m,v,fx,mi]=await Promise.all([api('flags'),api('mounts'),api('dataver'),api('fxbags'),api('mountimgs')]);Object.assign(LK,{f,m,fx:fx.filter(x=>x.byStatus),mi,v});
+  $('#main').innerHTML=`<div class="people-heading"><div><div class="eyebrow">NỘI DUNG</div><h2>Đeo lưng & thú cưỡi</h2><p>Chọn cờ / thú cưỡi / hiệu ứng bên trái để xem trên nhân vật; đổi hình, khung, gán vật phẩm ở cột phải.</p></div></div>
   <div class="card row" style="flex-wrap:wrap"><span>Phiên bản dữ liệu item: <b>${v.vsItem}</b> (${fmt(v.items)} vật phẩm) · tự tăng khi vật phẩm đổi</span><span class="sp"></span><button onclick="act(()=>api('dataver/bump',{}))">Buộc client tải lại item</button></div>
-  <div class="tabs"><button class="on" id="lt1">🪽 Đeo lưng (${f.length}${bad?`, <span class="tag bad1">${bad} cảnh báo</span>`:''})</button><button id="lt2">🐉 Thú cưỡi (${m.length}${mbad?`, ${mbad} cảnh báo`:''})</button><button id="lt3">✨ Đeo lưng hiệu ứng</button><input id="lq" placeholder="Tìm tên / mã" style="width:150px"><label><input type="checkbox" id="lw"> chỉ cảnh báo</label></div><div id="lg"></div>`;
-  let tab=1;const draw=()=>{const k=$('#lq').value.trim().toLowerCase(),w=$('#lw').checked;
-   if(tab===1){const rows=f.filter(x=>(!w||x.warn)&&(!k||String(x.id).includes(k)||x.items.some(i=>i.name.toLowerCase().includes(k)||String(i.id).includes(k))));
-    $('#lg').innerHTML=table(rows,[['id','Cờ'],['frames','Khung hình',v=>v?v.split(',').slice(0,8).map(i=>icon(+i)).join(''):'<span class="mute">—</span>'],['items','Vật phẩm dùng',v=>v.map(i=>`${icon(i.icon)} ${esc(i.name)} <span class="mute">#${i.id}</span>`).join('<br>')||'<span class="mute">không có</span>'],['warn','Cảnh báo',v=>v?`<span class="tag bad1">${esc(v)}</span>`:'']],
-     r=>`<button onclick="editFlag(${r.id},'${esc(r.frames)}')">Sửa khung</button>${r.items.length?`<button onclick="assignFlag(${r.items[0].id},${r.id})">Gán cờ khác</button><button onclick="pickFlag(${r.items[0].id},'${esc(r.items[0].name)}')">Chọn hình</button><button onclick="pickFx(${r.items[0].id},'${esc(r.items[0].name)}')">Chọn hiệu ứng</button>`:''}`)}
-   else if(tab===3){fxGallery($('#lg'),null)}
-   else{const rows=m.filter(x=>(!w||x.warn)&&(!k||String(x.id).includes(k)||x.name.toLowerCase().includes(k)));
-    $('#lg').innerHTML=table(rows,[['id','Mã'],['name','Tên',(v,r)=>`${icon(r.icon)} ${esc(v)}`],['part','Ảnh',(v,r)=>v>=0?`<img style="height:70px" loading="lazy" src="/mount/${v}/0" onerror="this.remove()"><img style="height:70px" loading="lazy" src="/mount/${v}/1" onerror="this.remove()"> <span class="mute">${v} · khung ${esc(r.frames)}</span>`:'<span class="mute">—</span>'],['warn','Cảnh báo',v=>v?`<span class="tag bad1">${esc(v)}</span>`:'']],r=>`<button onclick="pickMount(${r.id},'${esc(r.name)}')">Chọn hình</button>`)}};
-  const sel=n=>{tab=n;['lt1','lt2','lt3'].forEach((x,i)=>$('#'+x).classList.toggle('on',i+1===n));draw()};$('#lt1').onclick=()=>sel(1);$('#lt2').onclick=()=>sel(2);$('#lt3').onclick=()=>sel(3);$('#lq').oninput=()=>tab!==3&&draw();$('#lw').onchange=draw;draw()}
+  <div class="be"><div class="box"><h4>DANH SÁCH</h4><div class="seg" id="lkt"><button data-t="1">Đeo lưng</button><button data-t="2">Thú cưỡi</button><button data-t="3">Hiệu ứng</button></div><input id="lq" placeholder="Tìm tên / mã…" aria-label="Tìm" style="width:100%"><label class="row" style="font-size:12px;justify-content:flex-start;gap:6px;margin:6px 0"><input type="checkbox" id="lw" style="width:auto;flex:none"> chỉ cảnh báo</label><div class="mute" id="lkc" style="font-size:11.5px;margin-bottom:6px"></div><div class="bl" id="lkl"></div></div>
+   <div class="box" id="lkmid"><p class="mute">Chọn một mục bên trái.</p></div><div class="box be-r" id="lkr"><h4>CHI TIẾT</h4></div></div>`;
+  $('#lkt').onclick=e=>{const b=e.target.closest('button');if(b){LK.tab=+b.dataset.t;LK.id=null;lkList(true)}};$('#lq').oninput=()=>lkList();$('#lw').onchange=()=>lkList();
+  const o=[64,57,58];await bePartsLoad(o);LK.ch=document.createElement('canvas');LK.ch.width=80;LK.ch.height=80;await beDraw(LK.ch.getContext('2d'),o,40,76);lkList(true)}
+function lkRows(){const k=vn($('#lq').value.trim().toLowerCase()),w=$('#lw').checked,has=t=>!k||vn(t.toLowerCase()).includes(k);
+  if(LK.tab===1)return LK.f.filter(x=>(!w||x.warn)&&has(`${x.id} ${x.name||''} `+x.items.map(i=>i.id+' '+i.name).join(' ')));
+  if(LK.tab===2)return LK.m.filter(x=>(!w||x.warn)&&has(`${x.id} ${x.name} ${x.part}`));return LK.fx.filter(x=>!w&&has(`${x.id} `+x.items.map(i=>i.id+' '+i.name).join(' ')))}
+function lkList(open){document.querySelectorAll('#lkt button').forEach(b=>b.classList.toggle('on',+b.dataset.t===LK.tab));const L=lkRows(),tot=[0,LK.f,LK.m,LK.fx][LK.tab].length;
+  $('#lkc').textContent=`${L.length} / ${tot}`;
+  $('#lkl').innerHTML=L.map(x=>{const ic=LK.tab===2?x.icon:(x.items[0]||{}).icon,t=LK.tab===1?`Cờ ${x.id}${x.name?' · '+esc(x.name):''}`:LK.tab===2?esc(x.name):'Hiệu ứng '+x.id,
+    sub=LK.tab===2?`#${x.id} · ${x.part>=0?'hình '+x.part:'client tự vẽ'}`:`${x.items.length} vật phẩm`;
+    return `<button type="button" data-id="${x.id}" class="${x.id===LK.id?'on':''}"><span class="itic">${ic>=0?icon(ic):''}</span><span style="min-width:0"><b>${t}</b><small>${sub}${x.warn?' · <span style="color:var(--bad,#f66)">cảnh báo</span>':''}</small></span></button>`}).join('')||'<div class="mute">Không có mục phù hợp</div>';
+  $('#lkl').querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>lkOpen(+b.dataset.id));if(open&&L.length)lkOpen(L.some(x=>x.id===LK.id)?LK.id:L[0].id)}
+async function lkOpen(id){LK.id=id;document.querySelectorAll('#lkl button').forEach(b=>b.classList.toggle('on',+b.dataset.id===id));const tab=LK.tab,x=[0,LK.f,LK.m,LK.fx][tab].find(r=>r.id===id);if(!x)return;
+  let fxd=null,fr=[],mi=null,i0=null,i1=null;
+  if(tab===1){fr=x.frames?x.frames.split(',').map(Number):[];if(!fr.length)fxd=await fxLoad(id).catch(()=>null)}
+  if(tab===3)fxd=await fxLoad(id).catch(()=>null);
+  if(tab===2&&x.part>=0){mi=LK.mi.find(y=>y.id===x.part)||{n0:0,n1:0};[i0,i1]=await Promise.all([mi.n0?loadImg('/ibn/mount_'+x.part+'_0'):null,mi.n1?loadImg('/ibn/mount_'+x.part+'_1'):null])}
+  const ims={};await Promise.all(fr.map(async i=>ims[i]=await beImg(i)));if(LK.id!==id||LK.tab!==tab)return;
+  const warn=x.warn?`<p style="font-size:12px;color:var(--bad,#f66)">Cảnh báo: ${esc(x.warn)}</p>`:'';
+  $('#lkmid').innerHTML=`<h4>${tab===1?'CỜ '+x.id:tab===2?esc(x.name).toUpperCase():'HIỆU ỨNG '+x.id}</h4>${warn}
+   <div class="stage"><canvas id="lkst" width="480" height="220"></canvas></div>
+   ${fxd?`<div class="seg">${[['1','Đứng'],['2','Chạy'],['10','Bay']].map(([v,t])=>`<button data-s="${v}" class="${LK.st===v?'on':''}">${t}</button>`).join('')}</div>`:''}
+   <p class="mute" style="font-size:11.5px">${tab===2?(x.part>=0?`Hình thú cưỡi ${x.part}: lớp 0 sau nhân vật (${mi.n0} khung), lớp 1 trước (${mi.n1} khung); client đặt chân nhân vật ở tâm khung.`:'Thú cưỡi gốc của client (không dùng hình theo tên).'):fxd?'Cờ 201 - 254: client tự vẽ hiệu ứng theo trạng thái nhân vật.':'Các khung icon chạy vòng sau lưng nhân vật.'}</p>`;
+  document.querySelectorAll('#lkmid [data-s]').forEach(b=>b.onclick=()=>{LK.st=b.dataset.s;document.querySelectorAll('#lkmid [data-s]').forEach(y=>y.classList.toggle('on',y===b))});
+  lkRight(x);const tok=LK.tok=Symbol();let t=0;
+  const step=()=>{const c=$('#lkst');if(!c||LK.tok!==tok)return;const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.imageSmoothingEnabled=false;g.scale(2,2);
+    const ax=120,ay=96;g.fillStyle='#00000055';g.beginPath();g.ellipse(ax,ay,16,4,0,0,7);g.fill();
+    if(tab===2&&mi){const fh=(v,n)=>v?(v.height>=v.width?v.height/n:v.height)*.5:0,k=Math.floor(t/2);drawStrip(g,i0,mi.n0,k,ax,ay-24+fh(i0,mi.n0)/2,.5);g.drawImage(LK.ch,ax-40,ay-100);drawStrip(g,i1,mi.n1,k,ax,ay-24+fh(i1,mi.n1)/2,.5)}
+    else{if(fr.length){const m=ims[fr[Math.floor(t/2)%fr.length]];if(m)g.drawImage(m,ax-10-m.width/2,ay-30-m.height/2)}g.drawImage(LK.ch,ax-40,ay-76);if(fxd)fxFrame(g,fxd,LK.st,t,ax,ay)}
+    t++;setTimeout(step,90)};step()}
+function lkRight(x){const tab=LK.tab,its=x.items||[],itl=its.map(i=>`<tr><td><span class="itic">${icon(i.icon)}</span></td><td style="padding:6px 8px">${esc(i.name)}<div class="mute" style="font-size:11px">#${i.id}</div></td></tr>`).join('');
+  const itTable=`<h4 style="margin-top:14px">VẬT PHẨM DÙNG (${its.length})</h4>${its.length?`<div class="skw" style="min-height:0"><table class="sk"><tbody>${itl}</tbody></table></div>`:'<p class="mute" style="font-size:12px">Chưa vật phẩm nào dùng.</p>'}`;
+  if(tab===1){$('#lkr').innerHTML=`<h4>KHUNG HÌNH CỜ ${x.id}</h4><label class="f">Mã icon theo thứ tự hoạt ảnh<textarea id="lkff" rows="3">${esc(x.frames||'')}</textarea></label><div id="lkfp" class="row" style="margin:6px 0"></div><div class="bar"><button class="p" id="lkfs">Lưu khung</button></div>${itTable}
+     ${its.length?`<div class="bar" style="margin-top:8px"><button id="lka">Gán cờ khác…</button><button id="lkp">Chọn hình…</button><button id="lkx">Chọn hiệu ứng…</button></div><p class="mute" style="font-size:11.5px">Áp dụng cho ${esc(its[0].name)} (#${its[0].id}). Người chơi mặc lại để thấy.</p>`:''}`;
+    const pv=()=>$('#lkfp').innerHTML=$('#lkff').value.split(/[,\s]+/).filter(Boolean).map(i=>icon(+i)).join('');$('#lkff').oninput=pv;pv();
+    $('#lkfs').onclick=()=>act(()=>api('flag/save',{id:x.id,frames:$('#lkff').value})).then(r=>{if(r)page_looks()});
+    if(its.length){$('#lka').onclick=()=>assignFlag(its[0].id,x.id);$('#lkp').onclick=()=>pickFlag(its[0].id,its[0].name);$('#lkx').onclick=()=>pickFx(its[0].id,its[0].name)}}
+  else if(tab===2){$('#lkr').innerHTML=`<h4>THÚ CƯỠI #${x.id}</h4><div class="row" style="gap:10px;margin-bottom:8px"><span class="itic">${icon(x.icon)}</span><b>${esc(x.name)}</b></div>
+     <div class="grid"><label class="f">Hình (part)<input disabled value="${x.part>=0?x.part:'client tự vẽ'}"></label><label class="f">Khung<input disabled value="${esc(x.frames||'—')}"></label></div>
+     <div class="bar" style="margin-top:10px"><button class="p" id="lkm">Chọn hình…</button></div><p class="mute" style="font-size:11.5px">Người chơi cưỡi lại để thấy.</p>`;
+    $('#lkm').onclick=()=>pickMount(x.id,x.name)}
+  else{$('#lkr').innerHTML=`<h4>HIỆU ỨNG ${x.id}</h4>${itTable}<div class="bar" style="margin-top:8px"><button class="p" id="lkg">Gán cho vật phẩm…</button></div>`;
+    $('#lkg').onclick=()=>pickItem(i=>act(()=>api('flag/assign',{item:i.id,flag:x.id})).then(r=>{if(r)page_looks()}))}}
 /* xem trước đeo lưng hiệu ứng: vẽ khung theo trạng thái nhân vật (1 đứng, 2 chạy, 10 bay) giống client (cách lưng 15, cao 25) */
 const FXC={};async function fxLoad(id){if(!FXC[id]){const d=await api('fxdata?id='+id);d.img=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src='/fx/eff/'+id});FXC[id]=d}return FXC[id]}
+// 1 khung đeo lưng hiệu ứng, toạ độ x1 (ảnh x2), chân nhân vật tại (ax, ay)
+function fxFrame(g,d,st,t,ax,ay){const seq=d.anim[st]||d.anim['2']||d.anim['all']||d.anim[Object.keys(d.anim)[0]]||[];if(!seq.length||!d.img)return;const fr=d.frames[seq[t%seq.length]];if(!fr)return;
+  for(const [dx,dy,im] of fr){const ii=d.imgs.find(x=>x[0]===im);if(ii)g.drawImage(d.img,ii[1]*2,ii[2]*2,ii[3]*2,ii[4]*2,ax-15+dx,ay-25+dy,ii[3],ii[4])}}
 function fxDraw(cv,d,st,t){const g=cv.getContext('2d'),Z=2,W=cv.width,H=cv.height;g.clearRect(0,0,W,H);const ax=W/2,ay=H-14;
   g.fillStyle='#6b5a3a';g.fillRect(0,ay,W,3);const seq=d.anim[st]||d.anim['2']||d.anim['all']||d.anim[Object.keys(d.anim)[0]]||[];
-  const draw=()=>{if(!seq.length||!d.img)return;const fr=d.frames[seq[t%seq.length]];if(!fr)return;const ox=ax-15*Z,oy=ay-25*Z;
-    for(const [dx,dy,im] of fr){const ii=d.imgs.find(x=>x[0]===im);if(!ii)continue;g.drawImage(d.img,ii[1]*Z,ii[2]*Z,ii[3]*Z,ii[4]*Z,ox+dx*Z,oy+dy*Z,ii[3]*Z,ii[4]*Z)}};
+  const draw=()=>{g.save();g.scale(Z,Z);fxFrame(g,d,st,t,ax/Z,ay/Z);g.restore()};
   g.strokeStyle='rgba(255,255,255,.55)';g.setLineDash([4,3]);g.strokeRect(ax-8*Z,ay-46*Z,16*Z,46*Z);g.setLineDash([]);draw();g.fillStyle='#fff';g.font='11px sans-serif';g.fillText('nhân vật, hướng →',ax-8*Z-6,ay-48*Z)}
 async function fxGallery(box,onPick){const L=(await api('fxbags')).filter(x=>x.byStatus);let st='2';const sm=i=>`<img loading="lazy" src="/icon/${i}" style="width:22px;height:22px;object-fit:contain;vertical-align:middle">`;
   box.innerHTML=`<div class="row" style="margin:6px 0"><span class="mute">Xem khi:</span><button data-s="1">Đứng</button><button class="on" data-s="2">Chạy</button><button data-s="10">Bay</button><span class="mute">Cờ 201 - 254: client tự vẽ hiệu ứng theo trạng thái, không cần khung hình.</span></div><div class="gal" id="fxg">${L.map(x=>`<div data-id="${x.id}" style="cursor:${onPick?'pointer':'default'}"><b>Hiệu ứng ${x.id}</b><canvas width="220" height="170" style="background:#2a6a9a;border-radius:8px;width:100%"></canvas><div style="font-size:13px">${x.items.map(i=>`${sm(i.icon)} ${esc(i.name)}`).join('<br>')||'<span class="mute">chưa vật phẩm nào dùng</span>'}</div>${onPick?'':`<button onclick="event.stopPropagation();pickItem(i=>act(()=>api('flag/assign',{item:i.id,flag:${x.id}})))">Gán cho vật phẩm…</button>`}</div>`).join('')}</div>`;
