@@ -115,6 +115,9 @@ public class PanelServer {
                 byte[] png = PanelLooks.mobPng(d.isEmpty() ? -1 : Integer.parseInt(d));
                 ex.getResponseHeaders().add("Cache-Control", "max-age=3600");
                 sendText(ex, 200, "image/png", png);
+            } else if (path.startsWith("/tile/")) { // ô đất bản đồ: /tile/{tileId}/{giá trị ô} -> data/res/x2/{tileId}${giá trị}
+                String[] a = path.substring(6).split("/");
+                serveFile(ex, "data/res/x2/" + a[0].replaceAll("[^0-9]", "") + "$" + (a.length > 1 ? a[1].replaceAll("[^0-9]", "") : ""));
             } else if (path.startsWith("/skillfx/")) { // ảnh hiệu ứng chiêu của client (dải khung dọc) cho sân khấu boss
                 serveFile(ex, "data/panel/skillfx/e_" + path.substring(9).replaceAll("[^0-9]", "") + ".png");
             } else if (path.startsWith("/fx/eff/")) {

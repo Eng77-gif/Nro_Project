@@ -2560,11 +2560,47 @@ public class PanelApi {
             o.put("name", npcName(n.tempId));
             o.put("x", n.cx);
             o.put("y", n.cy);
+            try {
+                nro.models.player_system.Template.NpcTemplate t = Manager.NPC_TEMPLATES.get(n.tempId);
+                o.put("head", t.head);
+                o.put("body", t.body);
+                o.put("leg", t.leg);
+            } catch (Exception ignored) {
+            }
             npcs.add(o);
         }
+        List<Map<String, Object>> mobs = new ArrayList<>();
+        if (!m.zones.isEmpty()) {
+            for (nro.models.mob.Mob mob : m.zones.get(0).mobs) {
+                mobs.add(Map.of("tempId", mob.tempId, "name", str(mob.name), "x", mob.location.x, "y", mob.location.y,
+                        "hp", mob.point.getHpFull(), "level", mob.level));
+            }
+        }
+        List<Map<String, Object>> wps = new ArrayList<>();
+        for (nro.models.map.WayPoint w : m.wayPoints) {
+            wps.add(Map.of("name", str(w.name), "minX", w.minX, "minY", w.minY, "maxX", w.maxX, "maxY", w.maxY, "goMap", w.goMap));
+        }
+        int th = m.tileMap == null ? 0 : m.tileMap.length, tw = th == 0 ? 0 : m.tileMap[0].length;
+        int[] tiles = new int[tw * th];
+        for (int y = 0; y < th; y++) {
+            System.arraycopy(m.tileMap[y], 0, tiles, y * tw, tw);
+        }
         List<Map<String, Object>> db = rows("select npcs from map_template where id=?", id);
-        return Map.of("id", id, "name", m.mapName, "width", m.mapWidth, "zones", m.zones.size(), "npcs", npcs,
-                "dbNpcs", db.isEmpty() ? "[]" : str(db.get(0).get("npcs")));
+        Map<String, Object> r = new LinkedHashMap<>();
+        r.put("id", id);
+        r.put("name", m.mapName);
+        r.put("planet", m.planetId);
+        r.put("tileId", m.tileId);
+        r.put("width", m.mapWidth);
+        r.put("tmw", tw);
+        r.put("tmh", th);
+        r.put("tiles", tiles);
+        r.put("zones", m.zones.size());
+        r.put("npcs", npcs);
+        r.put("mobs", mobs);
+        r.put("waypoints", wps);
+        r.put("dbNpcs", db.isEmpty() ? "[]" : str(db.get(0).get("npcs")));
+        return r;
     }
 
     private static String npcName(int tempId) {

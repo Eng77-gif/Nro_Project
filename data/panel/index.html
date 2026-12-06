@@ -987,22 +987,62 @@ async function shRight(){const x=SH.sel;if(!x){$('#shright').innerHTML='<h4>MÓN
 /* ---------- bản đồ & NPC ---------- */
 let NPCS=null;
 const PLANET=['Trái Đất','Namếc','Xayda'];
-async function page_maps(){const r=await api('maps');NPCS=NPCS||await api('npcs');const on=r.reduce((s,m)=>s+m.online,0);
-  $('#main').innerHTML=`<h2>Bản đồ & NPC</h2>`+statRow([['Bản đồ',fmt(r.length)],['Đã tải',fmt(r.filter(m=>m.loaded).length)],['Người đang ở các map',fmt(on)],['NPC đặt trên map',fmt(r.reduce((s,m)=>s+m.npcCount,0))]])+
-   `<div class="card"><div class="row"><input id="mq" class="grow" placeholder="Lọc tên / ID bản đồ"><select id="mo"><option value="id">Theo ID</option><option value="on">Đông người trước</option><option value="npc">Nhiều NPC trước</option></select><label class="row"><input type="checkbox" id="mc"> chỉ map có người</label></div><div class="tabs" id="mp" style="margin:10px 0 0">${['Tất cả',...PLANET].map((n,i)=>`<button data-p="${i-1}" class="${i?'':'on'}">${n}</button>`).join('')}</div></div><div id="ml"></div>`;
-  let pl=-1;$('#mp').onclick=e=>{const b=e.target.closest('button');if(!b)return;pl=+b.dataset.p;$('#mp').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));draw()};
-  const draw=()=>{const k=$('#mq').value.toLowerCase(),o=$('#mo').value;const l=r.filter(m=>(pl<0||m.planet_id==pl)&&(!$('#mc').checked||m.online>0)&&(!k||String(m.id)===k||String(m.name).toLowerCase().includes(k)));
-    if(o!=='id')l.sort((a,b)=>o==='on'?b.online-a.online:b.npcCount-a.npcCount);
-    $('#ml').innerHTML=table(l,[['id','ID'],['name','Bản đồ',v=>`<b>${esc(v)}</b>`],['planet_id','Hành tinh',v=>`<span class="tag planet-${Number(v)}">${esc(PLANET[v]||'Khác')}</span>`],['zones','Khu'],['online','Đang có',v=>v?`<span class="tag on1">${fmt(v)} người</span>`:'<span class="mute">—</span>'],['npcCount','NPC'],['loaded','Trạng thái',v=>v?'<span class="tag on1">đã tải</span>':'<span class="tag off1">chưa tải</span>']],m=>m.loaded?`<button class="s" onclick="openMap(${m.id})">Quản lý NPC</button>`:'')};
-  $('#mq').oninput=draw;$('#mo').onchange=draw;$('#mc').onchange=draw;draw()}
-async function openMap(id){const m=await api('map?id='+id);
-  const md=modal(`<h3>${esc(m.name)} <span class="mute">#${m.id} · rộng ${m.width}px · ${m.zones} khu</span></h3>
-  <div class="card"><b>Đặt NPC vào bản đồ</b><div class="row" style="margin-top:6px"><select id="nt" class="grow">${NPCS.map(n=>`<option value="${n.id}">#${n.id} ${esc(n.name)}</option>`).join('')}</select><input id="nx" type="number" placeholder="X (trống = giữa)" style="width:130px"><input id="ny" type="number" placeholder="Y (trống = mặt đất)" style="width:140px"><label class="row"><input type="checkbox" id="np" checked> lưu vào database</label><button class="p" id="na">Đặt NPC</button></div></div>
-  <b>NPC đang có</b>${table(m.npcs,[['tempId','ID'],['name','Tên'],['x','X'],['y','Y']],n=>`<button class="s d" data-t="${n.tempId}" data-x="${n.x}">Xóa</button>`)}
-  <div class="mute" style="margin-top:8px">NPC lưu trong database: <span class="mono">${esc(m.dbNpcs)}</span><br>Người chơi đang ở bản đồ cần vào lại bản đồ để thấy thay đổi.</div>
-  <div class="row" style="justify-content:flex-end;margin-top:10px"><button onclick="this.closest('.modal').remove()">Đóng</button></div>`);
-  md.querySelector('#na').onclick=()=>act(()=>api('map/npc/add',{mapId:id,tempId:+$('#nt').value,x:+$('#nx').value||0,y:+$('#ny').value||0,persist:$('#np').checked})).then(()=>{md.remove();openMap(id)});
-  md.querySelectorAll('button[data-t]').forEach(b=>b.onclick=()=>{if(confirm('Xóa NPC này khỏi bản đồ?'))act(()=>api('map/npc/remove',{mapId:id,tempId:+b.dataset.t,x:+b.dataset.x,persist:$('#np').checked})).then(()=>{md.remove();openMap(id)})})}
+let MP={list:[],id:null,pl:-1,fit:true,pick:null,hl:null};
+async function page_maps(){[MP.list,NPCS,MB.list]=await Promise.all([api('maps'),NPCS||api('npcs'),MB.list.length?MB.list:api('mobs')]);
+  $('#main').innerHTML=`<div class="people-heading"><div><div class="eyebrow">THẾ GIỚI</div><h2>Bản đồ & NPC</h2><p>Chọn bản đồ bên trái để xem hình bản đồ thật (ô đất, NPC, quái, cổng). Bấm lên hình để lấy toạ độ đặt NPC; quản lý NPC ở cột phải.</p></div></div>
+  <div class="be"><div class="box"><h4>BẢN ĐỒ</h4><input id="mpq" placeholder="Tìm tên / ID…" aria-label="Tìm bản đồ" style="width:100%"><div class="seg" id="mpp">${['Tất cả',...PLANET].map((n,i)=>`<button data-p="${i-1}">${n}</button>`).join('')}</div><label class="row" style="font-size:12px;justify-content:flex-start;gap:6px"><input type="checkbox" id="mpc" style="width:auto;flex:none"> chỉ map có người</label><div class="mute" id="mpcount" style="font-size:11.5px;margin:6px 0"></div><div class="bl" id="mpl"></div></div>
+   <div class="box" id="mpmid"><p class="mute">Chọn một bản đồ bên trái.</p></div><div class="box be-r" id="mpright"><h4>NPC</h4></div></div>`;
+  $('#mpq').oninput=mpList;$('#mpc').onchange=mpList;$('#mpp').onclick=e=>{const b=e.target.closest('button');if(b){MP.pl=+b.dataset.p;mpList()}};
+  mpList();const f=MP.list.find(m=>m.id===MP.id)||MP.list.find(m=>m.loaded);if(f)mpOpen(f.id)}
+function mpList(){document.querySelectorAll('#mpp button').forEach(b=>b.classList.toggle('on',+b.dataset.p===MP.pl));const q=vn($('#mpq').value.trim().toLowerCase());
+  const L=MP.list.filter(m=>(MP.pl<0||m.planet_id==MP.pl)&&(!$('#mpc').checked||m.online>0)&&(!q||String(m.id)===q||vn(String(m.name).toLowerCase()).includes(q)));
+  $('#mpcount').textContent=`${L.length} / ${MP.list.length} bản đồ · ${fmt(L.reduce((s,m)=>s+m.online,0))} người`;
+  $('#mpl').innerHTML=L.map(m=>`<button type="button" data-id="${m.id}" class="${m.id===MP.id?'on':''}" ${m.loaded?'':'disabled title="Bản đồ chưa tải"'}><span class="itic mono" style="font-size:12px">${m.id}</span><span style="min-width:0"><b>${esc(m.name)}</b><small>${esc(PLANET[m.planet_id]||'Khác')} · ${m.zones} khu · ${m.npcCount} NPC${m.online?` · <span style="color:var(--acc)">${fmt(m.online)} người</span>`:''}${m.loaded?'':' · chưa tải'}</small></span></button>`).join('')||'<div class="mute">Không có bản đồ phù hợp</div>';
+  $('#mpl').querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>mpOpen(+b.dataset.id))}
+const TIMG={};function mpTile(t,v){const k=t+'/'+v;if(!TIMG[k]){const im=new Image();im.src='/tile/'+k;TIMG[k]=new Promise(ok=>{im.onload=()=>ok(im);im.onerror=()=>ok(null)})}return TIMG[k]}
+async function mpOpen(id){MP.id=id;MP.pick=null;MP.hl=null;document.querySelectorAll('#mpl button').forEach(b=>b.classList.toggle('on',+b.dataset.id===id));
+  const m=await api('map?id='+id).catch(e=>{toast(e.message,1)});if(!m)return;MP.cur=m;const li=MP.list.find(x=>x.id===id)||{};
+  let top=0;for(;top<m.tmh&&!m.tiles.slice(top*m.tmw,(top+1)*m.tmw).some(v=>v);top++);MP.top=Math.max(0,Math.min(top,m.tmh)-5);
+  $('#mpmid').innerHTML=`<h4>THÔNG TIN</h4><div class="grid">
+   <label class="f">ID<input disabled value="${m.id}"></label><label class="f">Tên<input disabled value="${esc(m.name)}"></label>
+   <label class="f">Hành tinh<input disabled value="${esc(PLANET[m.planet]||'Khác')}"></label><label class="f">Số khu<input disabled value="${m.zones}"></label>
+   <label class="f">Rộng × cao<input disabled value="${m.tmw*24} × ${m.tmh*24} px"></label><label class="f">Đang có<input disabled value="${fmt(li.online||0)} người"></label></div>
+   <h4 style="margin-top:14px">HÌNH BẢN ĐỒ</h4><div class="stage" id="mpst" style="overflow:auto"><canvas id="mpcv" style="cursor:crosshair"></canvas></div>
+   <div class="seg" style="align-items:center"><button data-fit="1" class="${MP.fit?'on':''}">Vừa khung</button><button data-fit="0" class="${MP.fit?'':'on'}">Kích thước thật</button><span class="mute" id="mppos" style="font-size:12px;margin-left:6px">Bấm lên hình để lấy toạ độ X, Y.</span></div>
+   <p class="mute" style="font-size:11.5px">Khung vàng là cổng chuyển map, quái lấy theo khu 0.</p>`;
+  document.querySelectorAll('#mpmid [data-fit]').forEach(b=>b.onclick=()=>{MP.fit=b.dataset.fit==='1';document.querySelectorAll('#mpmid [data-fit]').forEach(x=>x.classList.toggle('on',x===b));mpDraw()});
+  $('#mpcv').onclick=e=>{const c=e.currentTarget,k=c.width/c.clientWidth;MP.pick={x:Math.round(e.offsetX*k),y:Math.round(e.offsetY*k)+MP.top*24};
+    $('#mppos').textContent=`Đã chọn X ${MP.pick.x}, Y ${MP.pick.y}`;if($('#nx')){$('#nx').value=MP.pick.x;$('#ny').value=MP.pick.y}mpDraw()};
+  mpRight();await bePartsLoad(m.npcs.flatMap(n=>[n.head,n.body,n.leg]).filter(x=>x!=null));mpDraw()}
+async function mpDraw(){const m=MP.cur,c=$('#mpcv');if(!m||!c)return;const tok=MP.tok=Symbol(),top=MP.top,W=m.tmw*24,H=(m.tmh-top)*24;
+  const o=document.createElement('canvas');o.width=W;o.height=H;const g=o.getContext('2d');g.imageSmoothingEnabled=false;
+  const sky=[['#7ab8ec','#cfe8fb'],['#6fc0e0','#d6f2e6'],['#e7a46a','#f8dcb0']][m.planet]||['#5a6b8c','#a9b6cc'],gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,sky[0]);gr.addColorStop(1,sky[1]);g.fillStyle=gr;g.fillRect(0,0,W,H);
+  const vs=[...new Set(m.tiles.filter(v=>v))],im={};await Promise.all(vs.map(async v=>im[v]=await mpTile(m.tileId,v)));
+  for(let y=top;y<m.tmh;y++)for(let x=0;x<m.tmw;x++){const v=m.tiles[y*m.tmw+x];if(v&&im[v])g.drawImage(im[v],x*24,(y-top)*24,24,24)}
+  g.save();g.translate(0,-top*24);g.font='bold 11px sans-serif';g.textAlign='center';
+  const label=(t,x,y,col)=>{g.lineWidth=3;g.strokeStyle='#000a';g.strokeText(t,x,y);g.fillStyle=col;g.fillText(t,x,y)};
+  for(const w of m.waypoints){g.fillStyle='#ffd54a40';g.strokeStyle='#ffd54a';g.lineWidth=2;g.fillRect(w.minX,w.minY-48,w.maxX-w.minX,w.maxY-w.minY+48);g.strokeRect(w.minX,w.minY-48,w.maxX-w.minX,w.maxY-w.minY+48);
+    const t=w.name+' →',tw=g.measureText(t).width/2+4;label(t,Math.min(W-tw,Math.max(tw,(w.minX+w.maxX)/2)),w.minY-54,'#ffd54a')}
+  const sp=await Promise.all([...new Set(m.mobs.map(x=>x.tempId))].map(async t=>[t,await mbSprite(t)])),SP=Object.fromEntries(sp);
+  for(const x of m.mobs)mbFrame(g,SP[x.tempId],0,x.x,x.y);
+  for(const n of m.npcs){if(n.head!=null)await beDraw(g,[n.head,n.body,n.leg],n.x,n.y);const hl=MP.hl&&MP.hl.t===n.tempId&&MP.hl.x===n.x;
+    if(hl){g.strokeStyle='#f5a524';g.lineWidth=2;g.strokeRect(n.x-22,n.y-66,44,70)}label(n.name,n.x,n.y-62,hl?'#f5a524':'#fff')}
+  if(MP.pick){g.strokeStyle='#ff3b6b';g.lineWidth=2;g.beginPath();g.moveTo(MP.pick.x-10,MP.pick.y);g.lineTo(MP.pick.x+10,MP.pick.y);g.moveTo(MP.pick.x,MP.pick.y-10);g.lineTo(MP.pick.x,MP.pick.y+10);g.stroke()}
+  g.restore();if(MP.tok!==tok)return;c.width=W;c.height=H;c.style.width=MP.fit?'100%':W+'px';c.getContext('2d').drawImage(o,0,0)}
+function mpRight(){const m=MP.cur,id=m.id,av=t=>{const n=shNpc(t);return n&&n.avatar>=0?icon(n.avatar):''};
+  const mobs=Object.values(m.mobs.reduce((a,x)=>{const k=a[x.tempId]||(a[x.tempId]={...x,n:0,hmin:x.hp,hmax:x.hp});k.n++;k.hmin=Math.min(k.hmin,x.hp);k.hmax=Math.max(k.hmax,x.hp);return a},{}));
+  const mapName=i=>(MP.list.find(x=>x.id===i)||{}).name||'';
+  $('#mpright').innerHTML=`<h4>NPC TRÊN BẢN ĐỒ (${m.npcs.length})</h4>${m.npcs.length?`<div class="skw" style="min-height:0"><table class="sk"><thead><tr><th></th><th>NPC</th><th>X</th><th>Y</th><th></th></tr></thead><tbody>${m.npcs.map((n,i)=>`<tr data-i="${i}" style="cursor:pointer"><td><span class="itic">${av(n.tempId)}</span></td><td style="padding:6px 8px">${esc(n.name)}<div class="mute" style="font-size:11px">#${n.tempId}</div></td><td style="text-align:center">${n.x}</td><td style="text-align:center">${n.y}</td><td><button class="s d" data-del="${i}">Xóa</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="mute" style="font-size:12px">Chưa có NPC.</p>'}
+   <h4 style="margin-top:14px">ĐẶT NPC</h4><div class="grid"><label class="f" style="grid-column:1/-1">NPC<select id="nt">${NPCS.map(n=>`<option value="${n.id}">#${n.id} ${esc(n.name)}</option>`).join('')}</select></label>
+   <label class="f">X<input id="nx" type="number" placeholder="trống = giữa" value="${MP.pick?MP.pick.x:''}"></label><label class="f">Y<input id="ny" type="number" placeholder="trống = mặt đất" value="${MP.pick?MP.pick.y:''}"></label></div>
+   <label class="row" style="font-size:12px;margin:8px 0;justify-content:flex-start;gap:6px;flex-wrap:nowrap"><input type="checkbox" id="np" checked style="width:auto;flex:none"> lưu vào database (bỏ chọn = chỉ đến khi khởi động lại)</label><div class="bar"><button class="p" id="na">Đặt NPC</button></div>
+   <h4 style="margin-top:14px">QUÁI KHU 0 (${m.mobs.length} con)</h4>${mobs.length?`<div class="skw" style="min-height:0"><table class="sk"><thead><tr><th>Quái</th><th>Số</th><th>HP</th><th>Cấp</th></tr></thead><tbody>${mobs.map(x=>`<tr><td style="padding:6px 8px">${esc((MB.list.find(t=>t.id===x.tempId)||{}).name||x.name)}<div class="mute" style="font-size:11px">#${x.tempId}</div></td><td style="text-align:center">${x.n}</td><td style="text-align:center">${x.hmin===x.hmax?shortPower(x.hmax):shortPower(x.hmin)+' – '+shortPower(x.hmax)}</td><td style="text-align:center">${x.level}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mute" style="font-size:12px">Không có quái.</p>'}
+   <h4 style="margin-top:14px">CỔNG (${m.waypoints.length})</h4>${m.waypoints.length?`<div class="skw" style="min-height:0"><table class="sk"><thead><tr><th>Tên cổng</th><th>Đến</th><th>X</th></tr></thead><tbody>${m.waypoints.map(w=>`<tr><td style="padding:6px 8px">${esc(w.name)}</td><td style="padding:6px 8px">#${w.goMap} ${esc(mapName(w.goMap))}</td><td style="text-align:center">${w.minX}–${w.maxX}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mute" style="font-size:12px">Không có cổng.</p>'}
+   <p class="mute" style="font-size:11.5px;margin-top:10px">NPC lưu trong database: <span class="mono">${esc(m.dbNpcs)}</span><br>Người chơi đang ở bản đồ cần vào lại để thấy thay đổi.</p>`;
+  $('#mpright').querySelectorAll('tr[data-i]').forEach(r=>r.onclick=e=>{if(e.target.closest('button'))return;const n=m.npcs[+r.dataset.i];MP.hl={t:n.tempId,x:n.x};$('#mpright').querySelectorAll('tr[data-i]').forEach(x=>x.classList.toggle('sel',x===r));mpDraw()});
+  $('#mpright').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const n=m.npcs[+b.dataset.del];if(confirm(`Xóa ${n.name} khỏi bản đồ?`))act(()=>api('map/npc/remove',{mapId:id,tempId:n.tempId,x:n.x,persist:$('#np').checked})).then(()=>mpReload(id))});
+  $('#na').onclick=()=>act(()=>api('map/npc/add',{mapId:id,tempId:+$('#nt').value,x:+$('#nx').value||0,y:+$('#ny').value||0,persist:$('#np').checked})).then(()=>mpReload(id))}
+async function mpReload(id){MP.list=await api('maps');mpList();mpOpen(id)}
 
 /* ---------- sự kiện ---------- */
 async function page_events(){const r=await api('seasons');
