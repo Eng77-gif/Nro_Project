@@ -305,6 +305,7 @@ public class Dot141Migration {
                 update(con, "alter table item_template modify description varchar(77)"); // vừa đúng câu gốc của Vé tặng ngọc (77 ký tự)
                 update(con, "insert into server_migration (name) values ('ve_nap')");
             }
+            update(con, "create table if not exists combine_rate (k varchar(64) primary key, v double not null)"); // panel > Đập đồ: tỉ lệ / chi phí chỉnh tay
         } catch (Exception e) {
             Logger.error("Đợt 141: " + e.getMessage() + "\n");
         }

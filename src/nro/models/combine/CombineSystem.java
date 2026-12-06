@@ -147,6 +147,10 @@ public class CombineSystem {
     }
 
     public static int getGoldPhaLeHoa(int star) {
+        return CombineRates.i("phale", star, "gold", defGoldPhaLeHoa(star));
+    }
+
+    static int defGoldPhaLeHoa(int star) {
         switch (star) {
             case 0:
                 return 5000000;
@@ -206,6 +210,10 @@ public class CombineSystem {
     }
 
     public static int getGemPhaLeHoa(int star) {
+        return CombineRates.i("phale", star, "gem", defGemPhaLeHoa(star));
+    }
+
+    static int defGemPhaLeHoa(int star) {
         switch (star) {
             case 0:
                 return 1;
@@ -272,6 +280,10 @@ public class CombineSystem {
     }
 
     public static int getCountDaNangCapDo(int level) {
+        return CombineRates.i("nangcap", level, "stone", defCountDaNangCapDo(level));
+    }
+
+    static int defCountDaNangCapDo(int level) {
         switch (level) {
             case 0:
                 return 3;
@@ -308,6 +320,10 @@ public class CombineSystem {
     }
 
     public static int getGoldNangCapDo(int level) {
+        return CombineRates.i("nangcap", level, "gold", defGoldNangCapDo(level));
+    }
+
+    static int defGoldNangCapDo(int level) {
         switch (level) {
             case 0:
                 return 10000;
@@ -340,6 +356,10 @@ public class CombineSystem {
     }
 
     public static double getTileNangCapDo(int level) {
+        return CombineRates.d("nangcap", level, "ratio", defTileNangCapDo(level));
+    }
+
+    static double defTileNangCapDo(int level) {
         switch (level) {
             case 0:
                 return 80;

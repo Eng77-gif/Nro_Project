@@ -75,6 +75,10 @@ public class PhaLeHoaTrangBi {
     }
 
     public static float getRatio(int star) {
+        return (float) CombineRates.d("phale", star, "ratio", defRatio(star));
+    }
+
+    static float defRatio(int star) {
         switch (star) {
             case 0:
                 return 50f;
@@ -102,6 +106,10 @@ public class PhaLeHoaTrangBi {
     }
 
     private static int getFakeRatio(int star) {
+        return CombineRates.i("phale", star, "fake", defFakeRatio(star));
+    }
+
+    static int defFakeRatio(int star) {
         return switch (star) {
             case 0 ->
                 80;

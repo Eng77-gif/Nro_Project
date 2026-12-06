@@ -2955,3 +2955,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Vé tặng ngọc như bản gốc: bảng Tặng ngọc (Tên nhân vật / Số lượng) → bảng xác nhận (đang có / còn lại / mất K vé), không phí; mô tả gốc (nới cột description 255), vé nạp có Không thể giao dịch, vsItem 49.
 - Vé tặng ngọc khi nạp: 1 vé / 10.000đ (10k=1 … 1tr=100), sự kiện x3 nạp thì x2 vé; chốt số vé lúc duyệt (cột web_topup.ve); đổi số dư cùng tỉ lệ; cột mô tả item về varchar(77) vừa câu gốc.
 - Tự duyệt chuyển khoản không cần webhook (Termux): mỗi 15 giây server hỏi payOS các yêu cầu đang chờ trong 15 phút, đã trả thì duyệt (dùng chung chống trùng với webhook), payOS huỷ / hết hạn thì đánh dấu huỷ.
+- Panel > Đập đồ: chỉnh tỉ lệ thật / tỉ lệ báo / vàng / ngọc / đá / rớt cấp cho pha lê hoá, nâng cấp, bông tai Porata 2-3 (bảng combine_rate, trống = số gốc trong code, lưu có hiệu lực ngay), biểu đồ tỉ lệ, đập thử Monte-Carlo, nút x2 / x0,5 / về số gốc.

@@ -272,6 +272,15 @@ public class PanelApi {
                 dr.put("bossRates", nro.models.services.BossDrops.list());
                 yield dr;
             }
+            case "combine/rates" -> nro.models.combine.CombineRates.list();
+            case "combine/rates/save" -> {
+                nro.models.combine.CombineRates.save(str(b.get("kind")), (List<?>) b.get("rows"));
+                yield Map.of("ok", true);
+            }
+            case "combine/rates/reset" -> {
+                nro.models.combine.CombineRates.reset(str(b.get("kind")));
+                yield Map.of("ok", true);
+            }
             case "drops/set" -> {
                 nro.models.services.DropRates.set(str(b.get("key")), Double.parseDouble(String.valueOf(b.get("rate"))));
                 yield Map.of("ok", true);
