@@ -1157,6 +1157,8 @@ const CHAR_STAND=[[0,-13,34],[1,-8,10],[1,-9,16]];
 async function bePartsLoad(ids){ids=[...new Set(ids.filter(x=>x>=0&&!(x in PARTS)))];if(!ids.length)return;
   for(let i=0;i<ids.length;i+=60){const rows=await api('boss/parts?ids='+ids.slice(i,i+60).join(',')).catch(()=>[]);rows.forEach(r=>{try{PARTS[r.id]=JSON.parse(r.data)}catch(e){}})}
   ids.forEach(x=>{if(!(x in PARTS))PARTS[x]=null})}
+// góc phải-dưới của phần ảnh có màu (ảnh cờ chỉ vẽ ở nửa trên khung 32x40)
+function imBox(m){if(!m._bx){const c=document.createElement('canvas');c.width=m.width;c.height=m.height;const x=c.getContext('2d');x.drawImage(m,0,0);const d=x.getImageData(0,0,c.width,c.height).data;let r=0,b=0;for(let y=0;y<c.height;y++)for(let i=0;i<c.width;i++)if(d[(y*c.width+i)*4+3]>8){if(i+1>r)r=i+1;if(y+1>b)b=y+1}m._bx=[0,0,r||m.width,b||m.height]}return m._bx}
 function beImg(icon){if(!PIMG[icon]){const im=new Image();im.src='/icon/s'+icon;PIMG[icon]=new Promise(ok=>{im.onload=()=>ok(im);im.onerror=()=>ok(null)})}return PIMG[icon]}
 // vẽ nhân vật đứng, chân tại (cx, cy), toạ độ x1
 async function beDraw(ctx,outfit,cx,cy){const order=[[outfit[2],1],[outfit[1],2],[outfit[0],0]];// chân, thân, đầu
@@ -1707,7 +1709,7 @@ async function lkOpen(id){LK.id=id;document.querySelectorAll('#lkl button').forE
   const step=()=>{const c=$('#lkst');if(!c||LK.tok!==tok)return;const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.imageSmoothingEnabled=false;g.scale(2,2);
     const ax=120,ay=96;g.fillStyle='#00000055';g.beginPath();g.ellipse(ax,ay,16,4,0,0,7);g.fill();
     if(tab===2&&mi){const fh=(v,n)=>v?(v.height>=v.width?v.height/n:v.height)*.5:0,k=Math.floor(t/2);drawStrip(g,i0,mi.n0,k,ax,ay-24+fh(i0,mi.n0)/2,.5);g.drawImage(LK.ch,ax-40,ay-100);drawStrip(g,i1,mi.n1,k,ax,ay-24+fh(i1,mi.n1)/2,.5)}
-    else{if(fr.length){const m=ims[fr[Math.floor(t/2)%fr.length]];if(m)g.drawImage(m,ax-10-m.width/2,ay-30-m.height/2)}g.drawImage(LK.ch,ax-40,ay-76);if(fxd)fxFrame(g,fxd,LK.st,t,ax,ay)}
+    else{if(fr.length){const m=ims[fr[Math.floor(t/2)%fr.length]];if(m){const k=imBox(m);g.drawImage(m,ax-6-k[2],ay-20-k[3])}}if(fxd)fxFrame(g,fxd,LK.st,t,ax,ay);g.drawImage(LK.ch,ax-40,ay-76)}
     t++;setTimeout(step,90)};step()}
 function lkRight(x){const tab=LK.tab,its=x.items||[],itl=its.map(i=>`<tr><td><span class="itic">${icon(i.icon)}</span></td><td style="padding:6px 8px">${esc(i.name)}<div class="mute" style="font-size:11px">#${i.id}</div></td></tr>`).join('');
   const itTable=`<h4 style="margin-top:14px">VẬT PHẨM DÙNG (${its.length})</h4>${its.length?`<div class="skw" style="min-height:0"><table class="sk"><tbody>${itl}</tbody></table></div>`:'<p class="mute" style="font-size:12px">Chưa vật phẩm nào dùng.</p>'}`;
@@ -1722,11 +1724,11 @@ function lkRight(x){const tab=LK.tab,its=x.items||[],itl=its.map(i=>`<tr><td><sp
     $('#lkm').onclick=()=>pickMount(x.id,x.name)}
   else{$('#lkr').innerHTML=`<h4>HIỆU ỨNG ${x.id}</h4>${itTable}<div class="bar" style="margin-top:8px"><button class="p" id="lkg">Gán cho vật phẩm…</button></div>`;
     $('#lkg').onclick=()=>pickItem(i=>act(()=>api('flag/assign',{item:i.id,flag:x.id})).then(r=>{if(r)page_looks()}))}}
-/* xem trước đeo lưng hiệu ứng: vẽ khung theo trạng thái nhân vật (1 đứng, 2 chạy, 10 bay) giống client (cách lưng 15, cao 25) */
+/* xem trước đeo lưng hiệu ứng: vẽ khung theo trạng thái nhân vật (1 đứng, 2 chạy, 10 bay), neo ở chân nhân vật như dữ liệu DataEffect */
 const FXC={};async function fxLoad(id){if(!FXC[id]){const d=await api('fxdata?id='+id);d.img=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src='/fx/eff/'+id});FXC[id]=d}return FXC[id]}
-// 1 khung đeo lưng hiệu ứng, toạ độ x1 (ảnh x2), chân nhân vật tại (ax, ay)
+// 1 khung đeo lưng hiệu ứng, toạ độ x1 (ảnh x2); dữ liệu DataEffect tính từ chân nhân vật (ax, ay), như danh hiệu 255 nằm ngay trên đầu
 function fxFrame(g,d,st,t,ax,ay){const seq=d.anim[st]||d.anim['2']||d.anim['all']||d.anim[Object.keys(d.anim)[0]]||[];if(!seq.length||!d.img)return;const fr=d.frames[seq[t%seq.length]];if(!fr)return;
-  for(const [dx,dy,im] of fr){const ii=d.imgs.find(x=>x[0]===im);if(ii)g.drawImage(d.img,ii[1]*2,ii[2]*2,ii[3]*2,ii[4]*2,ax-15+dx,ay-25+dy,ii[3],ii[4])}}
+  for(const [dx,dy,im] of fr){const ii=d.imgs.find(x=>x[0]===im);if(ii)g.drawImage(d.img,ii[1]*2,ii[2]*2,ii[3]*2,ii[4]*2,ax+dx,ay+dy,ii[3],ii[4])}}
 function fxDraw(cv,d,st,t){const g=cv.getContext('2d'),Z=2,W=cv.width,H=cv.height;g.clearRect(0,0,W,H);const ax=W/2,ay=H-14;
   g.fillStyle='#6b5a3a';g.fillRect(0,ay,W,3);const seq=d.anim[st]||d.anim['2']||d.anim['all']||d.anim[Object.keys(d.anim)[0]]||[];
   const draw=()=>{g.save();g.scale(Z,Z);fxFrame(g,d,st,t,ax/Z,ay/Z);g.restore()};
@@ -1764,7 +1766,7 @@ function pickModal(title,note){const m=modal(`<h3>${title}</h3>${note?`<p class=
 /* cờ đeo lưng thường: các khung icon chạy vòng */
 async function flagCards(){const L=await api('flaggallery');const imgs={};
   return L.map(f=>{const fr=f.frames.split(',').map(Number);fr.forEach(i=>loadImg('/icon/'+i).then(m=>imgs[i]=m));
-   return {key:f.id,title:'Cờ '+f.id,html:'',draw:(g,W,H,t)=>{const ax=W/2,ay=H-12;const m=imgs[fr[Math.floor(t/2)%fr.length]];if(m){const sc=Math.min(1,90/Math.max(m.width,m.height));g.drawImage(m,ax-20-m.width*sc/2,ay-60-m.height*sc/2,m.width*sc,m.height*sc)}charBox(g,ax,ay)}}})}
+   return {key:f.id,title:'Cờ '+f.id,html:'',draw:(g,W,H,t)=>{const ax=W/2,ay=H-12;const m=imgs[fr[Math.floor(t/2)%fr.length]];if(m){const sc=Math.min(1,90/Math.max(m.width,m.height));const k=imBox(m);g.drawImage(m,ax-12-k[2]*sc,ay-40-k[3]*sc,m.width*sc,m.height*sc)}charBox(g,ax,ay)}}})}
 async function pickFlag(item,name){const [m,b]=pickModal(`Chọn hình đeo lưng cho ${esc(name)} <span class="mute">#${item}</span>`,'Bấm một cờ để gán. Người chơi mặc lại để thấy.');
   animGallery(b,await flagCards(),async id=>{if(await act(()=>api('flag/assign',{item,flag:id}))){m.remove();page_looks()}})}
 /* thú cưỡi: lớp 0 sau lưng, lớp 1 trước */
