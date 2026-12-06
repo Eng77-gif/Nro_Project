@@ -2957,3 +2957,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Tự duyệt chuyển khoản không cần webhook (Termux): mỗi 15 giây server hỏi payOS các yêu cầu đang chờ trong 15 phút, đã trả thì duyệt (dùng chung chống trùng với webhook), payOS huỷ / hết hạn thì đánh dấu huỷ.
 - Panel > Đập đồ: chỉnh tỉ lệ thật / tỉ lệ báo / vàng / ngọc / đá / rớt cấp cho pha lê hoá, nâng cấp, bông tai Porata 2-3 (bảng combine_rate, trống = số gốc trong code, lưu có hiệu lực ngay), biểu đồ tỉ lệ, đập thử Monte-Carlo, nút x2 / x0,5 / về số gốc.
 - Panel > Đập đồ làm lại kiểu studio như ảnh mẫu: 3 bảng tỷ lệ (thanh tỷ lệ), sân khấu đập đồ (đồ mẫu, sao, đập 1 lần / lên đích, đếm lượt-vàng-ngọc-đá), biểu đồ cột + đường cong click chọn cấp, hệ số x1 / x2 / x0,5 + thanh trượt, Monte-Carlo, xuất code Java, Lưu tất cả; bông tai thêm tỷ lệ báo (fake).
+- Panel > Đập đồ: bỏ icon trang trí ở tiêu đề / nút / thông báo (giữ sao chỉ cấp).
