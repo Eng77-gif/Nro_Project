@@ -2945,3 +2945,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Nạp chuyển khoản trên web dùng payOS thay SePay: tạo link thanh toán payOS (QR + trang thanh toán), webhook /callback/payos kiểm chữ ký HMAC rồi tự duyệt theo paymentLinkId; panel có nút Đăng ký webhook; cấu hình web.payos.client_id/api_key/checksum_key thay web.bank.* và web.sepay.apikey.
 - Web nạp: tài khoản admin thấy thêm gói chuyển khoản 2.000đ = 100.000 ngọc để thử payOS (server chỉ nhận 2.000đ và cộng 100.000 ngọc khi tài khoản là admin).
 - Web nạp: bấm thanh toán chuyển khoản mở thẳng trang thanh toán payOS; quay lại #/nap?…status=PAID báo đã thanh toán (route bỏ phần ?query).
+- nro_termux.sh: cập nhật (5) / nạp GitHub giữ lại cấu hình sửa trên panel (khoá payOS, cổng thẻ, web.public.url, link tải, tên server...) trong .termux_config rồi ghi lại sau khi git ghi đè Config.properties.

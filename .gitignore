@@ -38,3 +38,4 @@ __pycache__/
 /backup.key.old
 /.capnhat_cache
 .Config.keep
+.termux_config

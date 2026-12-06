@@ -17,6 +17,8 @@ WEB_URL=https://nro-web.dov77471.workers.dev
 TLOG=logs/tunnel.log
 PUB_FILE="$DIR/.termux_public"      # có file = mở cho người chơi ngoài qua bore.pub; nội dung: cổng giữ cố định
 NAP_FILE="$DIR/.termux_nap_users"   # tài khoản được tự duyệt nạp trên web
+CONF_FILE="$DIR/.termux_config"     # cấu hình sửa trên panel (khoá payOS, cổng thẻ...): giữ lại khi cập nhật ghi đè Config.properties
+CONF_KEEP='^(web\.payos\.[a-z_]+|web\.card\.[a-z_]+|web\.download\.[a-z]+|web\.turnstile\.[a-z]+|web\.public\.url|web\.nap\.x3|server\.name|server\.expserver|server\.maxplayer|server\.maxperip|server\.waitlogin|event\.active|admin\.xuyengiap)='
 LOG=logs/server.log
 
 db_up() {
@@ -31,8 +33,16 @@ panel_pass() {  # mật khẩu panel cố định cho Termux (Config.properties 
     [ -s "$PASS_FILE" ] || tr -dc 'a-z0-9' < /dev/urandom 2>/dev/null | head -c 8 > "$PASS_FILE"
     cat "$PASS_FILE"
 }
+conf_save() { [ -f Config.properties ] || return 0; { grep -E "$CONF_KEEP" Config.properties | grep -v '=$' || true; } > "$CONF_FILE.tmp" && mv "$CONF_FILE.tmp" "$CONF_FILE"; }
+conf_apply() {  # ghi lại các mục đã lưu (thay dòng cũ hoặc thêm mới), dùng awk để giá trị có / & không hỏng
+    [ -s "$CONF_FILE" ] || return 0
+    awk -F= 'NR==FNR { k=$1; sub(/^[^=]*=/, ""); v[k]=$0; next }
+        { k=$1; if (k in v) { print k "=" v[k]; done[k]=1 } else print }
+        END { for (k in v) if (!(k in done)) print k "=" v[k] }' "$CONF_FILE" Config.properties > Config.properties.tmp && mv Config.properties.tmp Config.properties
+}
 config_db() {  # git pull / chép lại sẽ ghi đè Config.properties: sửa mỗi lần
     [ -f Config.properties ] || cp Config.default.properties Config.properties
+    conf_apply
     sed -i "s/^panel.pass=.*/panel.pass=$(panel_pass)/" Config.properties
     sed -i "s/^database.user=.*/database.user=$DB_USER/; s/^database.pass=.*/database.pass=$DB_PASS/; s/^database.host=.*/database.host=127.0.0.1/" Config.properties
     # địa chỉ server gửi cho người chơi: bore.pub:cổng khi mở ra ngoài, không thì máy này
@@ -438,7 +448,7 @@ slim() {
 
 update() {
     local was=0; running && was=1 && stop
-    git checkout -- Config.properties 2>/dev/null
+    conf_save; git checkout -- Config.properties 2>/dev/null
     slim
     spin "Tải bản mới từ GitHub" git pull --ff-only || warn "Không cập nhật được (mạng hoặc file sửa tay bị trùng)."
     chmod +x "$DIR/nro_termux.sh"
@@ -517,7 +527,7 @@ gh_menu() {
            printf "  ${Y}Ghi đè dữ liệu máy này? Bấm ${B}y${C0}${Y}:${C0} "; read -rsn1 k; echo
            [ "$k" = y ] || { echo "  Huỷ."; return; }
            local was=0; running && was=1 && stop
-           git checkout -- Config.properties 2>/dev/null
+           conf_save; git checkout -- Config.properties 2>/dev/null
            spin "Tải bản mới từ GitHub" git pull --ff-only
            config_db
            [ -f sql/team2026.sql.enc ] || { err "GitHub chưa có sql/team2026.sql.enc."; return; }
