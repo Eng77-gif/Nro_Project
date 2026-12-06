@@ -465,7 +465,7 @@ let napMethod='bank',napPack=2;
 async function gems(){
   const t=await api('topup/info');
   if(napMethod==='bank'&&!t.bank)napMethod='card';
-  const packs=napMethod==='card'?NAP_GEM.filter(p=>(t.amounts||[]).includes(p[0])):NAP_GEM;
+  const packs=napMethod==='card'?NAP_GEM.filter(p=>(t.amounts||[]).includes(p[0])):me&&+me.is_admin===1?[[2000,100000,100000],...NAP_GEM]:NAP_GEM; // gói 2.000đ: admin thử nạp
   if(napPack>=packs.length)napPack=0;
   const sel=packs[napPack]||NAP_GEM[0];
   $('#app').innerHTML=`<section class="store-heading"><span class="eyebrow">NGỌC RỒNG / NẠP NGỌC</span><h1>Tiếp sức hành trình.</h1><p>Chọn cách nạp và gói ngọc, ngọc được cộng thẳng vào nhân vật.</p></section>

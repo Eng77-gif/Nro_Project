@@ -555,7 +555,7 @@ public class WebServer {
     }
 
     private Map<String, Object> me(Session s) throws Exception {
-        Map<String, Object> m = new LinkedHashMap<>(PanelApi.rows("select username, vnd, tongnap from account where id = ?", s.accountId).get(0));
+        Map<String, Object> m = new LinkedHashMap<>(PanelApi.rows("select username, vnd, tongnap, is_admin from account where id = ?", s.accountId).get(0));
         // avatar nhân vật: đầu đang hiện (cải trang ở ô 5 nếu có), như panel; đang online thì lấy đầu thật lúc này
         List<Map<String, Object>> chars = PanelApi.rows("select id, name, gender, head, items_body from player where account_id = ?", s.accountId);
         for (Map<String, Object> c : chars) {
@@ -769,7 +769,8 @@ public class WebServer {
             throw new ApiError(400, "Máy chủ chưa mở nạp chuyển khoản");
         }
         int amount = intv(b.get("amount"));
-        if (amount < 10_000 || amount > 50_000_000) {
+        boolean test = amount == ADMIN_TEST_VND && isAdmin(s.accountId);
+        if (!test && (amount < 10_000 || amount > 50_000_000)) {
             throw new ApiError(400, "Số tiền từ 10.000đ đến 50.000.000đ");
         }
         limit("topup:" + s.accountId, 3, 60_000L, "Tạo yêu cầu quá nhanh, đợi 1 phút");
@@ -1012,17 +1013,29 @@ public class WebServer {
      * Duyệt 1 yêu cầu nạp (dùng cho cả panel): đánh dấu thành công đúng 1 lần rồi cộng tiền vào account.vnd + tongnap, cập nhật luôn
      * người đang online. Trả về false nếu yêu cầu đã được xử lý trước đó.
      */
+    /** Gói thử nạp chuyển khoản chỉ tài khoản admin thấy trên web. */
+    static final int ADMIN_TEST_VND = 2_000, ADMIN_TEST_GEM = 100_000;
+
+    static boolean isAdmin(int accountId) throws Exception {
+        List<Map<String, Object>> r = PanelApi.rows("select is_admin + 0 a from account where id = ?", accountId); // tinyint(1) đọc ra Boolean
+        return !r.isEmpty() && intv(r.get(0).get("a")) == 1;
+    }
+
     public static boolean approve(int id, int credit, String note) throws Exception {
         if (credit <= 0) {
             return false;
         }
         int gem = nro.models.services_func.Input.napGem(credit);
         int rest = credit - nro.models.services_func.Input.napGemUsed(credit); // phần lẻ dưới 10.000đ để lại số dư
-        List<Map<String, Object>> r = PanelApi.rows("select account_id from web_topup where id = ?", id);
+        List<Map<String, Object>> r = PanelApi.rows("select account_id, method, amount from web_topup where id = ?", id);
         if (r.isEmpty()) {
             return false;
         }
         int acc = intv(r.get(0).get("account_id"));
+        if (credit == ADMIN_TEST_VND && intv(r.get(0).get("amount")) == ADMIN_TEST_VND && "bank".equals(r.get(0).get("method")) && isAdmin(acc)) {
+            gem = ADMIN_TEST_GEM; // gói thử của admin: 2.000đ = 100.000 ngọc
+            rest = 0;
+        }
         Player on = Client.gI().getPlayerByUser(acc);
         // offline: ngọc chờ ở gem_pending, cộng + báo khi đăng nhập (claimPendingGem)
         if (PanelApi.update("update web_topup set status = 1, ep_given = 1, box_given = ?, credited = ?, gem_pending = ?, note = ?, updated_at = now() where id = ? and status = 0",
