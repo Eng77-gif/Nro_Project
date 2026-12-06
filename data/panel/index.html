@@ -1042,7 +1042,7 @@ const cbShort=v=>{v=+v;return v>=1e9?+(v/1e9).toFixed(1)+'B':v>=1e6?+(v/1e6).toF
 async function page_combine(){CB=await api('combine/rates');CBK={};CB.forEach(k=>CBK[k.kind]=k);cbMul=100;
   $('#main').innerHTML=`<div class="cbx">
   <div class="bar1"><h3>COMBINE STUDIO <small>Đập đồ & Pha lê · Bà Hạt Mít</small></h3><button class="c4" id="cbtry">Chạy thử</button><button class="c3" id="cbmc">Test Monte-Carlo</button><button class="c2" id="cbsaveall">Lưu tất cả</button></div>
-  <div class="bar2"><button data-k="100">Chuẩn x1.0</button><button class="c1" data-k="200">Sự kiện x2.0</button><button class="c5" data-k="50">Cày cuốc x0.5</button><button class="c3" id="cbmc2">Monte-Carlo (500 lượt)</button><button class="c4" id="cbread">Đọc server</button><button id="cbdefall">Về số gốc</button>
+  <div class="bar2"><button data-k="100">Chuẩn x1.0</button><button class="c1" data-k="200">Sự kiện x2.0</button><button class="c5" data-k="50">Cày cuốc x0.5</button><button class="c4" id="cbread">Đọc server</button><button id="cbdefall">Về số gốc</button>
    <label class="k" for="cbk">Hệ số tỷ lệ: <b id="cbkv">100%</b><input type="range" id="cbk" min="10" max="300" step="10" value="100"></label></div>
   <div class="main"><div class="box"><div class="seg" id="cbview"><span class="mute" style="font-size:12px;align-self:center">Bảng tỷ lệ:</span>${[['all','Xem cả 3 bảng'],['phale','1. Pha lê hoá'],['nangcap','2. Nâng cấp đồ'],['porata','3. Porata']].map(([v,t])=>`<button data-v="${v}">${t}</button>`).join('')}</div><div id="cbtables"></div></div>
    <div style="display:grid;gap:12px;min-width:0"><div class="box"><h4>SÂN KHẤU ĐẬP ĐỒ BÀ HẠT MÍT & ĐƯỜNG CONG TỶ LỆ</h4>
@@ -1057,7 +1057,7 @@ async function page_combine(){CB=await api('combine/rates');CBK={};CB.forEach(k=
   document.querySelectorAll('#cbstk button').forEach(b=>b.onclick=()=>{ST.kind=b.dataset.v;cbReset()});
   document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>cbSetMul(+b.dataset.k));$('#cbk').oninput=e=>cbSetMul(+e.target.value);
   $('#cbhit').onclick=()=>cbHit();$('#cbtry').onclick=()=>cbHit();$('#cbgo').onclick=cbGo;$('#cbreset').onclick=cbReset;$('#cbswap').onclick=()=>{ST.sample++;cbStage()};
-  $('#cbmc').onclick=$('#cbmc2').onclick=()=>cbMC(500);$('#cbread').onclick=async()=>{await page_combine();toast('Đã đọc lại số đang chạy trên server')};
+  $('#cbmc').onclick=()=>cbMC(500);$('#cbread').onclick=async()=>{await page_combine();toast('Đã đọc lại số đang chạy trên server')};
   $('#cbsaveall').onclick=cbSaveAll;$('#cbdefall').onclick=cbDefAll;$('#cbgen').onclick=cbCode;$('#cbcopy').onclick=()=>{cbCode();navigator.clipboard.writeText($('#cbcode').textContent).then(()=>toast('Đã copy code'))};
   cbTables();cbReset();cbCode()}
 function cbIn(kind,lv,f,cls=''){const r=CBK[kind].rows[lv],v=r[f],d=r[f+'Def'];return `<input type="number" step="any" min="0" ${f==='ratio'||f==='fake'?'max="100"':f==='drop'?'max="1" step="1"':''} class="${cls}${+v!==+d?' chg':''}" value="${+v}" data-cb="${kind}.${lv}.${f}" data-def="${+d}" data-base="${+v}" title="gốc ${+d}" aria-label="${kind} ${lv} ${f}">`}
