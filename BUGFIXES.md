@@ -2984,3 +2984,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Panel Giftcode chuyển sang bố cục xưởng: danh sách mã | quà dạng ô + sửa quà | sửa mã/lượt/hạn, khung xem thông báo trong game, cảnh báo số ô hành trang và vật phẩm trùng (trong game chỉ dòng cuối được tính); thêm nút Nhân bản.
 - Panel Tỉ lệ rơi chuyển sang bố cục xưởng: nơi rơi (quái theo khu / boss / số liệu thực tế) | món rơi dạng ô | sửa tỉ lệ có tính 1/N và trung bình mỗi 1000 lần, nút Về gốc.
 - Panel Ngọc Rồng Sao Đen chuyển sang bố cục xưởng: danh sách giải (hôm nay / sắp diễn ra / đã qua) | phần thưởng dạng ô + sửa | sửa tên, ngày, top bang & người chơi; bỏ emoji trang trí ở ô số liệu; bảng kết quả trận giữ nguyên bên dưới.
+- Panel Sự kiện theo mùa chuyển sang bố cục xưởng: danh sách sự kiện (chính / phụ) | thông tin, món đổi dạng ô, bảng đua top | bật / tắt / tự động / chốt top, hẹn ngày cho sự kiện phụ, nạp lại và giả lập ngày.
