@@ -2963,3 +2963,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Panel > Sửa boss: chỉnh tên, hệ, bản đồ, hồi sinh, trang phục (xem trước nhân vật + đội), HP/sức đánh, thoại, kỹ năng từng dạng biến hình; lưu vào bảng boss_override, áp dụng từ lần boss xuất hiện sau.
 - Panel > Sửa boss: bảng kỹ năng kiểu bảng tính (bấm dòng để chọn, sửa thẳng trong ô), nút nhanh Chưởng / Khiên+Hồi / Tự Sát, nút + Skill / Xóa dòng đang chọn / Xóa hết.
 - Panel > Sửa boss: bảng kỹ năng có icon kỹ năng (icon_id trong skill_template) cạnh tên.
+- Panel > Sửa boss: danh sách chọn kỹ năng tự làm, có icon từng kỹ năng (Esc / bấm ra ngoài để đóng).
