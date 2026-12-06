@@ -1784,6 +1784,8 @@ public class Dot139Migration {
             update(con, "update item_box_reward set perm_rate = 0.1 where item_id = 2075 and hsd_days <> ''");
             update(con, "insert into server_migration (name) values ('nappa_aura_vv_01')");
         }
+        // hình thú cưỡi anh gửi (mount_66_77.zip): Hộp bút bay mount_66 (4 khung, lớp 1 rỗng), mây ngọc rồng mount_77 lớp 1 (4 khung)
+        update(con, "update img_by_name set n_frame = 4 where NAME in ('mount_77_0', 'mount_77_1') and n_frame <> 4");
     }
 
     /**
