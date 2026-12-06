@@ -2989,3 +2989,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Panel: gộp trang Tỉ lệ rơi vào Quái và Sửa boss. Quái có mục "Rơi chung mọi quái" (tỉ lệ theo khu + boss không có trong Sửa boss, sửa được, đặt lại số liệu đếm) và mỗi quái hiện rơi đồ thực tế; Sửa boss có khối Rơi đồ (sửa tỉ lệ từng món, số liệu thực tế, số dòng Thưởng boss). Bỏ mục Tỉ lệ rơi khỏi menu, link #drops cũ chuyển sang Quái.
 - Panel Mùa VIP Tori Bot chuyển sang bố cục xưởng: gói VIP 1-4 | giá, tặng đệ tử, quà dạng ô + sửa quà | cấu hình mùa, lưu, danh sách người chơi có VIP.
 - Panel Sửa boss: Rơi đồ chuyển sang tab riêng ở cột phải (Kỹ năng / Rơi đồ) cho trang đỡ dài.
+- Panel Nhiệm vụ KOL chuyển sang bố cục xưởng: danh sách nhiệm vụ | loại, số lượng, mô tả, quà thường / VIP dạng ô + sửa, đổi thứ tự | đợt, ngọc mở VIP, Lưu tất cả; bảng tiến độ người chơi ở dưới.
