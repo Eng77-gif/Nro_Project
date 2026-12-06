@@ -75,11 +75,13 @@ public class WebServer {
         return !w.conf("web.payos.client_id").isEmpty() && !w.conf("web.payos.api_key").isEmpty() && !w.conf("web.payos.checksum_key").isEmpty();
     }
 
+    /** json == null: GET (xem trạng thái link), còn lại POST. */
     private static JsonObject payosCall(String path, String json) throws Exception {
         WebServer w = gI();
-        HttpResponse<String> res = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build().send(HttpRequest.newBuilder(URI.create(PAYOS + path))
-                .timeout(Duration.ofSeconds(25)).header("Content-Type", "application/json").header("x-client-id", w.conf("web.payos.client_id"))
-                .header("x-api-key", w.conf("web.payos.api_key")).POST(HttpRequest.BodyPublishers.ofString(json)).build(), HttpResponse.BodyHandlers.ofString());
+        HttpRequest.Builder rq = HttpRequest.newBuilder(URI.create(PAYOS + path)).timeout(Duration.ofSeconds(25)).header("Content-Type", "application/json")
+                .header("x-client-id", w.conf("web.payos.client_id")).header("x-api-key", w.conf("web.payos.api_key"));
+        HttpResponse<String> res = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build().send(
+                json == null ? rq.GET().build() : rq.POST(HttpRequest.BodyPublishers.ofString(json)).build(), HttpResponse.BodyHandlers.ofString());
         try {
             return new JsonParser().parse(res.body()).getAsJsonObject();
         } catch (Exception e) {
@@ -160,6 +162,11 @@ public class WebServer {
             }));
             http.createContext("/", this::handle);
             http.start();
+            java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "payOS tu duyet");
+                t.setDaemon(true);
+                return t;
+            }).scheduleWithFixedDelay(WebServer::payosPoll, 20, 15, java.util.concurrent.TimeUnit.SECONDS);
             Logger.success("Web người chơi: http://<ip máy chủ>:" + port + "/\n");
         } catch (Exception e) {
             Logger.error("Không mở được web người chơi: " + e.getMessage() + "\n");
@@ -998,14 +1005,19 @@ public class WebServer {
             send(ex, 401, Map.of("success", false, "message", "sai chữ ký"));
             return;
         }
+        String result = payosPaid(d);
+        send(ex, 200, Map.of("success", true, "message", result));
+    }
+
+    /** Ghi nhận 1 khoản payOS đã nhận tiền (webhook hoặc tự hỏi payOS) rồi duyệt đúng 1 lần (khoá theo orderCode trong web_bank_txn). */
+    private static String payosPaid(JsonObject d) throws Exception {
         String link = d.get("paymentLinkId") == null || d.get("paymentLinkId").isJsonNull() ? "" : d.get("paymentLinkId").getAsString();
         long order = d.get("orderCode").getAsLong(), amount = d.get("amount").getAsLong();
         String content = d.get("description") == null || d.get("description").isJsonNull() ? "" : d.get("description").getAsString();
         List<Map<String, Object>> r = PanelApi.rows("select id, amount, status from web_topup where method = 'bank' and payos_link = ?", link);
         if (r.isEmpty()) { // payOS gọi thử khi đăng ký webhook (dữ liệu mẫu), hoặc link không phải của server này
             hookLog(200, "Webhook thử / không có yêu cầu nạp cho link " + link + " (đơn " + order + ")");
-            send(ex, 200, Map.of("success", true, "message", "OK"));
-            return;
+            return "OK";
         }
         int id = intv(r.get(0).get("id"));
         try {
@@ -1017,8 +1029,7 @@ public class WebServer {
                 throw dup;
             }
             hookLog(200, "Đơn " + order + " đã xử lý trước đó (payOS gửi lại)");
-            send(ex, 200, Map.of("success", true, "message", "đã xử lý trước đó"));
-            return;
+            return "đã xử lý trước đó";
         }
         String result;
         if (amount <= 0) {
@@ -1036,7 +1047,49 @@ public class WebServer {
         }
         PanelApi.update("update web_bank_txn set result = ? where sepay_id = ?", result, order);
         hookLog(200, "Đơn " + order + " NAP" + id + " (" + amount + "đ): " + result);
-        send(ex, 200, Map.of("success", true, "message", result));
+        return result;
+    }
+
+    /**
+     * Tự duyệt không cần webhook (máy chủ Termux / mạng nhà không nhận được webhook): cứ 15 giây hỏi payOS các yêu cầu chuyển khoản
+     * đang chờ trong 15 phút gần nhất. Đã trả → duyệt như webhook; payOS báo huỷ / hết hạn → đánh dấu huỷ.
+     */
+    private static void payosPoll() {
+        if (!payosOn()) {
+            return;
+        }
+        try {
+            for (Map<String, Object> r : PanelApi.rows("select id, payos_link from web_topup where method = 'bank' and status = 0 and payos_link is not null"
+                    + " and created_at > now() - interval 15 minute")) {
+                JsonObject res = payosCall("/v2/payment-requests/" + str(r.get("payos_link")), null);
+                if (res.get("data") == null || !res.get("data").isJsonObject()) {
+                    continue;
+                }
+                JsonObject l = res.getAsJsonObject("data");
+                String st = l.get("status") == null ? "" : l.get("status").getAsString();
+                long paid = l.get("amountPaid") == null || l.get("amountPaid").isJsonNull() ? 0 : l.get("amountPaid").getAsLong();
+                if ("PAID".equals(st) && paid > 0) {
+                    JsonObject d = new JsonObject();
+                    d.addProperty("paymentLinkId", str(r.get("payos_link")));
+                    d.add("orderCode", l.get("orderCode"));
+                    d.addProperty("amount", paid);
+                    if (l.get("transactions") != null && l.get("transactions").isJsonArray() && l.getAsJsonArray("transactions").size() > 0) {
+                        JsonObject t = l.getAsJsonArray("transactions").get(0).getAsJsonObject();
+                        for (String k : new String[]{"description", "accountNumber", "reference", "transactionDateTime"}) {
+                            if (t.get(k) != null && !t.get(k).isJsonNull()) {
+                                d.add(k, t.get(k));
+                            }
+                        }
+                    }
+                    payosPaid(d);
+                } else if ("CANCELLED".equals(st) || "EXPIRED".equals(st)) {
+                    PanelApi.update("update web_topup set status = 2, note = ?, updated_at = now() where id = ? and status = 0",
+                            "CANCELLED".equals(st) ? "Đã huỷ thanh toán" : "Hết thời gian thanh toán (10 phút)", r.get("id"));
+                }
+            }
+        } catch (Exception e) {
+            Logger.error("payOS tự kiểm tra: " + e.getMessage() + "\n");
+        }
     }
 
     /** Thẻ đúng (1) hoặc sai mệnh giá (2): cộng theo mệnh giá thật nhân tỉ lệ web.card.rate %. */
