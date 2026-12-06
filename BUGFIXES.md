@@ -2968,3 +2968,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Panel > Sửa boss: sân khấu trùm có hiệu ứng chiêu (nút Xem chiêu từng kỹ năng / Tự động): chưởng, super kamejoko, liên hoàn chưởng, QCKK, laze, tự phát nổ, khiên, biến khỉ (đổi hình khỉ thật), kaioken (hiệu ứng 1027 của server), tái tạo; ảnh chiêu lấy từ client (data/panel/skillfx).
 - Panel > Vật phẩm: làm lại kiểu xưởng (danh sách có icon + lọc loại | thông tin, mặc thử lên nhân vật 3 hành tinh, chỉ số khi tạo, ai đang có | bảng chỉ số mặc định sửa trực tiếp, Lưu Database).
 - Panel > Quái: làm lại kiểu xưởng (danh sách có hình quái | chỉ số + hình động từng khung đọc từ data/mob | bảng bản đồ xuất hiện với số con, HP, cấp).
+- Panel > Cửa hàng: làm lại kiểu xưởng (shop / tab theo NPC có avatar | quầy hàng dạng ô icon + giá như trong game, nhãn mới / ẩn | sửa món đang chọn, đổi vật phẩm, thêm / xoá, Lưu Database nạp lại shop).
