@@ -2964,3 +2964,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Panel > Sửa boss: bảng kỹ năng kiểu bảng tính (bấm dòng để chọn, sửa thẳng trong ô), nút nhanh Chưởng / Khiên+Hồi / Tự Sát, nút + Skill / Xóa dòng đang chọn / Xóa hết.
 - Panel > Sửa boss: bảng kỹ năng có icon kỹ năng (icon_id trong skill_template) cạnh tên.
 - Panel > Sửa boss: danh sách chọn kỹ năng tự làm, có icon từng kỹ năng (Esc / bấm ra ngoài để đóng).
+- Boss dùng chiêu đặc biệt mượt: QCKK / laze / tự phát nổ gồng đủ thời gian rồi mới tung (không đổi chiêu giữa chừng, bỏ Thread.sleep chặn luồng boss), super kamejoko / liên hoàn chưởng không còn lỗi msg null, không biến khỉ / bật khiên / tái tạo chồng, kaioken không tự trừ máu boss, tự phát nổ là đòn cuối khi ≤ 30% HP, ưu tiên chiêu đặc biệt 1/3 số lần khi đã hồi; panel điền sẵn thời gian hồi gốc của chiêu.

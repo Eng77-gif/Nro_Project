@@ -1135,7 +1135,7 @@ function skPick(anchor,sk,cur,done){let pop=$('#skpop');if(pop){pop.remove();if(
   addEventListener('pointerdown',out,true);addEventListener('keydown',key,true);addEventListener('scroll',sc,true);
   pop.querySelectorAll('button').forEach(b=>b.onclick=()=>{close();done(+b.dataset.v)});(pop.querySelector('.on')||pop.firstChild).scrollIntoView({block:'center'});(pop.querySelector('.on')||pop.firstChild).focus()}
 function beSkills(){const e=beF().edit,d=beF().def,seen=new Set(),sk=BE.skills.filter(s=>!seen.has(+s.id)&&seen.add(+s.id)),
-   skLbl=id=>{const t=sk.find(x=>+x.id===+id);return `${icon(t?t.icon_id:-1)}<span class="nm">${t?esc(t.name):'Kỹ năng'} (${id})</span>`};
+   cdOf=(id,lv)=>{const c=(sk.find(x=>+x.id===+id)||{}).cds||[];return c.length?c[Math.min(lv,c.length)-1]:1000},skLbl=id=>{const t=sk.find(x=>+x.id===+id);return `${icon(t?t.icon_id:-1)}<span class="nm">${t?esc(t.name):'Kỹ năng'} (${id})</span>`};
   if(BE.sel>=e.skills.length)BE.sel=e.skills.length-1;
   $('#beright').innerHTML=`<h4>KỸ NĂNG — F${BE.lv}</h4><div class="seg"><button data-pre="chuong">Chưởng</button><button data-pre="khien">Khiên+Hồi</button><button data-pre="tusat">Tự Sát</button></div>
    <div class="skw"><table class="sk"><thead><tr><th>Kỹ Năng</th><th>Lv (1-7)</th><th>Hồi (ms)</th></tr></thead><tbody>${e.skills.map((s,i)=>`<tr data-row="${i}" class="${i===BE.sel?'sel':''}"><td><button type="button" class="skc" data-pick="${i}" aria-haspopup="listbox" aria-label="Đổi kỹ năng">${skLbl(s[0])}<span class="car">▾</span></button></td><td><input type="number" min="1" max="7" data-si="${i}" data-k="1" value="${s[1]}" aria-label="Cấp"></td><td><input type="number" min="0" step="100" data-si="${i}" data-k="2" value="${s[2]??1000}" aria-label="Hồi chiêu"></td></tr>`).join('')}</tbody></table>${e.skills.length?'':'<p class="mute" style="text-align:center;font-size:12px">Chưa có kỹ năng</p>'}</div>
@@ -1143,11 +1143,11 @@ function beSkills(){const e=beF().edit,d=beF().def,seen=new Set(),sk=BE.skills.f
    <p class="mute" style="font-size:11.5px;margin:0">${JSON.stringify(e.skills)!==JSON.stringify(d.skills)?'Đã khác số gốc — bấm Lưu dạng ở giữa để áp.':'Giống số gốc.'}</p>`;
   document.querySelectorAll('#beright tr[data-row]').forEach(r=>r.onclick=()=>{if(BE.sel!==+r.dataset.row){BE.sel=+r.dataset.row;document.querySelectorAll('#beright tr[data-row]').forEach(x=>x.classList.toggle('sel',x===r));$('#bedel').disabled=false}});
   document.querySelectorAll('#beright [data-si]').forEach(i=>i.onchange=()=>{const s=e.skills[+i.dataset.si];while(s.length<3)s.push(1000);let v=+i.value;if(+i.dataset.k===1)v=Math.min(7,Math.max(1,v||1));if(+i.dataset.k===2)v=Math.max(0,v||0);s[+i.dataset.k]=v;BE.sel=+i.dataset.si;beSkills()});
-  document.querySelectorAll('#beright [data-pre]').forEach(b=>b.onclick=()=>{BE_PRESET[b.dataset.pre].forEach(id=>{if(!e.skills.some(s=>+s[0]===id))e.skills.push([id,7,1000])});BE.sel=e.skills.length-1;beSkills()});
+  document.querySelectorAll('#beright [data-pre]').forEach(b=>b.onclick=()=>{BE_PRESET[b.dataset.pre].forEach(id=>{if(!e.skills.some(s=>+s[0]===id))e.skills.push([id,7,cdOf(id,7)])});BE.sel=e.skills.length-1;beSkills()});
   $('#bedel').onclick=()=>{if(BE.sel>=0){e.skills.splice(BE.sel,1);beSkills()}};
   document.querySelectorAll('#beright [data-pick]').forEach(btn=>btn.onclick=ev=>{ev.stopPropagation();const i=+btn.dataset.pick;BE.sel=i;document.querySelectorAll('#beright tr[data-row]').forEach(x=>x.classList.toggle('sel',+x.dataset.row===i));$('#bedel').disabled=false;
-    skPick(btn,sk,e.skills[i][0],id=>{e.skills[i][0]=id;beSkills()})});
-  $('#beadd').onclick=()=>{e.skills.push([sk[0]?+sk[0].id:0,7,1000]);BE.sel=e.skills.length-1;beSkills()};$('#beclr').onclick=()=>{if(confirm('Xoá hết kỹ năng của dạng này?')){e.skills=[];BE.sel=-1;beSkills()}}}
+    skPick(btn,sk,e.skills[i][0],id=>{const r=e.skills[i];r[0]=id;r[2]=cdOf(id,r[1]);beSkills()})});
+  $('#beadd').onclick=()=>{const id=sk[0]?+sk[0].id:0;e.skills.push([id,7,cdOf(id,7)]);BE.sel=e.skills.length-1;beSkills()};$('#beclr').onclick=()=>{if(confirm('Xoá hết kỹ năng của dạng này?')){e.skills=[];BE.sel=-1;beSkills()}}}
 
 /* ---------- đập đồ Bà Hạt Mít: tỉ lệ / chi phí (combine_rate), bố cục studio ---------- */
 let CB=null,CBK={},cbView='all',cbMul=100,ST={kind:'phale',lv:0,n:0,gold:0,gem:0,stone:0,sample:0,busy:0};

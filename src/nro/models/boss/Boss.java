@@ -237,6 +237,7 @@ public class Boss extends Player implements IBoss {
         }
         this.playerSkill.skills.clear();
         this.playerSkill.skillSelect = null;
+        this.playerSkill.prepareQCKK = this.playerSkill.prepareLaze = this.playerSkill.prepareTuSat = false;
         int[][] skillTemps = data[this.currentLevel].getSkillTemp();
         for (int[] skillTemp : skillTemps) {
             if (CONTROL_SKILLS.contains(skillTemp[0])) {
@@ -395,6 +396,9 @@ public class Boss extends Player implements IBoss {
             case ACTIVE -> {
                 this.chatM();
                 if (this.effectSkill.isCharging && !Util.isTrue(1, 20) || this.effectSkill.useTroi) {
+                    return;
+                }
+                if (this.updateCharge()) {
                     return;
                 }
                 this.active();
@@ -611,9 +615,16 @@ public class Boss extends Player implements IBoss {
                 if (pl == null || pl.isDie()) {
                     return;
                 }
-                this.playerSkill.skillSelect = this.playerSkill.skills.get(Util.nextInt(0, this.playerSkill.skills.size() - 1));
+                Skill pick = this.pickSkill();
+                if (pick == null) { // mọi chiêu đang hồi: áp sát chờ
+                    if (Util.isTrue(1, 2)) {
+                        this.moveToPlayer(pl);
+                    }
+                    return;
+                }
+                this.playerSkill.skillSelect = pick;
                 if (Util.getDistance(this, pl) <= this.getRangeCanAttackWithSkillSelect()) {
-                    if (Util.isTrue(5, 20)) {
+                    if (BASIC_SKILLS.contains((int) pick.template.id) && Util.isTrue(5, 20)) { // chiêu đặc biệt: đứng yên tung chiêu
                         if (SkillUtil.isUseSkillChuong(this)) {
                             this.moveTo(pl.location.x + (Util.getOne(-1, 1) * Util.nextInt(20, 200)),
                                     Util.nextInt(10) % 2 == 0 ? pl.location.y : pl.location.y - Util.nextInt(0, 70));
@@ -642,8 +653,92 @@ public class Boss extends Player implements IBoss {
         }
     }
 
+    /** chiêu đấm / chưởng thường; còn lại là chiêu đặc biệt (super kamejoko, QCKK, laze, biến khỉ, khiên, tự phát nổ...) */
+    static final java.util.Set<Integer> BASIC_SKILLS = java.util.Set.of((int) Skill.DRAGON, (int) Skill.DEMON, (int) Skill.GALICK,
+            (int) Skill.KAMEJOKO, (int) Skill.MASENKO, (int) Skill.ANTOMIC, (int) Skill.LIEN_HOAN);
+
+    /** Chiêu buff / biến hình chỉ dùng khi có tác dụng: không biến khỉ chồng, không bật khiên khi đang có khiên...
+     *  smart = boss tự chọn chiêu (thêm điều kiện HP); false = boss có kịch bản riêng gọi thẳng chiêu (chỉ chặn dùng chồng). */
+    public static boolean usefulNow(Player p, Skill s, boolean smart) {
+        if (s == null || s.template == null || p.effectSkill == null || p.nPoint == null) {
+            return false;
+        }
+        return switch (s.template.id) {
+            case Skill.BIEN_KHI -> !p.effectSkill.isMonkey;
+            case Skill.KHIEN_NANG_LUONG -> !p.effectSkill.isShielding;
+            case Skill.TAI_TAO_NANG_LUONG -> !p.effectSkill.isCharging && (!smart || p.nPoint.hp < p.nPoint.hpMax / 2);
+            case Skill.DE_TRUNG -> p.mobMe == null;
+            case Skill.HUYT_SAO -> p.effectSkill.tiLeHPHuytSao == 0;
+            case Skill.TU_SAT -> !smart || p.playerSkill.prepareTuSat || p.nPoint.hp <= p.nPoint.hpMax * 3 / 10; // đòn cuối khi còn ≤ 30% HP
+            case Skill.TRI_THUONG -> !smart; // hồi máu cả người chơi đứng gần: boss không tự chọn
+            default -> true;
+        };
+    }
+
+    /** Chọn chiêu đã hồi xong và đang có tác dụng; có chiêu đặc biệt sẵn sàng thì 1/3 số lần ưu tiên nó. */
+    protected Skill pickSkill() {
+        List<Skill> ready = new java.util.ArrayList<>(), special = new java.util.ArrayList<>();
+        for (Skill s : this.playerSkill.skills) {
+            if (usefulNow(this, s, true) && Util.canDoWithTime(s.lastTimeUseThisSkill, s.coolDown - 50)) {
+                ready.add(s);
+                if (!BASIC_SKILLS.contains((int) s.template.id)) {
+                    special.add(s);
+                }
+            }
+        }
+        if (ready.isEmpty()) {
+            return null;
+        }
+        List<Skill> from = !special.isEmpty() && Util.isTrue(1, 3) ? special : ready;
+        return from.get(Util.nextInt(0, from.size() - 1));
+    }
+
+    /** Đang gồng QCKK / laze / tự phát nổ: đứng gồng đủ thời gian rồi tung đúng chiêu đó (không đổi chiêu giữa chừng). */
+    protected boolean updateCharge() {
+        var ps = this.playerSkill;
+        int id;
+        long start;
+        int wait;
+        if (ps.prepareQCKK) {
+            id = Skill.QUA_CAU_KENH_KHI; start = ps.lastTimePrepareQCKK; wait = 4000;
+        } else if (ps.prepareLaze) {
+            id = Skill.MAKANKOSAPPO; start = ps.lastTimePrepareLaze; wait = 3000;
+        } else if (ps.prepareTuSat) {
+            id = Skill.TU_SAT; start = ps.lastTimePrepareTuSat; wait = 2000;
+        } else {
+            return false;
+        }
+        if (!Util.canDoWithTime(start, wait)) {
+            return true;
+        }
+        Skill s = null;
+        for (Skill x : ps.skills) {
+            if (x.template.id == id) {
+                s = x;
+            }
+        }
+        Player pl = this.getPlayerAttack();
+        if (s != null && (id == Skill.TU_SAT || pl != null && !pl.isDie())) {
+            ps.skillSelect = s;
+            SkillService.gI().useSkill(this, id == Skill.TU_SAT ? null : pl, null, -1, null);
+        }
+        ps.prepareQCKK = ps.prepareLaze = ps.prepareTuSat = false; // mất mục tiêu / không tung được: huỷ gồng
+        return true;
+    }
+
     protected int getRangeCanAttackWithSkillSelect() {
         int skillId = this.playerSkill.skillSelect.template.id;
+        switch (skillId) {
+            case Skill.BIEN_KHI, Skill.KHIEN_NANG_LUONG, Skill.TAI_TAO_NANG_LUONG, Skill.DE_TRUNG, Skill.HUYT_SAO -> {
+                return Integer.MAX_VALUE; // buff bản thân: dùng ở đâu cũng được
+            }
+            case Skill.SUPER_KAME, Skill.LIEN_HOAN_CHUONG -> {
+                return 400;
+            }
+            case Skill.TU_SAT -> {
+                return Skill.RANGE_ATTACK_CHIEU_DAM * 2; // áp sát rồi mới nổ
+            }
+        }
         if (skillId == Skill.KAMEJOKO || skillId == Skill.MASENKO || skillId == Skill.ANTOMIC) {
             return Skill.RANGE_ATTACK_CHIEU_CHUONG;
         } else if (skillId == Skill.DRAGON || skillId == Skill.DEMON || skillId == Skill.GALICK || skillId == Skill.LIEN_HOAN || skillId == Skill.KAIOKEN) {

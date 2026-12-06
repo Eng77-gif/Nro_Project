@@ -81,6 +81,9 @@ public class SkillService {
         if (player.playerSkill == null) {
             return false;
         }
+        if (player.isBoss && !nro.models.boss.Boss.usefulNow(player, player.playerSkill.skillSelect, false)) {
+            return false; // boss: không biến khỉ chồng, không bật khiên khi đang có khiên...
+        }
         if (player.playerSkill.skillSelect.template.type == 2 && canUseSkillWithMana(player) && canUseSkillWithCooldown(player)) {
             useSkillBuffToPlayer(player, plTarget);
             return true;
@@ -135,6 +138,7 @@ public class SkillService {
                     y = (short) mobTarget.location.y;
                 }
                 dir = (byte) (dx > x ? -1 : 1);
+                status = 20; // boss / đệ tự ra chiêu: bắt đầu gồng như người chơi bấm
             }
             switch (skillId) {
                 case Skill.SUPER_KAME, Skill.LIEN_HOAN_CHUONG, Skill.MA_PHONG_BA -> {
@@ -406,7 +410,9 @@ public class SkillService {
                 } else if (player.setClothes.thanVuTruKaio == 5) {
                     hpUse = player.nPoint.hpMax / 100 * 3;
                 }
-                if (player.nPoint.hp <= hpUse) {
+                if (player.isBoss) { // boss không tự trừ máu (nếu không sẽ tự đánh mình chết dần)
+                    Service.gI().sendEffAllPlayer(player, 1027, 1, -1, 20);
+                } else if (player.nPoint.hp <= hpUse) {
                     break;
                 } else {
                     Service.gI().sendEffAllPlayer(player, 1027, 1, -1, 20);
@@ -739,7 +745,7 @@ public class SkillService {
                         player.playerSkill.prepareTuSat = false;
                         return;
                     }
-                    if (player.isBoss || player.isPet) {
+                    if (player.isPet) { // boss đã gồng đủ 2 giây trong Boss.updateCharge, không chặn luồng
                         try {
                             Thread.sleep(1500);
                         } catch (InterruptedException e) {

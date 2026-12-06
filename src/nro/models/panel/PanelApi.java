@@ -348,7 +348,18 @@ public class PanelApi {
                 nro.models.boss.BossOverrides.reset(intv(b.get("id")), b.get("lv") == null ? -1 : intv(b.get("lv")));
                 yield Map.of("ok", true, "note", "Đã về số gốc, áp dụng từ lần boss xuất hiện sau");
             }
-            case "boss/edit/skills" -> rows("select id, name, icon_id from skill_template order by id");
+            case "boss/edit/skills" -> { // kèm thời gian hồi gốc từng cấp (cds) để panel điền sẵn
+                List<Map<String, Object>> sr = rows("select id, name, icon_id from skill_template order by id");
+                for (Map<String, Object> m : sr) {
+                    List<Integer> cds = new ArrayList<>();
+                    List<nro.models.skill.Skill> ls = nro.models.utils.SkillUtil.findSkills(((Number) m.get("id")).intValue());
+                    if (ls != null) {
+                        ls.forEach(k -> cds.add(k.coolDown));
+                    }
+                    m.put("cds", cds);
+                }
+                yield sr;
+            }
             case "boss/parts" -> { // dữ liệu part (đầu / thân / chân) để vẽ boss trên panel
                 List<Integer> ids = new ArrayList<>();
                 for (String x : str(q.get("ids")).split(",")) {
