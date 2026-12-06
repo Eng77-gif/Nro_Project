@@ -81,4 +81,11 @@ public class BossData {
         this(name, gender, outfit, dame, hp, mapJoin, skillTemp, textS, textM, textE, secondsRest);
         this.typeAppear = typeAppear;
     }
+
+    /** Bản sao nông (panel > Boss ghép số đã sửa vào bản sao, không đụng dữ liệu gốc dùng chung). */
+    public BossData copy() {
+        BossData d = new BossData(name, gender, outfit, dame, hp, mapJoin, skillTemp, textS, textM, textE, secondsRest, bossesAppearTogether);
+        d.typeAppear = typeAppear;
+        return d;
+    }
 }

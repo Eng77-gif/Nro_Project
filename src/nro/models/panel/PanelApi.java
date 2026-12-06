@@ -336,6 +336,28 @@ public class PanelApi {
             case "boss/remove" -> bossRemove(b);
             case "boss/respawn" -> bossRespawn(b);
             case "boss/templates" -> bossTemplates();
+            case "boss/edit/list" -> nro.models.boss.BossOverrides.list();
+            case "boss/edit/get" -> nro.models.boss.BossOverrides.get(intv(q.get("id")));
+            case "boss/edit/save" -> {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> data = (Map<String, Object>) b.get("data");
+                nro.models.boss.BossOverrides.save(intv(b.get("id")), intv(b.get("lv")), data);
+                yield Map.of("ok", true, "note", "Đã lưu, áp dụng từ lần boss xuất hiện sau");
+            }
+            case "boss/edit/reset" -> {
+                nro.models.boss.BossOverrides.reset(intv(b.get("id")), b.get("lv") == null ? -1 : intv(b.get("lv")));
+                yield Map.of("ok", true, "note", "Đã về số gốc, áp dụng từ lần boss xuất hiện sau");
+            }
+            case "boss/edit/skills" -> rows("select id, name, icon_id from skill_template order by id");
+            case "boss/parts" -> { // dữ liệu part (đầu / thân / chân) để vẽ boss trên panel
+                List<Integer> ids = new ArrayList<>();
+                for (String x : str(q.get("ids")).split(",")) {
+                    if (x.matches("\\d{1,6}") && ids.size() < 80) {
+                        ids.add(Integer.parseInt(x));
+                    }
+                }
+                yield ids.isEmpty() ? List.of() : rows("select id, TYPE type, DATA data from part where id in (" + String.join(",", java.util.Collections.nCopies(ids.size(), "?")) + ")", ids.toArray());
+            }
             case "notify" -> notify(b);
             case "maintenance" -> maintenance(b);
             case "backup" -> nro.models.data.SqlBackup.status();

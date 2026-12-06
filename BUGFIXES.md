@@ -2960,3 +2960,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Panel > Đập đồ: bỏ icon trang trí ở tiêu đề / nút / thông báo (giữ sao chỉ cấp).
 - Panel > Đập đồ: bỏ nút Monte-Carlo trùng (giữ Test Monte-Carlo).
 - Panel > Đập đồ: nút Chọn đồ mẫu (tìm trong kho vật phẩm của server theo tên/mã, có icon, nhớ lựa chọn trong trình duyệt); nhãn đe không còn đè lên hình.
+- Panel > Sửa boss: chỉnh tên, hệ, bản đồ, hồi sinh, trang phục (xem trước nhân vật + đội), HP/sức đánh, thoại, kỹ năng từng dạng biến hình; lưu vào bảng boss_override, áp dụng từ lần boss xuất hiện sau.

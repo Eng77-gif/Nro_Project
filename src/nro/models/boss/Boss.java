@@ -66,6 +66,7 @@ public class Boss extends Player implements IBoss {
 
     public int currentLevel = -1;
     public final BossData[] data;
+    private final BossData[] dataDef; // số gốc trong code
 
     public BossStatus bossStatus;
 
@@ -123,7 +124,12 @@ public class Boss extends Player implements IBoss {
         if (data == null || data.length == 0) {
             throw new Exception("Dữ liệu boss không hợp lệ");
         }
-        this.data = data;
+        this.dataDef = data.clone();
+        BossOverrides.register(id, this.dataDef);
+        this.data = data.clone(); // bản riêng: panel > Boss ghép số đã sửa vào đây
+        for (int i = 0; i < this.data.length; i++) {
+            this.data[i] = BossOverrides.merged(id, i, this.dataDef[i]);
+        }
         this.secondsRest = this.data[0].getSecondsRest();
         this.bossStatus = BossStatus.REST;
         BossManager.gI().addBoss(this);
@@ -150,7 +156,12 @@ public class Boss extends Player implements IBoss {
         if (data == null || data.length == 0) {
             throw new Exception("Dữ liệu boss không hợp lệ");
         }
-        this.data = data;
+        this.dataDef = data.clone();
+        BossOverrides.register(id, this.dataDef);
+        this.data = data.clone(); // bản riêng: panel > Boss ghép số đã sửa vào đây
+        for (int i = 0; i < this.data.length; i++) {
+            this.data[i] = BossOverrides.merged(id, i, this.dataDef[i]);
+        }
         this.secondsRest = this.data[0].getSecondsRest();
         this.bossStatus = BossStatus.REST;
         switch (bossType) {
@@ -201,6 +212,9 @@ public class Boss extends Player implements IBoss {
 
     @Override
     public void initBase() {
+        // số chỉnh trên panel > Boss: áp từ lần xuất hiện / biến hình này
+        this.data[this.currentLevel] = BossOverrides.merged((int) this.id, this.currentLevel, this.dataDef[this.currentLevel]);
+        this.secondsRest = BossOverrides.merged((int) this.id, 0, this.dataDef[0]).getSecondsRest();
         BossData data = this.data[this.currentLevel];
         this.name = String.format(data.getName(), Util.nextInt(0, 100));
         this.gender = data.getGender();
