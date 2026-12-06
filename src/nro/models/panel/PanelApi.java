@@ -264,8 +264,8 @@ public class PanelApi {
                     "from web_bank_txn where (content like ? escape '!' or ifnull(reference_code,'') like ? escape '!')" + ("1".equals(q.get("unmatched")) ? " and topup_id is null" : ""),
                     "id desc", like(q), like(q));
             case "web/topup/approve" -> webTopupApprove(b);
-            case "web/sepay/log" -> Map.of("log", new ArrayList<>(nro.models.web.WebServer.SEPAY_LOG));
-            case "web/sepay/test" -> nro.models.web.WebServer.testSepay();
+            case "web/payos/log" -> Map.of("log", new ArrayList<>(nro.models.web.WebServer.HOOK_LOG));
+            case "web/payos/webhook" -> nro.models.web.WebServer.payosWebhook();
             case "drops" -> { // tỉ lệ rơi theo vật phẩm (chỉnh được) + số đếm thực tế
                 Map<String, Object> dr = new LinkedHashMap<>(nro.models.services.DropStats.report());
                 dr.put("rates", nro.models.services.DropRates.list());
@@ -2382,8 +2382,8 @@ public class PanelApi {
 
     private static final List<String> EDITABLE = List.of("server.name", "server.expserver", "server.maxplayer", "server.maxperip", "server.waitlogin",
             "panel.port", "panel.host", "panel.user", "panel.pass", "panel.enable", "admin.xuyengiap", "event.active",
-            "web.download.apk", "web.download.pc", "web.download.ios", "web.download.jar", "web.download.play", "web.bank.code", "web.bank.account", "web.bank.owner",
-            "web.sepay.apikey", "web.card.url", "web.card.partner_id", "web.card.partner_key", "web.card.rate", "web.nap.x3", "web.public.url",
+            "web.download.apk", "web.download.pc", "web.download.ios", "web.download.jar", "web.download.play",
+            "web.payos.client_id", "web.payos.api_key", "web.payos.checksum_key", "web.card.url", "web.card.partner_id", "web.card.partner_key", "web.card.rate", "web.nap.x3", "web.public.url",
             "web.turnstile.sitekey", "web.turnstile.secret");
 
     private static boolean secret(String k) {

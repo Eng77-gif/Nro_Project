@@ -291,6 +291,10 @@ public class Dot141Migration {
                 update(con, "update player_extra set ql_points = 0 where ql_points > 0");
                 update(con, "insert into server_migration (name) values ('top_quy_lao_o_chi_chi')");
             }
+            if (!exists(con, "select 1 from server_migration where name = 'payos_link'")) { // nạp chuyển khoản qua payOS: mã link thanh toán của yêu cầu
+                update(con, "alter table web_topup add column payos_link varchar(64) null");
+                update(con, "insert into server_migration (name) values ('payos_link')");
+            }
         } catch (Exception e) {
             Logger.error("Đợt 141: " + e.getMessage() + "\n");
         }

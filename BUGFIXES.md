@@ -2942,3 +2942,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - nro_termux.sh: playit/cloudflared/server chạy bằng setsid (util-linux) — trước đây Ctrl+C thoát menu nro tắt luôn playitd (log 'Received Ctrl+C'), cổng ngoài đóng.
 - nro_termux.sh: mở ra ngoài quay lại bore.pub (playit miễn phí không chuyển TCP của game, tunnel TCP phải trả phí); giữ cổng bore cố định trong .termux_public, lần đầu tự chọn, bị chiếm mới đổi.
 - nro_termux.sh: bore.pub không vào được (timeout) thì tự thử serveo.net, giữ cùng cổng; chỉ đổi cổng khi bị chiếm.
+- Nạp chuyển khoản trên web dùng payOS thay SePay: tạo link thanh toán payOS (QR + trang thanh toán), webhook /callback/payos kiểm chữ ký HMAC rồi tự duyệt theo paymentLinkId; panel có nút Đăng ký webhook; cấu hình web.payos.client_id/api_key/checksum_key thay web.bank.* và web.sepay.apikey.

@@ -3,6 +3,8 @@ package nro.models.web;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.reflect.TypeToken;
 import com.sun.net.httpserver.HttpExchange;
@@ -66,32 +68,68 @@ public class WebServer {
         return "true".equalsIgnoreCase(gI().conf("web.nap.x3"));
     }
 
-    /** Panel > Gửi thử webhook: gọi đúng link webhook công khai (web.public.url, vd Worker Cloudflare) như SePay. */
-    public static Map<String, Object> testSepay() {
-        String base = gI().conf("web.public.url").replaceAll("/+$", ""), key = gI().conf("web.sepay.apikey");
-        Map<String, Object> r = new LinkedHashMap<>();
-        r.put("url", base.isEmpty() ? "" : base + "/callback/sepay");
-        if (base.isEmpty()) {
-            r.put("ok", false);
-            r.put("message", "Chưa điền web.public.url (link trang web, vd https://nro-web.dov77471.workers.dev) ở panel > Cấu hình");
-            return r;
+    private static final String PAYOS = "https://api-merchant.payos.vn";
+
+    static boolean payosOn() {
+        WebServer w = gI();
+        return !w.conf("web.payos.client_id").isEmpty() && !w.conf("web.payos.api_key").isEmpty() && !w.conf("web.payos.checksum_key").isEmpty();
+    }
+
+    private static JsonObject payosCall(String path, String json) throws Exception {
+        WebServer w = gI();
+        HttpResponse<String> res = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build().send(HttpRequest.newBuilder(URI.create(PAYOS + path))
+                .timeout(Duration.ofSeconds(25)).header("Content-Type", "application/json").header("x-client-id", w.conf("web.payos.client_id"))
+                .header("x-api-key", w.conf("web.payos.api_key")).POST(HttpRequest.BodyPublishers.ofString(json)).build(), HttpResponse.BodyHandlers.ofString());
+        try {
+            return new JsonParser().parse(res.body()).getAsJsonObject();
+        } catch (Exception e) {
+            throw new Exception("payOS trả HTTP " + res.statusCode());
         }
-        if (key.isEmpty()) {
+    }
+
+    static String hmac(String key, String msg) throws Exception {
+        javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+        mac.init(new javax.crypto.spec.SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        StringBuilder sb = new StringBuilder();
+        for (byte x : mac.doFinal(msg.getBytes(StandardCharsets.UTF_8))) {
+            sb.append(String.format("%02x", x));
+        }
+        return sb.toString();
+    }
+
+    /** Chuỗi ký của payOS: các trường của data xếp theo tên, key=value nối bằng &, null -> rỗng. */
+    static String payosSignData(JsonObject d) {
+        StringBuilder sb = new StringBuilder();
+        for (String k : new java.util.TreeSet<>(d.keySet())) {
+            JsonElement v = d.get(k);
+            String sv = v == null || v.isJsonNull() ? "" : v.isJsonPrimitive() ? v.getAsString() : v.toString();
+            if (sv.equals("null") || sv.equals("undefined")) {
+                sv = "";
+            }
+            sb.append(sb.length() == 0 ? "" : "&").append(k).append('=').append(sv);
+        }
+        return sb.toString();
+    }
+
+    /** Panel > Đăng ký webhook: gửi link web.public.url/callback/payos cho payOS (payOS gọi thử ngay, server phải trả 200). */
+    public static Map<String, Object> payosWebhook() {
+        String base = gI().conf("web.public.url").replaceAll("/+$", "");
+        Map<String, Object> r = new LinkedHashMap<>();
+        r.put("url", base.isEmpty() ? "" : base + "/callback/payos");
+        if (base.isEmpty() || !payosOn()) {
             r.put("ok", false);
-            r.put("message", "Chưa điền web.sepay.apikey ở panel > Cấu hình");
+            r.put("message", base.isEmpty() ? "Chưa điền web.public.url (link trang web, vd https://nro-web.dov77471.workers.dev) ở panel > Cấu hình"
+                    : "Chưa điền đủ web.payos.client_id / api_key / checksum_key ở panel > Cấu hình");
             return r;
         }
         try {
-            HttpResponse<String> res = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build().send(HttpRequest.newBuilder(URI.create(base + "/callback/sepay"))
-                    .timeout(Duration.ofSeconds(20)).header("Content-Type", "application/json").header("Authorization", "Apikey " + key)
-                    .POST(HttpRequest.BodyPublishers.ofString("{\"test\":true}")).build(), HttpResponse.BodyHandlers.ofString());
-            boolean ok = res.statusCode() == 200 && res.body().contains("OK");
+            JsonObject res = payosCall("/confirm-webhook", GSON.toJson(Map.of("webhookUrl", base + "/callback/payos")));
+            boolean ok = "00".equals(str(res.get("code") == null ? "" : res.get("code").getAsString()));
             r.put("ok", ok);
-            r.put("message", ok ? "Webhook thông suốt: từ " + base + " về tới server, API Key đúng. Điền đúng link này ở SePay."
-                    : "Gọi được nhưng lỗi HTTP " + res.statusCode() + ": " + (res.body().length() > 200 ? res.body().substring(0, 200) : res.body()));
+            r.put("message", ok ? "Đã đăng ký webhook với payOS: " + base + "/callback/payos" : "payOS từ chối: " + res.get("desc"));
         } catch (Exception e) {
             r.put("ok", false);
-            r.put("message", "Không gọi được " + base + ": " + e.getMessage());
+            r.put("message", "Không gọi được payOS: " + e.getMessage());
         }
         return r;
     }
@@ -172,8 +210,8 @@ public class WebServer {
                 PanelServer.sendText(ex, 200, type, Files.readAllBytes(f.toPath()));
             } else if (path.equals("/callback/card")) {
                 cardCallback(ex);
-            } else if (path.equals("/callback/sepay")) {
-                sepayCallback(ex);
+            } else if (path.equals("/callback/payos")) {
+                payosCallback(ex);
             } else {
                 File f = new File("data/web/index.html");
                 if (!f.exists()) {
@@ -697,8 +735,7 @@ public class WebServer {
 
     private Map<String, Object> topupInfo() {
         Map<String, Object> m = new LinkedHashMap<>();
-        m.put("bank", conf("web.bank.code").isEmpty() || conf("web.bank.account").isEmpty() ? null
-                : Map.of("code", conf("web.bank.code"), "account", conf("web.bank.account"), "owner", conf("web.bank.owner")));
+        m.put("bank", payosOn() ? Map.of("payos", true) : null);
         m.put("card", true); // chưa có cổng gạch thẻ thì admin tự kiểm tra thẻ trên panel (Config.properties: "De trong partner = admin tu kiem tra the")
         m.put("cardAuto", !conf("web.card.partner_id").isEmpty() && !conf("web.card.partner_key").isEmpty());
         m.put("bankAmounts", List.of(10000, 20000, 50000, 100000, 200000, 500000, 1000000));
@@ -728,7 +765,7 @@ public class WebServer {
     }
 
     private Map<String, Object> topupBank(Session s, Map<String, Object> b) throws Exception {
-        if (conf("web.bank.code").isEmpty() || conf("web.bank.account").isEmpty()) {
+        if (!payosOn()) {
             throw new ApiError(400, "Máy chủ chưa mở nạp chuyển khoản");
         }
         int amount = intv(b.get("amount"));
@@ -738,12 +775,46 @@ public class WebServer {
         limit("topup:" + s.accountId, 3, 60_000L, "Tạo yêu cầu quá nhanh, đợi 1 phút");
         PanelApi.update("insert into web_topup (account_id, username, method, amount) values (?, ?, 'bank', ?)", s.accountId, s.username, amount);
         int id = intv(PanelApi.rows("select max(id) id from web_topup where account_id = ?", s.accountId).get(0).get("id"));
-        String memo = "NAP" + id + " " + s.username;
+        String memo = "NAP" + id; // payOS: nội dung tối đa 9 ký tự với tài khoản ngân hàng không liên kết
         PanelApi.update("update web_topup set note = ? where id = ?", memo, id);
         if (napAuto(s.username)) {
             approve(id, amount, "Tự duyệt (máy chủ local)");
+            return Map.of("ok", true, "id", id, "memo", memo, "amount", amount, "auto", true);
         }
-        return Map.of("ok", true, "id", id, "memo", memo, "amount", amount, "bank", conf("web.bank.code"), "account", conf("web.bank.account"), "owner", conf("web.bank.owner"));
+        String back = conf("web.public.url").replaceAll("/+$", "");
+        back = (back.isEmpty() ? "https://my.payos.vn" : back) + "/#/nap";
+        long order = System.currentTimeMillis(); // mã đơn payOS không được trùng, kể cả khi CSDL làm lại từ đầu
+        String sig = hmac(conf("web.payos.checksum_key"), "amount=" + amount + "&cancelUrl=" + back + "&description=" + memo + "&orderCode=" + order + "&returnUrl=" + back);
+        Map<String, Object> req = new LinkedHashMap<>();
+        req.put("orderCode", order);
+        req.put("amount", amount);
+        req.put("description", memo);
+        req.put("cancelUrl", back);
+        req.put("returnUrl", back);
+        req.put("signature", sig);
+        JsonObject res;
+        try {
+            res = payosCall("/v2/payment-requests", GSON.toJson(req));
+        } catch (Exception e) {
+            PanelApi.update("update web_topup set status = 2, note = ? where id = ? and status = 0", "Lỗi tạo mã payOS", id);
+            throw new ApiError(502, "Không tạo được mã thanh toán, thử lại sau");
+        }
+        JsonObject d = res.get("data") != null && res.get("data").isJsonObject() ? res.getAsJsonObject("data") : null;
+        if (d == null || !"00".equals(res.get("code").getAsString())) {
+            PanelApi.update("update web_topup set status = 2, note = ? where id = ? and status = 0", "payOS từ chối: " + res.get("desc"), id);
+            throw new ApiError(502, "payOS từ chối: " + (res.get("desc") == null ? "" : res.get("desc").getAsString()));
+        }
+        PanelApi.update("update web_topup set payos_link = ? where id = ?", d.get("paymentLinkId").getAsString(), id);
+        Map<String, Object> r = new LinkedHashMap<>();
+        r.put("ok", true);
+        r.put("id", id);
+        r.put("memo", d.get("description").getAsString());
+        r.put("amount", amount);
+        r.put("bank", d.get("bin").getAsString());
+        r.put("account", d.get("accountNumber").getAsString());
+        r.put("owner", d.get("accountName").getAsString());
+        r.put("checkout", d.get("checkoutUrl").getAsString());
+        return r;
     }
 
     private Map<String, Object> topupCard(Session s, Map<String, Object> b) throws Exception {
@@ -849,84 +920,81 @@ public class WebServer {
         send(ex, 200, Map.of("ok", true));
     }
 
-    private static final java.util.regex.Pattern NAP_CODE = java.util.regex.Pattern.compile("NAP\\s*(\\d{1,9})", java.util.regex.Pattern.CASE_INSENSITIVE);
 
-    /**
-     * Webhook SePay (web.sepay.apikey; ở SePay chọn chứng thực "API Key", gửi header "Authorization: Apikey <key>"): mỗi giao dịch
-     * tiền vào có nội dung "NAP<mã>" thì tự duyệt yêu cầu nạp chuyển khoản đó theo số tiền thật nhận được. Mọi giao dịch được lưu ở
-     * web_bank_txn theo mã giao dịch SePay để gửi lại nhiều lần cũng chỉ cộng 1 lần; giao dịch không khớp để admin xem trên panel.
-     */
-    /** 30 lần gọi webhook SePay gần nhất (cả lần bị từ chối) để xem trên panel. */
-    public static final java.util.Deque<Map<String, Object>> SEPAY_LOG = new java.util.concurrent.ConcurrentLinkedDeque<>();
+    /** 30 lần gọi webhook payOS gần nhất (cả lần bị từ chối) để xem trên panel. */
+    public static final java.util.Deque<Map<String, Object>> HOOK_LOG = new java.util.concurrent.ConcurrentLinkedDeque<>();
 
     private static void hookLog(int code, String msg) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("time", java.time.LocalDateTime.now().withNano(0).toString().replace('T', ' '));
         m.put("code", code);
         m.put("message", msg);
-        SEPAY_LOG.addFirst(m);
-        while (SEPAY_LOG.size() > 30) {
-            SEPAY_LOG.pollLast();
+        HOOK_LOG.addFirst(m);
+        while (HOOK_LOG.size() > 30) {
+            HOOK_LOG.pollLast();
         }
     }
 
-    private void sepayCallback(HttpExchange ex) throws Exception {
-        String key = conf("web.sepay.apikey"), auth = Objects.toString(ex.getRequestHeaders().getFirst("Authorization"), "").trim();
-        String given = auth.toLowerCase().startsWith("apikey ") ? auth.substring(7).trim() : auth;
-        if (key.isEmpty() || !"POST".equals(ex.getRequestMethod())
-                || !MessageDigest.isEqual(key.getBytes(StandardCharsets.UTF_8), given.getBytes(StandardCharsets.UTF_8))) {
-            hookLog(401, key.isEmpty() ? "Từ chối: chưa điền web.sepay.apikey (panel > Cấu hình)"
-                    : auth.isEmpty() ? "Từ chối: không có header Authorization (SePay chưa chọn chứng thực API Key?)" : "Từ chối: sai API Key (khác web.sepay.apikey)");
-            send(ex, 401, Map.of("success", false, "message", "sai API key"));
-            return;
+    /**
+     * Webhook payOS: kiểm chữ ký HMAC-SHA256 (checksum key) trên data, tìm yêu cầu nạp theo paymentLinkId rồi duyệt theo số tiền thật.
+     * web_bank_txn (khoá theo orderCode) để payOS gửi lại nhiều lần cũng chỉ cộng 1 lần. Lần gọi thử của payOS khi đăng ký webhook trả 200.
+     */
+    private void payosCallback(HttpExchange ex) throws Exception {
+        JsonObject t;
+        try {
+            t = new JsonParser().parse(new String(ex.getRequestBody().readNBytes(32_000), StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (Exception e) {
+            t = null;
         }
-        Map<String, Object> t = GSON.fromJson(new String(ex.getRequestBody().readNBytes(32_000), StandardCharsets.UTF_8), new TypeToken<Map<String, Object>>() {
-        }.getType());
-        if (t != null && Boolean.TRUE.equals(t.get("test"))) { // panel > Gửi thử webhook: đi đúng đường SePay, không ghi giao dịch
-            hookLog(200, "Thử webhook từ panel: tới nơi, API Key đúng");
-            send(ex, 200, Map.of("success", true, "message", "OK"));
-            return;
-        }
-        if (t == null || t.get("id") == null) {
+        if (!"POST".equals(ex.getRequestMethod()) || t == null || t.get("data") == null || !t.get("data").isJsonObject() || t.get("signature") == null) {
             hookLog(400, "Thiếu dữ liệu giao dịch");
             send(ex, 400, Map.of("success", false, "message", "thiếu dữ liệu"));
             return;
         }
-        long txId = (long) Double.parseDouble(str(t.get("id")));
-        String content = (str(t.get("content")) + " " + str(t.get("code")) + " " + str(t.get("description"))).trim();
-        long amount = (long) Double.parseDouble(str(t.get("transferAmount")).isEmpty() ? "0" : str(t.get("transferAmount")));
-        boolean in = !"out".equalsIgnoreCase(str(t.get("transferType")));
+        JsonObject d = t.getAsJsonObject("data");
+        String key = conf("web.payos.checksum_key");
+        if (key.isEmpty() || !MessageDigest.isEqual(hmac(key, payosSignData(d)).getBytes(StandardCharsets.UTF_8),
+                t.get("signature").getAsString().toLowerCase().getBytes(StandardCharsets.UTF_8))) {
+            hookLog(401, key.isEmpty() ? "Từ chối: chưa điền web.payos.checksum_key (panel > Cấu hình)" : "Từ chối: sai chữ ký (checksum key khác payOS?)");
+            send(ex, 401, Map.of("success", false, "message", "sai chữ ký"));
+            return;
+        }
+        String link = d.get("paymentLinkId") == null || d.get("paymentLinkId").isJsonNull() ? "" : d.get("paymentLinkId").getAsString();
+        long order = d.get("orderCode").getAsLong(), amount = d.get("amount").getAsLong();
+        String content = d.get("description") == null || d.get("description").isJsonNull() ? "" : d.get("description").getAsString();
+        List<Map<String, Object>> r = PanelApi.rows("select id, amount, status from web_topup where method = 'bank' and payos_link = ?", link);
+        if (r.isEmpty()) { // payOS gọi thử khi đăng ký webhook (dữ liệu mẫu), hoặc link không phải của server này
+            hookLog(200, "Webhook thử / không có yêu cầu nạp cho link " + link + " (đơn " + order + ")");
+            send(ex, 200, Map.of("success", true, "message", "OK"));
+            return;
+        }
+        int id = intv(r.get(0).get("id"));
         try {
             PanelApi.update("insert into web_bank_txn (sepay_id, gateway, account_number, amount, content, transfer_type, reference_code, txn_time) values (?, ?, ?, ?, ?, ?, ?, ?)",
-                    txId, str(t.get("gateway")), str(t.get("accountNumber")), amount, content.length() > 500 ? content.substring(0, 500) : content,
-                    str(t.get("transferType")), str(t.get("referenceCode")), str(t.get("transactionDate")));
+                    order, "payOS", d.get("accountNumber") == null ? "" : d.get("accountNumber").getAsString(), amount, content.length() > 500 ? content.substring(0, 500) : content,
+                    "in", d.get("reference") == null ? "" : d.get("reference").getAsString(), d.get("transactionDateTime") == null ? "" : d.get("transactionDateTime").getAsString());
         } catch (java.sql.SQLException dup) {
             if (dup.getErrorCode() != 1062 && !(dup instanceof java.sql.SQLIntegrityConstraintViolationException)) {
                 throw dup;
             }
-            hookLog(200, "Giao dịch " + txId + " đã xử lý trước đó (SePay gửi lại)");
-            send(ex, 200, Map.of("success", true, "message", "đã xử lý trước đó")); // SePay gửi lại giao dịch đã nhận
+            hookLog(200, "Đơn " + order + " đã xử lý trước đó (payOS gửi lại)");
+            send(ex, 200, Map.of("success", true, "message", "đã xử lý trước đó"));
             return;
         }
-        String result = "Không có mã NAP trong nội dung";
-        java.util.regex.Matcher m = NAP_CODE.matcher(content);
-        if (in && amount > 0 && m.find()) {
-            int id = Integer.parseInt(m.group(1));
-            List<Map<String, Object>> r = PanelApi.rows("select amount, status, method from web_topup where id = ?", id);
-            if (r.isEmpty() || !"bank".equals(r.get(0).get("method"))) {
-                result = "Không có yêu cầu nạp NAP" + id;
-            } else if (intv(r.get(0).get("status")) != 0) {
-                result = "Yêu cầu NAP" + id + " đã được xử lý trước đó";
-            } else if (approve(id, (int) Math.min(amount, Integer.MAX_VALUE), "SePay tự duyệt (giao dịch " + txId + ")"
-                    + (amount != intv(r.get(0).get("amount")) ? ", chuyển " + amount + "đ khác số tiền yêu cầu" : ""))) {
-                result = "OK";
-                PanelApi.update("update web_bank_txn set topup_id = ? where sepay_id = ?", id, txId);
-            }
-        } else if (!in) {
-            result = "Giao dịch tiền ra";
+        String result;
+        if (amount <= 0) {
+            result = "Số tiền 0";
+        } else if (intv(r.get(0).get("status")) != 0) {
+            result = "Yêu cầu NAP" + id + " đã được xử lý trước đó";
+        } else if (approve(id, (int) Math.min(amount, Integer.MAX_VALUE), "payOS tự duyệt (đơn " + order + ")"
+                + (amount != intv(r.get(0).get("amount")) ? ", chuyển " + amount + "đ khác số tiền yêu cầu" : ""))) {
+            result = "OK";
+            PanelApi.update("update web_bank_txn set topup_id = ? where sepay_id = ?", id, order);
+        } else {
+            result = "Không duyệt được NAP" + id;
         }
-        PanelApi.update("update web_bank_txn set result = ? where sepay_id = ?", result, txId);
-        hookLog(200, "Giao dịch " + txId + " (" + amount + "đ): " + result);
+        PanelApi.update("update web_bank_txn set result = ? where sepay_id = ?", result, order);
+        hookLog(200, "Đơn " + order + " NAP" + id + " (" + amount + "đ): " + result);
         send(ex, 200, Map.of("success", true, "message", result));
     }
 

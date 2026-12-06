@@ -10,7 +10,7 @@ export async function proxy({ request, env }) {
   const key = (saved && saved.key) || env.PROXY_KEY;
   if (!backend) return json(503, 'Trang web chưa cấu hình BACKEND_URL');
   const headers = new Headers();
-  for (const h of ['content-type', 'x-token', 'authorization']) { // authorization: webhook SePay (Apikey ...)
+  for (const h of ['content-type', 'x-token', 'authorization']) { // authorization: giữ cho cổng ngoài cần header này
     const v = request.headers.get(h);
     if (v) headers.set(h, v);
   }
