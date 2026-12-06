@@ -185,7 +185,7 @@ public class PanelApi {
                     "a.id desc", like(q), idOf(q), like(q));
             case "clans/page" -> paged(q, "select id, NAME name, slogan, power_point, max_member, clan_point, LEVEL level, create_time",
                     "from clan where NAME like ? escape '!' or id = ?", "power_point desc, id", like(q), idOf(q));
-            case "kygui/page" -> paged(q, "select k.id, k.player_id, p.name player, k.item_id, t.name, t.icon_id, k.gold, k.gem, k.quantity, k.isBuy",
+            case "kygui/page" -> paged(q, "select k.id, k.player_id, p.name player, k.item_id, t.name, t.icon_id, k.gold, k.gem, k.quantity, k.isBuy, k.tab, k.itemOption, k.isUpTop",
                     "from shop_ky_gui k left join player p on p.id=k.player_id left join item_template t on t.id=k.item_id where (t.name like ? escape '!' or p.name like ? escape '!' or k.id = ?)"
                     + ("1".equals(q.get("state")) ? " and k.isBuy = 1" : "0".equals(q.get("state")) ? " and k.isBuy = 0" : ""),
                     "k.id desc", like(q), like(q), idOf(q));

@@ -782,7 +782,35 @@ async function clOpen(id){CL.id=id;document.querySelectorAll('#cl_l [data-id]').
   $('#clm').querySelectorAll('.cl_role').forEach(s=>s.onchange=()=>{if(s.value==='0'&&!confirm('Chuyển bang chủ cho người này? Bang chủ cũ thành phó bang.')){clOpen(id);return}act(()=>api('clan/role',{id,member:+s.dataset.m,role:+s.value})).then(()=>re())});
   $('#clm').querySelectorAll('.cl_kick').forEach(b=>b.onclick=()=>{if(confirm('Đưa '+b.dataset.n+' ra khỏi bang?'))act(()=>api('clan/kick',{id,member:+b.dataset.m})).then(r=>r&&re())});
   $('#ce_del').onclick=()=>{const c=prompt('Giải tán bang (mọi thành viên rời bang, không khôi phục được). Gõ đúng tên bang để xác nhận:');if(c)act(()=>api('clan/dissolve',{id,confirm:c})).then(r=>{if(r){CL.id=0;page_clans()}})}}
-async function page_kygui(){$('#main').innerHTML='<h2>Ký gửi</h2>'+lpBox('kg',{path:'kygui/page',label:'Tên vật phẩm, người bán hoặc ID',filters:[{k:'state',label:'Trạng thái',opts:[['','Tất cả'],['0','Đang bán'],['1','Đã bán']]}],cols:[['id','ID'],['icon_id','',v=>icon(v)],['name','Vật phẩm',v=>`<b>${esc(v||'—')}</b>`],['quantity','SL',fmt],['player','Người bán',(v,x)=>`${esc(v||'—')}<div class="character-meta">#${esc(x.player_id)}</div>`],['gold','Giá',(v,x)=>v>0?`<b>${esc(shortPower(v))}</b> vàng`:x.gem>0?`<b>${fmt(x.gem)}</b> ngọc`:'<span class="mute">—</span>'],['isBuy','Trạng thái',v=>v==1?'<span class="tag off1">đã bán</span>':'<span class="tag on1">đang bán</span>']]});await lpInit('kg')}
+async function page_kygui(){
+  $('#main').innerHTML=`<div class="people-heading"><div><div class="eyebrow">CHỢ NGƯỜI CHƠI</div><h2>Ký gửi</h2><p>Chọn món bên trái; vật phẩm, giá và chỉ số ở giữa; người bán và các món khác họ đang ký gửi ở cột phải. Dữ liệu lấy từ lần lưu gần nhất của máy chủ.</p></div></div>
+  <div class="be"><div class="box"><h4>MÓN KÝ GỬI</h4><input id="kq" placeholder="Tên vật phẩm, người bán hoặc ID rồi Enter" aria-label="Tìm món ký gửi" maxlength="100" style="width:100%">
+   <select id="ks" aria-label="Trạng thái" style="width:100%;margin-top:6px"><option value="">Tất cả</option><option value="0">Đang bán</option><option value="1">Đã bán</option></select>
+   <div class="mute" id="kg-summary" style="font-size:11.5px;margin:8px 0 6px"></div><div class="bl" id="kt"></div><div class="row" id="kg-pager" style="justify-content:space-between;align-items:center;margin-top:6px"></div></div>
+   <div class="box" id="kgm"><p class="mute">Chọn một món bên trái.</p></div><div class="box be-r" id="kgr"><h4>NGƯỜI BÁN</h4></div></div>`;
+  $('#kq').onkeydown=e=>{if(e.key==='Enter')kgLoad(1)};$('#ks').onchange=()=>kgLoad(1);await Promise.all([optNames(),kgLoad(1)])}
+let KG={id:0,rows:{}},kgReq=0;
+const kgPrice=x=>x.gold>0?`${esc(shortPower(x.gold))} vàng`:x.gem>0?`${fmt(x.gem)} ngọc`:'—';
+const kgOpts=x=>{try{return JSON.parse(x.itemOption||'[]')}catch(e){return []}};
+async function kgLoad(page=1){const r=++kgReq;const params=new URLSearchParams({q:$('#kq').value.trim(),state:$('#ks').value,size:'50',page:String(page)});
+  try{const d=await pagedApi('kygui/page?'+params);if(r!==kgReq||!$('#kt'))return;d.rows.forEach(x=>KG.rows[x.id]=x);
+   $('#kg-summary').textContent=`${fmt(d.total)} món · trang ${d.page}/${d.totalPages}`;
+   $('#kt').innerHTML=d.rows.map(x=>`<button type="button" data-id="${x.id}" class="${x.id===KG.id?'on':''}"><span class="itic">${icon(x.icon_id)}</span><span style="min-width:0"><b>${esc(x.name||'#'+x.item_id)}</b><small>x${fmt(x.quantity)} · ${kgPrice(x)} · ${esc(x.player||'#'+x.player_id)}${x.isBuy==1?' · <span class="e">đã bán</span>':''}</small></span></button>`).join('')||'<div class="mute">Không có món phù hợp.</div>';
+   $('#kt').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>kgOpen(+b.dataset.id));
+   $('#kg-pager').innerHTML=d.totalPages>1?`<button class="s" ${d.page<=1?'disabled':''} data-pg="${d.page-1}">‹ Trước</button><span class="mute" style="font-size:12px">${d.page}/${d.totalPages}</span><button class="s" ${d.page>=d.totalPages?'disabled':''} data-pg="${d.page+1}">Sau ›</button>`:'';
+   $('#kg-pager').querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>kgLoad(+b.dataset.pg));
+   if(!KG.rows[KG.id]&&d.rows[0])kgOpen(d.rows[0].id)}catch(e){if(!e.stale&&r===kgReq&&$('#kt'))$('#kt').innerHTML=`<div class="e">${esc(e.message)}</div>`}}
+async function kgOpen(id){const x=KG.rows[id];if(!x)return;KG.id=id;document.querySelectorAll('#kt [data-id]').forEach(b=>b.classList.toggle('on',+b.dataset.id===id));
+  const n=await optNames(),op=kgOpts(x);
+  $('#kgm').innerHTML=`<h4>VẬT PHẨM — #${x.id}</h4><div class="row" style="gap:12px;align-items:center"><span class="itic" style="transform:scale(1.4);margin:6px">${icon(x.icon_id)}</span><div><b>${esc(x.name||'—')}</b> <span class="mute">#${x.item_id}</span><div>${x.isBuy==1?'<span class="tag off1">đã bán</span>':'<span class="tag on1">đang bán</span>'}${x.isUpTop>0?' <span class="tag">đẩy lên đầu</span>':''}</div></div></div>
+   <div class="grid" style="margin-top:10px">${[['Số lượng',fmt(x.quantity)],['Giá',kgPrice(x)],['Tab',x.tab],['Người bán',esc(x.player||'—')+' #'+x.player_id]].map(([k,v])=>`<div class="card" style="margin:0"><div class="mute" style="font-size:11.5px">${k}</div><b>${v}</b></div>`).join('')}</div>
+   <h4 style="margin-top:14px">CHỈ SỐ (${op.length})</h4>${op.length?`<div class="inv-list">${op.map(o=>`<div class="inv-row"><div class="inv-txt">${esc(String(n[o.id]??'Chỉ số #'+o.id).replace('#',o.param))} <span class="mute">#${o.id}</span></div></div>`).join('')}</div>`:'<p class="mute" style="font-size:12px">Không có chỉ số.</p>'}`;
+  $('#kgr').innerHTML=`<h4>NGƯỜI BÁN</h4><p><b>${esc(x.player||'—')}</b> <span class="mute">#${x.player_id}</span></p><div class="bar"><button onclick="openPlayer(${x.player_id})">Mở hồ sơ</button></div><h4 style="margin-top:14px">MÓN KHÁC CỦA NGƯỜI NÀY</h4><div id="kgo" class="mute">Đang tải…</div>`;
+  if(!x.player)return $('#kgo').textContent='Không rõ người bán.';
+  const d=await pagedApi('kygui/page?'+new URLSearchParams({q:x.player,size:'50',page:'1'}));if(KG.id!==id||!$('#kgo'))return;
+  const o=d.rows.filter(y=>y.player_id===x.player_id&&y.id!==x.id);o.forEach(y=>KG.rows[y.id]=y);
+  $('#kgo').outerHTML=o.length?`<div class="shg">${o.map(y=>`<button type="button" class="tile" data-k="${y.id}"><span class="ii">${icon(y.icon_id)}</span><span class="nm">${esc(y.name||'#'+y.item_id)}</span><span class="pr">x${fmt(y.quantity)} · ${kgPrice(y)}</span></button>`).join('')}</div>`:'<p class="mute" style="font-size:12px">Không có món nào khác.</p>';
+  $('#kgr').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>kgOpen(+b.dataset.k))}
 const WK={forum:'Diễn đàn',report:'Tố cáo',bug:'Báo lỗi',idea:'Góp ý'},WS=['Mới gửi','Đang xử lý','Đã xử lý','Từ chối'],WSC=['var(--acc)','var(--acc2)','var(--ok)','var(--bad)'];
 async function page_webposts(){
   $('#main').innerHTML=`<div class="people-heading"><div><div class="eyebrow">WEB</div><h2>Diễn đàn & hỗ trợ</h2><p>Bài người chơi gửi trên trang web: chọn bài bên trái, đọc cả luồng trả lời ở giữa, trả lời / đổi trạng thái / ghim / xoá ở cột phải.</p></div></div>
