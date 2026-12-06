@@ -331,47 +331,21 @@ public class Input {
                     }
                 }
                 case FIND_PLAYER_NAME -> {
-                    // Vé tặng ngọc: mỗi vé tặng được 10 ngọc, người tặng mất vé + đúng số ngọc, người nhận được đủ số ngọc
+                    // Vé tặng ngọc (như bản gốc): nhập tên + số lượng → hỏi xác nhận → mỗi 10 ngọc mất 1 vé, không phí
                     Player target = Client.gI().getPlayer(text[0].trim());
                     int soGem;
                     try {
                         soGem = Integer.parseInt(text[1].trim());
                     } catch (Exception e) {
-                        Service.gI().sendThongBao(player, "Số ngọc không hợp lệ");
+                        Service.gI().sendThongBao(player, "Số lượng không hợp lệ");
                         return;
                     }
-                    if (target == null) {
-                        Service.gI().sendThongBao(player, "Người chơi không tồn tại hoặc đang offline");
-                        return;
+                    if (checkGiftGem(player, target, soGem)) {
+                        nro.models.services.NpcService.gI().createMenuConMeo(player, 900, -1,
+                                "Bạn đang có " + soNgoc(player.inventory.gem) + " ngọc\nBạn có muốn tặng " + soNgoc(soGem) + " ngọc cho " + target.name
+                                + " không?\nSau khi tặng xong, bạn sẽ còn " + soNgoc(player.inventory.gem - soGem) + " ngọc!\nBạn sẽ mất " + veCan(soGem) + " vé để có thể tặng!",
+                                new String[]{"Đồng ý", "Từ chối"}, new Object[]{target, soGem});
                     }
-                    if (target == player || target.id == player.id) {
-                        Service.gI().sendThongBao(player, "Không thể tự tặng cho bản thân");
-                        return;
-                    }
-                    if (soGem <= 0 || soGem > 1_000_000_000) {
-                        Service.gI().sendThongBao(player, "Số ngọc không hợp lệ");
-                        return;
-                    }
-                    int soVe = (soGem + 9) / 10;
-                    synchronized (player) {
-                        Item ve = InventoryService.gI().findItemBag(player, 718);
-                        if (ve == null || ve.quantity < soVe) {
-                            Service.gI().sendThongBao(player, "Tặng " + soGem + " ngọc cần " + soVe + " vé tặng ngọc");
-                            return;
-                        }
-                        if (player.inventory.gem < soGem) {
-                            Service.gI().sendThongBao(player, "Bạn không đủ " + soGem + " ngọc");
-                            return;
-                        }
-                        player.inventory.gem -= soGem;
-                        InventoryService.gI().subQuantityItemsBag(player, ve, soVe);
-                    }
-                    InventoryService.gI().sendItemBags(player);
-                    target.inventory.gem += soGem;
-                    Service.gI().sendMoney(player);
-                    Service.gI().sendMoney(target);
-                    Service.gI().sendThongBao(player, "Bạn đã tặng " + soGem + " ngọc cho " + target.name + " (dùng " + soVe + " vé)");
-                    Service.gI().sendThongBao(target, player.name + " vừa tặng bạn " + soGem + " ngọc");
                 }
                 case CHANGE_NAME -> {
                     Player plChanged = (Player) PLAYER_ID_OBJECT.get((int) player.id);
@@ -695,8 +669,62 @@ public class Input {
         Service.gI().sendThongBao(player, "Đã phát loa");
     }
 
+    static int veCan(int soGem) {
+        return (soGem + 9) / 10; // 1 vé = 10 ngọc
+    }
+
+    private static int soVe(Player pl) {
+        Item ve = InventoryService.gI().findItemBag(pl, 718);
+        return ve == null ? 0 : ve.quantity;
+    }
+
+    private static String soNgoc(long n) {
+        return String.format(java.util.Locale.GERMANY, "%,d", n); // 2.788 như bản gốc
+    }
+
+    private static boolean checkGiftGem(Player player, Player target, int soGem) {
+        if (target == null) {
+            Service.gI().sendThongBao(player, "Người chơi không tồn tại hoặc đang offline");
+        } else if (target == player || target.id == player.id) {
+            Service.gI().sendThongBao(player, "Không thể tự tặng cho bản thân");
+        } else if (soGem <= 0 || soGem > 1_000_000_000) {
+            Service.gI().sendThongBao(player, "Số lượng không hợp lệ");
+        } else if (soVe(player) < veCan(soGem)) {
+            Service.gI().sendThongBao(player, "Bạn cần " + veCan(soGem) + " vé tặng ngọc để tặng " + soGem + " ngọc");
+        } else if (player.inventory.gem < soGem) {
+            Service.gI().sendThongBao(player, "Bạn không đủ " + soNgoc(soGem) + " ngọc");
+        } else {
+            return true;
+        }
+        return false;
+    }
+
+    /** Bấm "Đồng ý" ở bảng xác nhận tặng ngọc (menu 900). Kiểm tra lại vì có thể đã thay đổi trong lúc chờ. */
+    public static void confirmGiftGem(Player player, Object o) {
+        if (!(o instanceof Object[] a) || a.length != 2 || !(a[0] instanceof Player target) || !(a[1] instanceof Integer soGem)) {
+            return;
+        }
+        synchronized (player) {
+            if (Client.gI().getPlayer(target.name) != target) {
+                Service.gI().sendThongBao(player, "Người chơi đã offline");
+                return;
+            }
+            if (!checkGiftGem(player, target, soGem)) {
+                return;
+            }
+            player.inventory.gem -= soGem;
+            InventoryService.gI().subQuantityItemsBag(player, InventoryService.gI().findItemBag(player, 718), veCan(soGem));
+        }
+        InventoryService.gI().sendItemBags(player);
+        target.inventory.gem += soGem;
+        Service.gI().sendMoney(player);
+        Service.gI().sendMoney(target);
+        Service.gI().sendThongBao(player, "Đã tặng thành công " + soNgoc(soGem) + " ngọc cho " + target.name);
+        Service.gI().sendThongBao(target, player.name + " đã tặng bạn " + soNgoc(soGem) + " ngọc.");
+    }
+
     public void createFormFindPlayer1(Player pl) {
-        Input.gI().createForm(pl, FIND_PLAYER_NAME, "Tặng ngọc (1 vé tặng được 10 ngọc)", new SubInput("Tên nhân vật", ANY), new SubInput("Số ngọc muốn tặng", NUMERIC));
+        Input.gI().createForm(pl, FIND_PLAYER_NAME, "Tặng ngọc", new SubInput("Tên nhân vật", ANY), new SubInput("Số lượng", NUMERIC));
 
     }
 

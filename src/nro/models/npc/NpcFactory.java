@@ -437,9 +437,9 @@ public class NpcFactory {
                             e.printStackTrace();
                         }
                     }
-                    case 900 -> {
+                    case 900 -> { // xác nhận tặng ngọc bằng vé
                         if (select == 0) {
-                            Input.gI().createFormFindPlayer1(player);
+                            Input.confirmGiftGem(player, PLAYERID_OBJECT.remove(player.id));
                         }
                     }
                     case ConstNpc.REVENGE -> {

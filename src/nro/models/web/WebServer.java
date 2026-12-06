@@ -1126,7 +1126,9 @@ public class WebServer {
                     it.itemOptions.add(0, new nro.models.item.Item.ItemOption(30, 0)); // Không giao dịch, trên dòng hạn sử dụng
                     nro.models.services.InventoryService.gI().addItemBag(pl, it);
                     if (ve > 0) {
-                        nro.models.services.InventoryService.gI().addItemBag(pl, nro.models.services.ItemService.gI().createNewItem((short) VE_TANG_NGOC, ve));
+                        nro.models.item.Item veIt = nro.models.services.ItemService.gI().createNewItem((short) VE_TANG_NGOC, ve);
+                        veIt.itemOptions.add(new nro.models.item.Item.ItemOption(30, 0)); // Không thể giao dịch
+                        nro.models.services.InventoryService.gI().addItemBag(pl, veIt);
                     }
                     nro.models.services.InventoryService.gI().sendItemBags(pl);
                     nro.models.services.Service.gI().sendThongBao(pl, "Bạn nhận được Hộp quà đầu tháng" + (ve > 0 ? " và " + ve + " vé tặng ngọc" : ""));
