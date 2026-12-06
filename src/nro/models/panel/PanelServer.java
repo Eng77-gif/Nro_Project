@@ -110,6 +110,8 @@ public class PanelServer {
                 handleApi(ex, path.substring(5));
             } else if (path.startsWith("/icon/")) {
                 serveIcon(ex, path.substring(6));
+            } else if (path.startsWith("/skillfx/")) { // ảnh hiệu ứng chiêu của client (dải khung dọc) cho sân khấu boss
+                serveFile(ex, "data/panel/skillfx/e_" + path.substring(9).replaceAll("[^0-9]", "") + ".png");
             } else if (path.startsWith("/fx/eff/")) {
                 serveFile(ex, "data/effect/x2/ImgEffect_" + path.substring(8).replaceAll("[^0-9]", "") + ".png");
             } else if (path.startsWith("/mount/")) { // ảnh thú cưỡi mount_{part}_{0|1}
