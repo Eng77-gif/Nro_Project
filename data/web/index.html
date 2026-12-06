@@ -329,7 +329,8 @@ async function logout(){await api('logout',{}).catch(()=>{});token='';try{localS
 const NAV={'tai-xuong':'downloads','':'home','gioi-thieu':'about','dien-dan':'forum','bai':'forum','nap':'gems','bao-loi':'forum','to-cao':'forum','gop-y':'forum'};
 const ROUTES={'tai-xuong':downloads,'dang-nhap':authPage,'':home,'gioi-thieu':about,'dien-dan':()=>stream('forum'),'to-cao':()=>stream('report'),'bao-loi':()=>stream('bug'),'gop-y':()=>stream('idea'),'nap':gems,'bai':postPage};
 async function route(){
-  const parts=location.hash.replace(/^#\/?/,'').split('/'),key=ROUTES[parts[0]]?parts[0]:'';
+  const [h,qs='']=location.hash.replace(/^#\/?/,'').split('?'),parts=h.split('/'),key=ROUTES[parts[0]]?parts[0]:''; // payOS quay lại: #/nap?code=00&status=PAID...
+  if(/status=PAID/.test(qs))setTimeout(()=>toast('Đã thanh toán, ngọc được cộng sau vài giây'),300);else if(/cancel=true/.test(qs))setTimeout(()=>toast('Đã huỷ thanh toán'),300);
   document.querySelectorAll('header nav a').forEach(a=>a.classList.toggle('active',a.dataset.r===NAV[key]));
   if($('#dialog').open)$('#dialog').close();
   $('#app').innerHTML='<div class="loading">Đang tải…</div>';
@@ -484,7 +485,7 @@ async function gems(){
     <div class="order-gem"><span>${gem(22)}</span><div><b>${money(sel[t.x3?2:1])} ngọc</b><small>${t.x3?'Đang khuyến mãi X3':'Khi khuyến mãi X3: '+money(sel[2])+' ngọc'}</small></div></div>
     <dl><div><dt>Tài khoản</dt><dd>${me?esc(me.username):'Chưa đăng nhập'}</dd></div><div><dt>Cách nạp</dt><dd>${napMethod==='bank'?'Chuyển khoản QR':'Thẻ cào'}</dd></div></dl>
     <div class="order-total"><span>Tổng thanh toán</span><strong>${money(sel[0])} <small>đ</small></strong></div>
-    <button class="button order-submit" type="button" id="paygo" ${t.bank||t.card?'':'disabled'}>${!me?'Đăng nhập để nạp':napMethod==='bank'?'Tạo mã QR chuyển khoản':'Nạp thẻ'} <span>${ic('arrow',16)}</span></button>
+    <button class="button order-submit" type="button" id="paygo" ${t.bank||t.card?'':'disabled'}>${!me?'Đăng nhập để nạp':napMethod==='bank'?'Thanh toán qua payOS':'Nạp thẻ'} <span>${ic('arrow',16)}</span></button>
     <div id="qrbox"></div><p class="order-disclaimer">${napMethod==='bank'?'Chuyển đúng nội dung, ngọc được cộng sau vài giây.':'Thẻ được kiểm tra rồi cộng ngọc, thường trong vài phút.'}</p></div></section>
     <details class="store-faq"><summary>Bao lâu thì nhận được ngọc?</summary><p>Chuyển khoản đúng số tiền và nội dung: vài giây. Thẻ cào: sau khi thẻ được kiểm tra. Đang online sẽ thấy thông báo "Bạn đã nạp … ngọc vào tài khoản", đang offline thì nhận khi vào game.</p></details>
     <details class="store-faq"><summary>Chuyển sai nội dung thì sao?</summary><p>Tiền vẫn được ghi nhận nhưng không tự cộng. Hãy gửi Báo lỗi kèm ảnh giao dịch để ban quản trị kiểm tra.</p></details></aside></div>
@@ -496,6 +497,7 @@ async function gems(){
 async function payBank(amount){
   const r=await act(()=>api('topup/bank',{amount}));if(!r)return;
   if(r.auto){$('#qrbox').innerHTML='';toast('Đã cộng ngọc');drawHist();return}
+  if(r.checkout){$('#qrbox').innerHTML='<p class="muted">Đang mở trang thanh toán payOS…</p>';location.href=r.checkout;return} // thanh toán xong payOS quay lại #/nap
   const qr=`https://img.vietqr.io/image/${encodeURIComponent(r.bank)}-${encodeURIComponent(r.account)}-compact2.png?amount=${r.amount}&addInfo=${encodeURIComponent(r.memo)}&accountName=${encodeURIComponent(r.owner||'')}`;
   $('#qrbox').innerHTML=`<div class="qr-box"><img src="${esc(qr)}" alt="Mã QR chuyển khoản ${money(r.amount)}đ"><dl><div><dt>Ngân hàng</dt><dd>${esc(r.bank)}</dd></div><div><dt>Số tài khoản</dt><dd>${esc(r.account)}<button type="button" class="copy" data-c="${esc(r.account)}">Chép</button></dd></div><div><dt>Chủ tài khoản</dt><dd>${esc(r.owner||'')}</dd></div><div><dt>Số tiền</dt><dd>${money(r.amount)}đ</dd></div><div><dt>Nội dung</dt><dd>${esc(r.memo)}<button type="button" class="copy" data-c="${esc(r.memo)}">Chép</button></dd></div></dl>${r.checkout?`<a class="button" href="${esc(r.checkout)}" target="_blank" rel="noopener">Mở trang thanh toán payOS</a>`:''}</div>`;
   $('#qrbox').querySelectorAll('.copy').forEach(b=>b.onclick=()=>navigator.clipboard.writeText(b.dataset.c).then(()=>toast('Đã chép')));drawHist()}

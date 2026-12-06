@@ -2944,3 +2944,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - nro_termux.sh: bore.pub không vào được (timeout) thì tự thử serveo.net, giữ cùng cổng; chỉ đổi cổng khi bị chiếm.
 - Nạp chuyển khoản trên web dùng payOS thay SePay: tạo link thanh toán payOS (QR + trang thanh toán), webhook /callback/payos kiểm chữ ký HMAC rồi tự duyệt theo paymentLinkId; panel có nút Đăng ký webhook; cấu hình web.payos.client_id/api_key/checksum_key thay web.bank.* và web.sepay.apikey.
 - Web nạp: tài khoản admin thấy thêm gói chuyển khoản 2.000đ = 100.000 ngọc để thử payOS (server chỉ nhận 2.000đ và cộng 100.000 ngọc khi tài khoản là admin).
+- Web nạp: bấm thanh toán chuyển khoản mở thẳng trang thanh toán payOS; quay lại #/nap?…status=PAID báo đã thanh toán (route bỏ phần ?query).
