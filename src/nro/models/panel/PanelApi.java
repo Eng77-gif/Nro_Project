@@ -1342,6 +1342,9 @@ public class PanelApi {
         o.put("part", t.part);
         o.put("strRequire", t.strRequire);
         o.put("desc", t.description);
+        o.put("head", t.head); // cải trang: part đầu / thân / chân thay cho nhân vật
+        o.put("body", t.body);
+        o.put("leg", t.leg);
         List<Map<String, Object>> ops = new ArrayList<>();
         for (Item.ItemOption io : ItemService.gI().getListOptionItemShop((short) id)) {
             ops.add(Map.of("id", io.optionTemplate.id, "param", io.param, "text", io.getOptionString()));
