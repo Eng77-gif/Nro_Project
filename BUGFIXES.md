@@ -2950,3 +2950,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Panel cấu hình: dán khoá bí mật nối sau dấu ****** trong ô thì tự bỏ phần ****** (tránh lưu sai checksum key payOS).
 - Web nạp payOS: trang thanh toán QR toàn màn hình trên web (mã VietQR của payOS, chép STK/số tiền/nội dung), đếm ngược 10 phút; hết giờ hoặc bấm huỷ thì huỷ yêu cầu + huỷ link payOS (expiredAt 10 phút); tự hiện Thanh toán thành công khi tiền về; tiền về muộn sau khi huỷ vẫn được cộng.
 - Web nạp: thay trang QR tự làm bằng trang thanh toán chính chủ payOS (iframe full màn), giữ đếm ngược 10 phút tự huỷ, nút huỷ, nhận báo PAID/CANCELLED từ payOS và kiểm tra trạng thái 3s/lần.
+- Web nạp: bỏ khung iframe, bấm thanh toán chuyển thẳng sang trang payOS (trang payOS tự đếm 10 phút, hết hạn tự huỷ).
