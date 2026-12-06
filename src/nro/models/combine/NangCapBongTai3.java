@@ -27,6 +27,10 @@ public class NangCapBongTai3 {
     }
     static final int RATIO_BONG_TAI = 50; // mặc định, chỉnh trên panel > Đập đồ
 
+    private static int FAKE_BONG_TAI() { // tỉ lệ báo cho người chơi (mặc định = tỉ lệ thật)
+        return CombineRates.i("bongtai3", 0, "fake", RATIO_BONG_TAI());
+    }
+
     private static int RATIO_BONG_TAI() {
         return CombineRates.i("bongtai3", 0, "ratio", RATIO_BONG_TAI);
     }   
@@ -66,7 +70,7 @@ public class NangCapBongTai3 {
                 player.combineNew.ratioCombine = RATIO_BONG_TAI();
 
                 String npcSay = "|2|Bông tai Porata [+3]\n\n";
-                npcSay += "|2|Tỉ lệ thành công: " + RATIO_BONG_TAI() + "%\n";
+                npcSay += "|2|Tỉ lệ thành công: " + FAKE_BONG_TAI() + "%\n";
 
                 int currentMvp = InventoryService.gI().getParam(player, ITEM_PARAM_INDEX, ITEM_ID_MANH_VO_BT3);
 

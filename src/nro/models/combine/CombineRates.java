@@ -19,8 +19,8 @@ public final class CombineRates {
     static final Object[][] KINDS = {
         {"phale", "Pha lê hoá trang bị", CombineService.MAX_STAR_ITEM, new String[]{"ratio", "fake", "gold", "gem"}},
         {"nangcap", "Nâng cấp trang bị", CombineService.MAX_LEVEL_ITEM, new String[]{"ratio", "gold", "stone", "drop"}},
-        {"bongtai2", "Bông tai Porata cấp 2", 1, new String[]{"ratio", "gold", "gem", "stone", "stoneFail"}},
-        {"bongtai3", "Bông tai Porata cấp 3", 1, new String[]{"ratio", "gold", "gem", "stone", "stoneFail"}}};
+        {"bongtai2", "Bông tai Porata cấp 2", 1, new String[]{"ratio", "fake", "gold", "gem", "stone", "stoneFail"}},
+        {"bongtai3", "Bông tai Porata cấp 3", 1, new String[]{"ratio", "fake", "gold", "gem", "stone", "stoneFail"}}};
 
     private static final Map<String, Double> V = new ConcurrentHashMap<>();
     private static volatile boolean loaded;
@@ -73,11 +73,13 @@ public final class CombineRates {
             case "nangcap.stone" -> CombineSystem.defCountDaNangCapDo(lv);
             case "nangcap.drop" -> lv >= 2 && lv % 2 == 0 ? 1 : 0;
             case "bongtai2.ratio" -> NangCapBongTai.RATIO_BONG_TAI;
+            case "bongtai2.fake" -> NangCapBongTai.RATIO_BONG_TAI;
             case "bongtai2.gold" -> NangCapBongTai.GOLD_BONG_TAI;
             case "bongtai2.gem" -> NangCapBongTai.GEM_BONG_TAI;
             case "bongtai2.stone" -> NangCapBongTai.REQUIRED_MANH_VO_FULL;
             case "bongtai2.stoneFail" -> NangCapBongTai.REQUIRED_MANH_VO_FAIL;
             case "bongtai3.ratio" -> NangCapBongTai3.RATIO_BONG_TAI;
+            case "bongtai3.fake" -> NangCapBongTai3.RATIO_BONG_TAI;
             case "bongtai3.gold" -> NangCapBongTai3.GOLD_BONG_TAI;
             case "bongtai3.gem" -> NangCapBongTai3.GEM_BONG_TAI;
             case "bongtai3.stone" -> NangCapBongTai3.REQUIRED_MANH_VO_FULL;

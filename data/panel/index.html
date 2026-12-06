@@ -217,8 +217,28 @@ body{background:radial-gradient(ellipse at 90% 0%,color-mix(in srgb,var(--acc2) 
 .ac-it{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;cursor:pointer;font-size:13px}.ac-it img{max-width:26px;max-height:26px}.ac-it span{flex:1}.ac-it small{color:var(--mute)}.ac-it.on,.ac-it:hover{background:var(--panel2)}
 @media(max-width:760px){.qs-btn .qs-label,.qs-btn kbd{display:none}.qs-btn{padding:6px 9px}.pal-modal{padding-top:0}.pal-modal .box{width:100vw;max-width:100vw;min-height:70vh;border-radius:0 0 18px 18px!important}.pal-item{padding:12px 10px}.pal-item small{max-width:62vw}
  main button,.modal button{min-height:40px}.ie{padding:6px 8px}.ie-in{width:100%;font-size:16px}#tabbar a{min-height:52px}.ac-box{left:8px!important;right:8px;min-width:0!important}}
-.cb-chart{display:flex;align-items:flex-end;gap:6px;height:170px;padding:22px 4px 0;border-bottom:1px solid var(--line)}.cb-bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0}.cb-bar i{display:block;width:100%;max-width:46px;background:var(--acc);border-radius:6px 6px 0 0;min-height:2px}.cb-bar b{font-size:11px;margin-bottom:4px;white-space:nowrap}.cb-bar.fake i{background:var(--acc2);opacity:.45}.cb-x{display:flex;gap:6px;padding:4px}.cb-x span{flex:1;text-align:center;font-size:11px;color:var(--mute)}
-.cb-tbl input{width:110px}.cb-tbl input.chg{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.cb-def{display:block;font-size:11px;color:var(--mute)}
+.cbx{display:grid;gap:12px}.cbx .bar1,.cbx .bar2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}
+.cbx .bar1 h3{margin:0 auto 0 0;font-size:14px;letter-spacing:.04em}.cbx .bar1 h3 small{color:var(--mute);font-weight:500;margin-left:8px}
+.cbx button.c1{background:#f5a524;color:#1b1300;border-color:#f5a524}.cbx button.c2{background:#16a34a;color:#fff;border-color:#16a34a}.cbx button.c3{background:#7c3aed;color:#fff;border-color:#7c3aed}.cbx button.c4{background:#2563eb;color:#fff;border-color:#2563eb}.cbx button.c5{background:#0d9488;color:#fff;border-color:#0d9488}
+.cbx .k{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute)}.cbx .k input{width:160px}
+.cbx .main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:12px;align-items:start}@media(max-width:1150px){.cbx .main{grid-template-columns:1fr}}
+.cbx .box{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px;min-width:0}.cbx .box h4{margin:4px 0 8px;font-size:13px;letter-spacing:.03em;border-left:3px solid var(--acc);padding-left:8px}
+.cbx .seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.cbx .seg button.on{background:var(--acc);color:#1b1300;border-color:var(--acc)}
+.cbx table.rt{width:100%;border-collapse:collapse;font-size:12.5px}.cbx table.rt th{color:var(--acc2);font-weight:600;text-align:left;padding:6px;border-bottom:1px solid var(--line);white-space:nowrap}.cbx table.rt td{padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.cbx table.rt input{width:92px;padding:4px 6px;font-size:12.5px}.cbx table.rt input.chg{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.cbx table.rt input.sm{width:74px}
+.cbx .rb{display:inline-block;width:56px;height:8px;background:#ffffff12;border-radius:3px;vertical-align:middle;margin-right:6px;overflow:hidden}.cbx .rb i{display:block;height:100%;background:linear-gradient(90deg,#7aa7ff,#a9c6ff)}.cbx .rb.nc i{background:linear-gradient(90deg,#f87171,#fca5a5)}
+.cbx .tw2{overflow:auto}.cbx .all .tw2{max-height:330px}
+.cbx .stage{display:grid;grid-template-columns:minmax(190px,.8fr) minmax(0,1.6fr);gap:8px;background:#0a0f1c;background-image:linear-gradient(#ffffff07 1px,transparent 1px),linear-gradient(90deg,#ffffff07 1px,transparent 1px);background-size:22px 22px;border:1px solid #23304a;border-radius:10px;padding:12px;min-height:330px;color:#e6ebf5}
+
+.cbx .st-l{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;position:relative}.cbx .st-l .lbl{position:absolute;top:0;left:0;right:0;font-size:12px}.cbx .st-l .lbl b{display:block;font-size:12.5px}.cbx .st-l .tag2{display:inline-block;margin-top:4px;border:1px solid #f5a524;color:#ffd27a;padding:2px 8px;border-radius:4px;font-size:11.5px;background:#f5a52418}
+.cbx .itm{width:92px;height:92px;display:grid;place-items:center;border:2px solid #f5a524;border-radius:10px;background:#f5a52412;box-shadow:0 0 24px #f5a52440;transition:.2s}.cbx .itm img{width:64px;height:64px;image-rendering:pixelated}.cbx .itm.ok{border-color:#22c55e;box-shadow:0 0 34px #22c55e90}.cbx .itm.ko{border-color:#ef4444;box-shadow:0 0 34px #ef444490;animation:cbshake .3s}
+@keyframes cbshake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.cbx .lvtag{border:1px solid #3b82f6;color:#bcd3ff;border-radius:4px;padding:1px 8px;font-size:12px}.cbx .stars{color:#3b4766;font-size:15px;letter-spacing:2px}.cbx .stars b{color:#f5c542}
+.cbx .msg{position:absolute;bottom:0;left:0;right:0;font-size:12px;background:#ffffff0d;border:1px solid #ffffff14;border-radius:6px;padding:6px 8px}.cbx .cnt{font-size:11.5px;color:#93a0bb;margin-top:6px}
+.cbx .st-r{min-width:0}.cbx .st-r .t{font-size:12.5px;color:#9cc0ff}.cbx .st-r .t small{display:block;color:#93a0bb}.cbx .st-r svg{width:100%;height:auto;display:block}.cbx .st-r svg .col{cursor:pointer}
+.cbx pre.code{background:#0a0f1c;color:#cfe3ff;border:1px solid #23304a;border-radius:8px;padding:10px;max-height:260px;overflow:auto;font-size:12px;margin:0}
+.cbx .sbar{font-size:12px;color:var(--mute);background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:8px 12px}
+@media(max-width:700px){.cbx .stage{grid-template-columns:1fr}.cbx .st-l .lbl,.cbx .msg{position:static}.cbx .st-l>div[style]{display:none}}
 </style>
 <style>.nro-art{width:1.45em;height:1.45em;vertical-align:middle;object-fit:contain;flex:none}#nav a i,#tabbar a i{display:inline-flex;align-items:center;justify-content:center}#nav a i .nro-art,#tabbar a i .nro-art{width:26px;height:26px;max-width:none}#nav a i:has(.nro-art){min-width:26px}</style></head>
 <body>
@@ -1015,53 +1035,106 @@ async function saveRate(k){const v=+document.querySelector(`[data-k="${k}"]`).va
 async function saveBossRate(id){const x=BRWD.rows.find(r=>r.id==id),v=+document.querySelector(`[data-b="${id}"]`).value;await api('bossreward/save',{...x,rate:Math.round(v*100)});toast('Đã lưu tỉ lệ boss');BRWD=await api('bossrewards');drawDrops()}
 async function resetDrops(){if(!confirm('Xoá số liệu đếm và đếm lại từ bây giờ?'))return;await api('drops/reset',{});DROPS=await api('drops');drawDrops()}
 
-/* ---------- đập đồ Bà Hạt Mít: tỉ lệ / chi phí (combine_rate) ---------- */
-let CB=null,cbTab=0;
-const CBF={ratio:'Tỉ lệ thật (%)',fake:'Tỉ lệ báo (%)',gold:'Vàng',gem:'Ngọc',stone:'Đá / mảnh cần',stoneFail:'Mảnh mất khi xịt',drop:'Xịt rớt cấp (1/0)'};
-const cbLabel=(k,lv)=>k==='phale'?`${lv} → ${lv+1} sao`:k==='nangcap'?`+${lv} → +${lv+1}`:'Nâng cấp';
-async function page_combine(){CB=await api('combine/rates');
-  $('#main').innerHTML=`<div class="people-heading"><div><div class="eyebrow">THẾ GIỚI</div><h2>Đập đồ</h2><p>Tỉ lệ và chi phí đập đồ ở Bà Hạt Mít. Lưu là có hiệu lực ngay, không cần khởi động lại.</p></div><span class="heading-icon">${uiIcon('bolt')}</span></div>
-  <div class="card"><div class="tabs" id="cbtab" style="margin:0">${CB.map((k,i)=>`<button data-i="${i}">${esc(k.name)}</button>`).join('')}</div></div><div id="cbl"></div>`;
-  $('#cbtab').querySelectorAll('button').forEach(b=>b.onclick=()=>{cbTab=+b.dataset.i;drawCombine()});drawCombine()}
-function cbRows(){const K=CB[cbTab];return K.rows.map(r=>{const o={lv:r.lv};K.fields.forEach(f=>{const el=document.querySelector(`[data-cb="${r.lv}.${f}"]`);o[f]=el?+el.value:r[f]});return o})}
-function drawCombine(){$('#cbtab').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.i===cbTab));const K=CB[cbTab];
-  const cols=[['lv','Cấp',v=>`<b>${esc(cbLabel(K.kind,v))}</b>`],...K.fields.map(f=>[f,f==='stone'&&K.kind!=='nangcap'?'Mảnh vỡ cần':CBF[f],(v,r)=>`<input type="number" step="any" min="0" ${f==='ratio'||f==='fake'?'max="100"':f==='drop'?'max="1" step="1"':''} value="${+v}" data-cb="${r.lv}.${f}" data-def="${+r[f+'Def']}" class="${+v!==+r[f+'Def']?'chg':''}" aria-label="${esc(cbLabel(K.kind,r.lv)+' '+CBF[f])}"><span class="cb-def">gốc ${f==='ratio'||f==='fake'?+r[f+'Def']+'%':fmt(r[f+'Def'])}</span>`])];
-  const many=K.rows.length>1;
-  $('#cbl').innerHTML=`<div class="card"><div class="section-head"><h3>${esc(K.name)}</h3><div class="row" style="gap:6px;flex-wrap:wrap">
-     <button class="s" data-mul="2">Sự kiện x2 tỉ lệ</button><button class="s" data-mul="0.5">Khó x0,5</button><button class="s" id="cbdef">Về số gốc</button></div></div>
-   <div class="cb-tbl">${table(K.rows,cols)}</div>
-   <p class="mute" style="font-size:12px;margin:8px 0">${K.kind==='phale'?'Tỉ lệ thật là tỉ lệ dùng để tung; tỉ lệ báo là số Bà Hạt Mít nói với người chơi. Ô viền cam là số đã sửa khác gốc. 9 → 10 sao trả bằng ngọc bất kỳ.':K.kind==='nangcap'?'Xịt rớt cấp = 1: đập xịt ở cấp này thì đồ tụt 1 cấp (trừ khi bỏ đá bảo vệ). Ô viền cam là số đã sửa khác gốc.':'Thành công mất đủ số mảnh cần; xịt chỉ mất số mảnh ở cột "mất khi xịt". Ô viền cam là số đã sửa khác gốc.'}</p>
-   <div class="row" style="gap:8px"><button class="p" id="cbsave">Lưu ${esc(K.name.toLowerCase())}</button><button class="s" onclick="page_combine()">Huỷ thay đổi</button></div></div>
-  ${many?`<div class="card"><div class="section-head"><h3>Biểu đồ tỉ lệ</h3><span class="mute" style="font-size:12px">${K.kind==='phale'?'Cam: tỉ lệ thật · xanh mờ: tỉ lệ báo':'Tỉ lệ thật mỗi cấp'}</span></div><div id="cbchart"></div></div>`:''}
-  <div class="card"><div class="section-head"><h3>Đập thử (Monte-Carlo)</h3></div><div class="row" style="gap:10px;flex-wrap:wrap;align-items:end">
-    ${many?`<label class="f">Từ cấp<select id="cbfrom">${K.rows.map(r=>`<option value="${r.lv}">${r.lv}</option>`).join('')}</select></label><label class="f">Lên đích<select id="cbto">${K.rows.map(r=>`<option value="${r.lv+1}" ${r.lv+1===K.rows.length?'selected':''}>${r.lv+1}</option>`).join('')}</select></label>`:''}
-    ${K.kind==='nangcap'?'<label class="check-line"><input type="checkbox" id="cbdbv"> Luôn bỏ đá bảo vệ (không rớt cấp)</label>':''}
-    <label class="f">Số lượt mô phỏng<input id="cbn" type="number" min="1" max="5000" value="500" style="width:110px"></label><button class="p" id="cbsim">Chạy thử</button><button class="s" id="cbone">Đập 1 lần</button></div><div id="cbres" style="margin-top:10px"></div></div>`;
-  const redraw=()=>{document.querySelectorAll('[data-cb]').forEach(el=>el.classList.toggle('chg',+el.value!==+el.dataset.def));if(many)cbChart()};
-  document.querySelectorAll('[data-cb]').forEach(el=>el.oninput=redraw);
-  document.querySelectorAll('[data-mul]').forEach(b=>b.onclick=()=>{const m=+b.dataset.mul;document.querySelectorAll('[data-cb$=".ratio"]').forEach(el=>el.value=+Math.min(100,+el.value*m).toFixed(4));redraw()});
-  $('#cbdef').onclick=async()=>{if(!confirm('Trả '+K.name.toLowerCase()+' về số gốc trong code?'))return;if(await act(()=>api('combine/rates/reset',{kind:K.kind}),'Đã về số gốc'))page_combine()};
-  $('#cbsave').onclick=async()=>{if(await act(()=>api('combine/rates/save',{kind:K.kind,rows:cbRows()}),'Đã lưu, có hiệu lực ngay')){CB=await api('combine/rates');drawCombine()}};
-  $('#cbsim').onclick=()=>cbSim(+$('#cbn').value||500);$('#cbone').onclick=()=>cbOne();if(many)cbChart()}
-function cbChart(){const K=CB[cbTab],R=cbRows(),mx=Math.max(1,...R.map(r=>Math.max(r.ratio,K.kind==='phale'?r.fake:0)));
-  const h=v=>Math.max(1,Math.sqrt(v/mx)*100);// căn bậc 2 cho cột nhỏ (0,1%) vẫn nhìn thấy
-  $('#cbchart').innerHTML=`<div class="cb-chart" role="img" aria-label="Biểu đồ tỉ lệ từng cấp">${R.map(r=>`<div class="cb-bar"><b>${+r.ratio}%</b><i style="height:${h(r.ratio)}%"></i></div>${K.kind==='phale'?`<div class="cb-bar fake" title="Báo ${+r.fake}%"><i style="height:${h(r.fake)}%"></i></div>`:''}`).join('')}</div>
-   <div class="cb-x">${R.map(r=>`<span>${esc(cbLabel(K.kind,r.lv))}</span>`).join('')}</div>`}
-// 1 lượt từ cấp a lên b: trả số lần đập + chi phí
-function cbRun(K,R,a,b,dbv){let lv=a,n=0,gold=0,gem=0,stone=0;const cap=2e6;
-  while(lv<b&&n<cap){const r=R[lv];n++;gold+=r.gold||0;gem+=r.gem||0;
-    if(Math.random()*100<r.ratio){stone+=K.kind==='nangcap'?0:(r.stone||0);lv++}
-    else{stone+=K.kind==='nangcap'?0:(r.stoneFail||0);if(K.kind==='nangcap'&&r.drop&&!dbv&&lv>0)lv--}
-    if(K.kind==='nangcap')stone+=r.stone||0}
-  return {n,gold,gem,stone,done:lv>=b}}
-function cbSim(N){const K=CB[cbTab],R=cbRows(),many=R.length>1,a=many?+$('#cbfrom').value:0,b=many?+$('#cbto').value:1,dbv=!!$('#cbdbv')?.checked;
-  if(b<=a)return toast('Đích phải cao hơn cấp bắt đầu',1);if(R.slice(a,b).some(r=>!(r.ratio>0)))return toast('Có cấp tỉ lệ 0%: không bao giờ lên được',1);
-  N=Math.min(5000,Math.max(1,N));const t0=performance.now(),runs=[];for(let i=0;i<N;i++){runs.push(cbRun(K,R,a,b,dbv));if(performance.now()-t0>4000)break}
-  const avg=k=>runs.reduce((s,x)=>s+x[k],0)/runs.length,ns=runs.map(x=>x.n).sort((x,y)=>x-y),q=p=>ns[Math.min(ns.length-1,Math.floor(p*ns.length))];
-  $('#cbres').innerHTML=statRow([['Số lần đập trung bình',shortPower(Math.round(avg('n'))),`Trung vị ${fmt(q(.5))} · 90% người xong trong ${fmt(q(.9))} lần`],['Vàng trung bình',shortPower(Math.round(avg('gold'))),fmt(Math.round(avg('gold')))+' vàng'],['Ngọc trung bình',shortPower(Math.round(avg('gem'))),fmt(Math.round(avg('gem')))+' ngọc'],
-    ...(R[0].stone!=null?[[K.kind==='nangcap'?'Đá trung bình':'Mảnh vỡ trung bình',shortPower(Math.round(avg('stone'))),fmt(Math.round(avg('stone')))]]:[])])+`<p class="mute" style="font-size:12px;margin:6px 0 0">${runs.length} lượt mô phỏng ${many?'từ '+a+' lên '+b:''} theo số đang nhập (chưa lưu cũng được)${runs.length<N?' · dừng sớm vì quá lâu':''}${runs.some(x=>!x.done)?' · có lượt quá 2 triệu lần vẫn chưa xong':''}.</p>`}
-function cbOne(){const K=CB[cbTab],R=cbRows(),a=R.length>1?+$('#cbfrom').value:0,r=R[a],ok=Math.random()*100<r.ratio;
-  toast(`${cbLabel(K.kind,a)}: ${ok?'THÀNH CÔNG':'xịt'}${K.kind==='phale'?' (báo '+r.fake+'%, thật '+r.ratio+'%)':' ('+r.ratio+'%)'}${!ok&&K.kind==='nangcap'&&r.drop?' · rớt 1 cấp':''}`,!ok)}
+/* ---------- đập đồ Bà Hạt Mít: tỉ lệ / chi phí (combine_rate), bố cục studio ---------- */
+let CB=null,CBK={},cbView='all',cbMul=100,ST={kind:'phale',lv:0,n:0,gold:0,gem:0,stone:0,sample:0,busy:0};
+const CB_SAMPLE=[[650,6315,'Áo Hủy Diệt'],[651,6316,'Quần Hủy Diệt'],[555,4647,'Áo Thần Linh'],[0,390,'Áo vải 3 lỗ']],CB_BT=[3896,7993,15614];
+const cbShort=v=>{v=+v;return v>=1e9?+(v/1e9).toFixed(1)+'B':v>=1e6?+(v/1e6).toFixed(1)+'M':v>=1e3?+(v/1e3).toFixed(1)+'K':String(v)};
+async function page_combine(){CB=await api('combine/rates');CBK={};CB.forEach(k=>CBK[k.kind]=k);cbMul=100;
+  $('#main').innerHTML=`<div class="cbx">
+  <div class="bar1"><h3>⚒ COMBINE STUDIO <small>Đập đồ & Pha lê · Bà Hạt Mít</small></h3><button class="c4" id="cbtry">▶ Chạy thử</button><button class="c3" id="cbmc">✳ Test Monte-Carlo</button><button class="c2" id="cbsaveall">💾 Lưu tất cả</button></div>
+  <div class="bar2"><button data-k="100">⟳ Chuẩn x1.0</button><button class="c1" data-k="200">⚡ Sự kiện x2.0</button><button class="c5" data-k="50">◆ Cày cuốc x0.5</button><button class="c3" id="cbmc2">◉ Monte-Carlo (500 lượt)</button><button class="c4" id="cbread">⬇ Đọc server</button><button id="cbdefall">↺ Về số gốc</button>
+   <label class="k" for="cbk">⚡ Hệ số tỷ lệ: <b id="cbkv">100%</b><input type="range" id="cbk" min="10" max="300" step="10" value="100"></label></div>
+  <div class="main"><div class="box"><div class="seg" id="cbview"><span class="mute" style="font-size:12px;align-self:center">🔎 Bảng tỷ lệ:</span>${[['all','Xem cả 3 bảng'],['phale','1. Pha lê hoá'],['nangcap','2. Nâng cấp đồ'],['porata','3. Porata']].map(([v,t])=>`<button data-v="${v}">${t}</button>`).join('')}</div><div id="cbtables"></div></div>
+   <div style="display:grid;gap:12px;min-width:0"><div class="box"><h4>🎬 SÂN KHẤU ĐẬP ĐỒ BÀ HẠT MÍT & ĐƯỜNG CONG TỶ LỆ</h4>
+     <div class="seg" id="cbstk">${[['phale','★ Pha lê (0 → 10 sao)'],['nangcap','⚒ Nâng cấp (+0 → +9)'],['porata','◆ Porata (cấp 2 & 3)']].map(([v,t])=>`<button data-v="${v}">${t}</button>`).join('')}</div>
+     <div class="seg"><button class="c1" id="cbhit">⚒ Đập 1 lần</button><button class="c2" id="cbgo">⚡ Đập lên đích</button><select id="cbtgt" aria-label="Cấp đích" style="width:auto"></select><button id="cbreset">⟳ Reset</button><button class="c5" id="cbswap">◉ Đổi đồ mẫu</button></div>
+     <div class="stage"><div class="st-l"><div class="lbl" id="cblbl"></div><div class="itm" id="cbitm"></div><span class="lvtag" id="cblv"></span><div class="stars" id="cbstars"></div><div style="height:44px"></div><div class="msg" id="cbmsg"></div></div>
+      <div class="st-r"><div class="t" id="cbct"></div><div id="cbsvg"></div><div class="cnt" id="cbcnt"></div></div></div>
+     <div id="cbmcres" style="margin-top:10px"></div></div>
+    <div class="box"><div class="section-head" style="margin:0 0 8px"><h4 style="margin:0">&lt;&gt; MÃ NGUỒN JAVA (models/combine)</h4><div class="row" style="gap:6px"><button class="c4" id="cbgen">⚡ Sinh code</button><button class="c2" id="cbcopy">📋 Copy code</button></div></div><pre class="code" id="cbcode"></pre></div></div></div>
+  <div class="sbar" id="cbsbar">⚒ Đang chỉnh tỷ lệ đập đồ Bà Hạt Mít. Lưu tất cả = áp vào server ngay, không cần khởi động lại.</div></div>`;
+  document.querySelectorAll('#cbview button').forEach(b=>b.onclick=()=>{cbView=b.dataset.v;cbTables()});
+  document.querySelectorAll('#cbstk button').forEach(b=>b.onclick=()=>{ST.kind=b.dataset.v;cbReset()});
+  document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>cbSetMul(+b.dataset.k));$('#cbk').oninput=e=>cbSetMul(+e.target.value);
+  $('#cbhit').onclick=()=>cbHit();$('#cbtry').onclick=()=>cbHit();$('#cbgo').onclick=cbGo;$('#cbreset').onclick=cbReset;$('#cbswap').onclick=()=>{ST.sample++;cbStage()};
+  $('#cbmc').onclick=$('#cbmc2').onclick=()=>cbMC(500);$('#cbread').onclick=async()=>{await page_combine();toast('Đã đọc lại số đang chạy trên server')};
+  $('#cbsaveall').onclick=cbSaveAll;$('#cbdefall').onclick=cbDefAll;$('#cbgen').onclick=cbCode;$('#cbcopy').onclick=()=>{cbCode();navigator.clipboard.writeText($('#cbcode').textContent).then(()=>toast('Đã copy code'))};
+  cbTables();cbReset();cbCode()}
+function cbIn(kind,lv,f,cls=''){const r=CBK[kind].rows[lv],v=r[f],d=r[f+'Def'];return `<input type="number" step="any" min="0" ${f==='ratio'||f==='fake'?'max="100"':f==='drop'?'max="1" step="1"':''} class="${cls}${+v!==+d?' chg':''}" value="${+v}" data-cb="${kind}.${lv}.${f}" data-def="${+d}" data-base="${+v}" title="gốc ${+d}" aria-label="${kind} ${lv} ${f}">`}
+function cbVal(kind,lv,f){const el=document.querySelector(`[data-cb="${kind}.${lv}.${f}"]`);return el?+el.value:+CBK[kind].rows[lv][f]}
+const cbBar=(v,cls='')=>`<span class="rb ${cls}"><i style="width:${Math.min(100,Math.max(0,+v))}%"></i></span>`;
+function cbTables(){document.querySelectorAll('#cbview button').forEach(b=>b.classList.toggle('on',b.dataset.v===cbView));const show=k=>cbView==='all'||cbView===k;let h='';
+  if(show('phale'))h+=`<h4>★ 1. PHA LÊ HOÁ TRANG BỊ (1 → 10 SAO)</h4><div class="tw2"><table class="rt"><thead><tr><th>Cấp sao</th><th>Tỷ lệ thật (%)</th><th>Tỷ lệ báo (%)</th><th>Chi phí vàng</th><th>Chi phí ngọc</th></tr></thead><tbody>${CBK.phale.rows.map(r=>`<tr><td>${r.lv+1} Sao</td><td>${cbBar(r.ratio)}${cbIn('phale',r.lv,'ratio','sm')}</td><td>${cbIn('phale',r.lv,'fake','sm')}</td><td>${cbIn('phale',r.lv,'gold')}</td><td>${cbIn('phale',r.lv,'gem','sm')}</td></tr>`).join('')}</tbody></table></div>`;
+  if(show('nangcap'))h+=`<h4 style="margin-top:14px">⚒ 2. NÂNG CẤP TRANG BỊ (+1 → +9)</h4><div class="tw2"><table class="rt"><thead><tr><th>Cấp đồ</th><th>Tỷ lệ đập (%)</th><th>Chi phí vàng</th><th>Số đá đập</th><th>Rớt cấp (1/0)</th></tr></thead><tbody>${CBK.nangcap.rows.map(r=>`<tr><td>Cấp +${r.lv+1}</td><td>${cbBar(r.ratio,'nc')}${cbIn('nangcap',r.lv,'ratio','sm')}</td><td>${cbIn('nangcap',r.lv,'gold')}</td><td>${cbIn('nangcap',r.lv,'stone','sm')}</td><td>${cbIn('nangcap',r.lv,'drop','sm')}</td></tr>`).join('')}</tbody></table></div>`;
+  if(show('porata'))h+=`<h4 style="margin-top:14px">◆ 3. BÔNG TAI PORATA (CẤP 2 & CẤP 3)</h4><div class="tw2"><table class="rt"><thead><tr><th>Loại đập</th><th>Tỷ lệ thật (%)</th><th>Tỷ lệ báo (%)</th><th>Chi phí vàng</th><th>Ngọc</th><th>Mảnh cần</th><th>Mất khi xịt</th></tr></thead><tbody>${['bongtai2','bongtai3'].map((k,i)=>`<tr><td>Porata cấp ${i+2}</td><td>${cbBar(CBK[k].rows[0].ratio)}${cbIn(k,0,'ratio','sm')}</td><td>${cbIn(k,0,'fake','sm')}</td><td>${cbIn(k,0,'gold')}</td><td>${cbIn(k,0,'gem','sm')}</td><td>${cbIn(k,0,'stone','sm')}</td><td>${cbIn(k,0,'stoneFail','sm')}</td></tr>`).join('')}</tbody></table></div>`;
+  h+=`<p class="mute" style="font-size:11.5px;margin:10px 0 0">Ô viền cam = khác số gốc trong code (rê chuột xem số gốc). Tỷ lệ thật dùng để tung; tỷ lệ báo là số Bà Hạt Mít nói với người chơi. Rớt cấp = 1: đập xịt thì đồ tụt 1 cấp (trừ khi bỏ đá bảo vệ). Pha lê 9 → 10 sao trả bằng ngọc bất kỳ.</p>`;
+  $('#cbtables').innerHTML=h;$('#cbtables').classList.toggle('all',cbView==='all');
+  document.querySelectorAll('#cbtables [data-cb]').forEach(el=>el.oninput=()=>{el.classList.toggle('chg',+el.value!==+el.dataset.def);if(el.dataset.cb.endsWith('.ratio')){el.dataset.base=+el.value*100/cbMul;const bar=el.previousElementSibling?.firstElementChild;if(bar)bar.style.width=Math.min(100,+el.value)+'%'}cbStage();cbCode()})}
+function cbSetMul(k){cbMul=k;$('#cbk').value=k;$('#cbkv').textContent=k+'%';
+  document.querySelectorAll('#cbtables [data-cb$=".ratio"]').forEach(el=>{el.value=+Math.min(100,+el.dataset.base*k/100).toFixed(4);el.classList.toggle('chg',+el.value!==+el.dataset.def);const bar=el.previousElementSibling?.firstElementChild;if(bar)bar.style.width=Math.min(100,+el.value)+'%'});
+  $('#cbsbar').textContent=`⚡ Hệ số tỷ lệ ${k}% áp lên mọi cột tỷ lệ thật (chưa lưu). Bấm Lưu tất cả để áp vào server.`;cbStage();cbCode()}
+// các bước của loại đang xem trên sân khấu (đọc ô đang nhập, chưa lưu cũng được)
+function cbSteps(kind){if(kind==='porata')return ['bongtai2','bongtai3'].map((k,i)=>({k,lv:0,label:'Cấp '+(i+2),x:'C'+(i+2)}));
+  return CBK[kind].rows.map(r=>({k:kind,lv:r.lv,label:kind==='phale'?(r.lv+1)+' Sao':'+'+(r.lv+1),x:kind==='phale'?(r.lv+1)+'★':'+'+(r.lv+1)}))}
+const cbF=(s,f)=>CBK[s.k].fields.includes(f)?cbVal(s.k,s.lv,f):0;
+function cbReset(){Object.assign(ST,{lv:0,n:0,gold:0,gem:0,stone:0});document.querySelectorAll('#cbstk button').forEach(b=>b.classList.toggle('on',b.dataset.v===ST.kind));
+  const S=cbSteps(ST.kind);$('#cbtgt').innerHTML=S.map((s,i)=>`<option value="${i+1}" ${i+1===Math.min(S.length,ST.kind==='phale'?8:ST.kind==='nangcap'?8:2)?'selected':''}>Đích: ${esc(s.label)}</option>`).join('');
+  $('#cbmsg').textContent='Sẵn sàng trên đe Bà Hạt Mít — bấm [Đập 1 lần] hoặc [Đập lên đích].';$('#cbmcres').innerHTML='';cbStage()}
+function cbStage(){if(!$('#cbitm'))return;const S=cbSteps(ST.kind),max=S.length,lv=Math.min(ST.lv,max),s=S[Math.min(lv,max-1)],done=lv>=max;
+  const smp=CB_SAMPLE[ST.sample%CB_SAMPLE.length],ic=ST.kind==='porata'?CB_BT[Math.min(lv,2)]:smp[1];
+  $('#cbitm').innerHTML=`<img alt="" src="/icon/${ic}" onerror="this.style.visibility='hidden'">`;
+  $('#cblbl').innerHTML=`<b>⚒ Đe Bà Hạt Mít: ${ST.kind==='porata'?'Bông tai Porata':'#'+smp[0]+' '+esc(smp[2])}</b>${done?'<span class="tag2">Đã tối đa</span>':`<span class="tag2">Đập [${esc(s.label)}] • Thật: ${+cbF(s,'ratio')}%${ST.kind==='nangcap'?'':' | Báo: '+ +cbF(s,'fake')+'%'}</span>`}`;
+  $('#cblv').textContent=ST.kind==='phale'?lv+'★ Pha Lê':ST.kind==='nangcap'?'+'+lv:'Porata cấp '+(lv+1);
+  $('#cbstars').innerHTML=ST.kind==='porata'?'':`<b>${'★'.repeat(lv)}</b>${'★'.repeat(max-lv)}`;
+  $('#cbct').innerHTML=`📊 Tỷ lệ ${ST.kind==='phale'?'Pha Lê Hoá':ST.kind==='nangcap'?'Nâng Cấp':'Porata'} (click cột chọn cấp)<small>Chi phí [${esc(s.label)}]: ${cbShort(cbF(s,'gold'))} vàng${cbF(s,'gem')?' · '+fmt(cbF(s,'gem'))+' ngọc':''}${cbF(s,'stone')?' · '+fmt(cbF(s,'stone'))+(ST.kind==='porata'?' mảnh':' đá'):''}</small>`;
+  // biểu đồ: cột tỉ lệ + đường nối đỉnh cột
+  const W=560,H=230,pl=8,pr=8,pt=26,pb=34,cw=(W-pl-pr)/max,mx=Math.max(...S.map(x=>cbF(x,'ratio')),1),y=v=>pt+(H-pt-pb)*(1-Math.min(1,v/mx));
+  const pts=S.map((x,i)=>[pl+cw*i+cw/2,y(cbF(x,'ratio'))]);
+  $('#cbsvg').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ tỷ lệ từng cấp">${S.map((x,i)=>{const v=cbF(x,'ratio'),yy=y(v),cur=i===Math.min(lv,max-1)&&!done;return `<g class="col" data-i="${i}"><rect x="${pl+cw*i+cw*.14}" y="${pt}" width="${cw*.72}" height="${H-pt-pb}" fill="#ffffff05"/><rect x="${pl+cw*i+cw*.14}" y="${yy}" width="${cw*.72}" height="${Math.max(1.5,H-pb-yy)}" rx="2" fill="${cur?'#f5a524':i<lv?'#2f6b45':'#253047'}"/>
+     <text x="${pl+cw*i+cw/2}" y="${H-pb+14}" fill="#93a0bb" font-size="10" text-anchor="middle">${esc(cbShort(cbF(x,'gold')))}</text><text x="${pl+cw*i+cw/2}" y="${H-pb+27}" fill="${cur?'#ffd27a':'#93a0bb'}" font-size="10.5" text-anchor="middle">${esc(x.x)}</text></g>`}).join('')}
+    <polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#5aa2ff" stroke-width="2"/>${pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#cfe3ff"/><text x="${p[0]}" y="${p[1]-8}" fill="#fff" font-size="10.5" font-weight="700" text-anchor="middle">${+cbF(S[i],'ratio')}%</text>`).join('')}</svg>`;
+  document.querySelectorAll('#cbsvg .col').forEach(g=>g.onclick=()=>{ST.lv=+g.dataset.i;cbStage()});
+  $('#cbcnt').textContent=`Lượt: ${fmt(ST.n)} | Vàng: ${fmt(ST.gold)} | Ngọc: ${fmt(ST.gem)} | ${ST.kind==='porata'?'Mảnh':'Đá'}: ${fmt(ST.stone)}`}
+// 1 phát đập ở cấp hiện tại; trả true nếu lên cấp
+function cbOne(){const S=cbSteps(ST.kind);if(ST.lv>=S.length)return null;const s=S[ST.lv],ok=Math.random()*100<cbF(s,'ratio');
+  ST.n++;ST.gold+=cbF(s,'gold');ST.gem+=cbF(s,'gem');ST.stone+=ST.kind==='nangcap'?cbF(s,'stone'):ok?cbF(s,'stone'):cbF(s,'stoneFail');
+  if(ok)ST.lv++;else if(ST.kind==='nangcap'&&cbF(s,'drop')&&ST.lv>0)ST.lv--;return ok}
+function cbFlash(ok,txt){const it=$('#cbitm');it.classList.remove('ok','ko');void it.offsetWidth;it.classList.add(ok?'ok':'ko');$('#cbmsg').innerHTML=txt}
+function cbHit(){if(ST.busy)return;const S=cbSteps(ST.kind),from=ST.lv;if(from>=S.length){$('#cbmsg').textContent='Đã tối đa, bấm Reset để đập lại.';return}
+  const ok=cbOne();cbFlash(ok,ok?`✅ <b>THÀNH CÔNG</b> lên ${esc(S[from].label)} — "Chúc mừng con nhé"`:`❌ <b>THẤT BẠI</b>${ST.lv<from?' · rớt 1 cấp':''} — "${['Tay run à, đập kiểu gì thế?','Lại xịt rồi, hahaha...','Hên xui thôi mà, đừng cay!','Còn vàng còn ngọc, đập tiếp đi!'][ST.n%4]}"`);cbStage()}
+async function cbGo(){if(ST.busy)return;const tgt=+$('#cbtgt').value,S=cbSteps(ST.kind);if(ST.lv>=tgt){$('#cbmsg').textContent='Đã đạt đích.';return}
+  if(S.slice(ST.lv,tgt).some(s=>!(cbF(s,'ratio')>0))){toast('Có cấp tỷ lệ 0%: không bao giờ lên được',1);return}
+  ST.busy=1;const n0=ST.n;try{while(ST.lv<tgt&&ST.n-n0<2e6){for(let i=0;i<4000&&ST.lv<tgt;i++)cbOne();cbStage();$('#cbmsg').textContent=`Đang đập… ${fmt(ST.n-n0)} lượt`;await new Promise(r=>requestAnimationFrame(r))}}finally{ST.busy=0}
+  cbFlash(ST.lv>=tgt,ST.lv>=tgt?`✅ Lên đích <b>${esc(S[tgt-1].label)}</b> sau ${fmt(ST.n-n0)} lượt`:`Dừng sau ${fmt(ST.n-n0)} lượt chưa tới đích`);cbStage()}
+function cbMC(N){const S=cbSteps(ST.kind),tgt=+$('#cbtgt').value;if(S.slice(0,tgt).some(s=>!(cbF(s,'ratio')>0)))return toast('Có cấp tỷ lệ 0%: không bao giờ lên được',1);
+  const save={...ST},runs=[],t0=performance.now();for(let i=0;i<N&&performance.now()-t0<5000;i++){Object.assign(ST,{lv:0,n:0,gold:0,gem:0,stone:0});while(ST.lv<tgt&&ST.n<2e6)cbOne();runs.push({n:ST.n,gold:ST.gold,gem:ST.gem,stone:ST.stone})}
+  Object.assign(ST,save);const avg=k=>runs.reduce((a,x)=>a+x[k],0)/runs.length,ns=runs.map(x=>x.n).sort((a,b)=>a-b),q=p=>ns[Math.min(ns.length-1,Math.floor(p*ns.length))];
+  $('#cbmcres').innerHTML=statRow([['Số lần đập TB',shortPower(Math.round(avg('n'))),`Trung vị ${fmt(q(.5))} · 90% xong trong ${fmt(q(.9))}`],['Vàng TB',shortPower(Math.round(avg('gold'))),fmt(Math.round(avg('gold')))],['Ngọc TB',shortPower(Math.round(avg('gem'))),fmt(Math.round(avg('gem')))],[ST.kind==='porata'?'Mảnh TB':'Đá TB',shortPower(Math.round(avg('stone'))),fmt(Math.round(avg('stone')))]])+`<p class="mute" style="font-size:11.5px;margin:6px 0 0">Monte-Carlo ${runs.length} lượt: ${esc(ST.kind==='porata'?'Porata cấp 1':ST.kind==='phale'?'0 sao':'+0')} → ${esc(S[tgt-1].label)} theo số đang nhập${cbMul!==100?' (hệ số '+cbMul+'%)':''}.</p>`;
+  $('#cbsbar').textContent=`✳ Monte-Carlo xong ${runs.length} lượt.`}
+function cbRowsOf(kind){return CBK[kind].rows.map(r=>{const o={lv:r.lv};CBK[kind].fields.forEach(f=>o[f]=cbVal(kind,r.lv,f));return o})}
+async function cbSaveAll(){try{for(const k of CB)await api('combine/rates/save',{kind:k.kind,rows:cbRowsOf(k.kind)});toast('Đã lưu tất cả, áp vào server ngay');const keep={...ST};await page_combine();Object.assign(ST,keep);cbReset()}catch(e){toast(e.message,1)}}
+async function cbDefAll(){if(!confirm('Trả toàn bộ tỷ lệ / chi phí đập đồ về số gốc trong code?'))return;try{for(const k of CB)await api('combine/rates/reset',{kind:k.kind});toast('Đã về số gốc');await page_combine()}catch(e){toast(e.message,1)}}
+function cbCode(){if(!$('#cbcode'))return;const sw=(name,ret,kind,f,suf='')=>`    ${ret} ${name}(int lv) {\n        return switch (lv) {\n${CBK[kind].rows.map(r=>`            case ${r.lv} -> ${+cbVal(kind,r.lv,f)}${suf};`).join('\n')}\n            default -> 0;\n        };\n    }`;
+  $('#cbcode').textContent=`// =====================================================================
+// Sinh từ panel > Đập đồ (số đang nhập${cbMul!==100?', hệ số '+cbMul+'%':''}).
+// Server ĐÃ đọc thẳng bảng combine_rate: bấm [Lưu tất cả] là áp ngay,
+// không cần dán code này. Giữ lại để đối chiếu / sao lưu.
+// =====================================================================
+
+// --- 1. PHA LÊ HOÁ (PhaLeHoaTrangBi.java) — lv = số sao hiện có ---
+${sw('static float getRatio','float','phale','ratio','f').replace('float getRatio(int lv)','float getRatio(int lv)')}
+${sw('static int getFakeRatio','int','phale','fake')}
+${sw('static int getGoldPhaLeHoa','int','phale','gold')}
+${sw('static int getGemPhaLeHoa','int','phale','gem')}
+
+// --- 2. NÂNG CẤP (CombineSystem.java) — lv = cấp hiện có ---
+${sw('static double getTileNangCapDo','double','nangcap','ratio')}
+${sw('static int getGoldNangCapDo','int','nangcap','gold')}
+${sw('static int getCountDaNangCapDo','int','nangcap','stone')}
+    // rớt cấp khi xịt: ${CBK.nangcap.rows.filter(r=>cbVal('nangcap',r.lv,'drop')).map(r=>'+'+r.lv).join(', ')||'không cấp nào'}
+
+// --- 3. PORATA (NangCapBongTai.java / NangCapBongTai3.java) ---
+${['bongtai2','bongtai3'].map((k,i)=>`    // cấp ${i+2}: tỉ lệ ${cbVal(k,0,'ratio')}% (báo ${cbVal(k,0,'fake')}%), ${fmt(cbVal(k,0,'gold'))} vàng, ${fmt(cbVal(k,0,'gem'))} ngọc, ${fmt(cbVal(k,0,'stone'))} mảnh (xịt mất ${fmt(cbVal(k,0,'stoneFail'))})`).join('\n')}`}
 
 /* ---------- mùa VIP Tori Bot (tích nạp) ---------- */
 let VIPS=null;
