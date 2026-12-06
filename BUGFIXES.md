@@ -2946,3 +2946,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Web nạp: tài khoản admin thấy thêm gói chuyển khoản 2.000đ = 100.000 ngọc để thử payOS (server chỉ nhận 2.000đ và cộng 100.000 ngọc khi tài khoản là admin).
 - Web nạp: bấm thanh toán chuyển khoản mở thẳng trang thanh toán payOS; quay lại #/nap?…status=PAID báo đã thanh toán (route bỏ phần ?query).
 - nro_termux.sh: cập nhật (5) / nạp GitHub giữ lại cấu hình sửa trên panel (khoá payOS, cổng thẻ, web.public.url, link tải, tên server...) trong .termux_config rồi ghi lại sau khi git ghi đè Config.properties.
+- Web nạp payOS: lỗi tạo link trả 400 kèm lý do của payOS (trước trả 502 nên Worker báo nhầm 'máy chủ chưa bật trang web'), ghi lỗi vào log server.

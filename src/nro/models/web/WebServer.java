@@ -797,13 +797,15 @@ public class WebServer {
         try {
             res = payosCall("/v2/payment-requests", GSON.toJson(req));
         } catch (Exception e) {
-            PanelApi.update("update web_topup set status = 2, note = ? where id = ? and status = 0", "Lỗi tạo mã payOS", id);
-            throw new ApiError(502, "Không tạo được mã thanh toán, thử lại sau");
+            Logger.error("payOS tạo link: " + e + "\n");
+            PanelApi.update("update web_topup set status = 2, note = ? where id = ? and status = 0", "Lỗi gọi payOS: " + e.getMessage(), id);
+            throw new ApiError(400, "Không gọi được payOS: " + e.getMessage()); // không dùng 502: Worker hiểu là máy chủ tắt
         }
         JsonObject d = res.get("data") != null && res.get("data").isJsonObject() ? res.getAsJsonObject("data") : null;
         if (d == null || !"00".equals(res.get("code").getAsString())) {
             PanelApi.update("update web_topup set status = 2, note = ? where id = ? and status = 0", "payOS từ chối: " + res.get("desc"), id);
-            throw new ApiError(502, "payOS từ chối: " + (res.get("desc") == null ? "" : res.get("desc").getAsString()));
+            Logger.error("payOS từ chối: " + res + "\n");
+            throw new ApiError(400, "payOS từ chối: " + (res.get("desc") == null ? "" : res.get("desc").getAsString()));
         }
         PanelApi.update("update web_topup set payos_link = ? where id = ?", d.get("paymentLinkId").getAsString(), id);
         Map<String, Object> r = new LinkedHashMap<>();
