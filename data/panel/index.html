@@ -1250,8 +1250,7 @@ function beDrawForm(){const F=beF(),e=F.edit,d=F.def,n=BE.cur.forms.length;
    <div class="q" style="margin-top:6px">HP nhanh: ${[1e6,5e7,5e8,2e9].map(v=>`<button data-hp="${v}">${shortPower(v)}</button>`).join('')}<span style="width:12px"></span>Sức đánh nhanh: ${[1e4,5e4,15e4,5e5].map(v=>`<button data-dm="${v}">${shortPower(v)}</button>`).join('')}</div>
    <div class="grid" style="margin-top:8px">${[['textS','Thoại đầu (khi xuất hiện)'],['textM','Thoại giữa (ngẫu nhiên khi đánh)'],['textE','Thoại cuối (khi chết)']].map(([k,t])=>`<label class="f">${t} — mỗi dòng 1 câu<textarea data-t="${k}" class="${ch(k,e[k])}">${esc(e[k].join('\n'))}</textarea></label>`).join('')}</div>
    <p class="mute" style="font-size:11.5px;margin:6px 0 0">Câu thoại dạng "|-1|..." là người nói (-1 = chính boss, số khác = boss trong đội). Ô viền cam là khác số gốc trong code.</p>
-  <div class="bar"><button class="p" id="besave">Lưu dạng F${BE.lv}</button><button id="beundo">Huỷ thay đổi</button><button id="bedef">Về số gốc dạng này</button>${n>1?'<button id="bedefall">Về số gốc cả boss</button>':''}<button id="bespawn">Gọi boss thử</button></div><div id="bedr" style="margin-top:14px"></div>`;
-  beDrops();
+  <div class="bar"><button class="p" id="besave">Lưu dạng F${BE.lv}</button><button id="beundo">Huỷ thay đổi</button><button id="bedef">Về số gốc dạng này</button>${n>1?'<button id="bedefall">Về số gốc cả boss</button>':''}<button id="bespawn">Gọi boss thử</button></div>`;
   const sync=()=>{e.name=$('#be_name').value;e.gender=+$('#be_gender').value;e.mapJoin=beArr($('#be_map').value);e.rest=+$('#be_rest').value;e.hp=beArr($('#be_hp').value);e.dame=+$('#be_dame').value;
     document.querySelectorAll('#bemid [data-o]').forEach(i=>e.outfit[+i.dataset.o]=+i.value);document.querySelectorAll('#bemid [data-t]').forEach(t=>e[t.dataset.t]=t.value.split('\n').map(x=>x.trim()).filter(Boolean))};
   document.querySelectorAll('#bemid input,#bemid select,#bemid textarea').forEach(i=>i.onchange=()=>{sync();beDrawForm()});
@@ -1328,10 +1327,14 @@ function skPick(anchor,sk,cur,done){let pop=$('#skpop');if(pop){pop.remove();if(
     out=ev=>{if(!pop.contains(ev.target)&&ev.target!==anchor&&!anchor.contains(ev.target))close()},key=ev=>{if(ev.key==='Escape'){close();anchor.focus()}},sc=ev=>{if(!pop.contains(ev.target))close()};
   addEventListener('pointerdown',out,true);addEventListener('keydown',key,true);addEventListener('scroll',sc,true);
   pop.querySelectorAll('button').forEach(b=>b.onclick=()=>{close();done(+b.dataset.v)});(pop.querySelector('.on')||pop.firstChild).scrollIntoView({block:'center'});(pop.querySelector('.on')||pop.firstChild).focus()}
-function beSkills(){const e=beF().edit,d=beF().def,seen=new Set(),sk=BE.skills.filter(s=>!seen.has(+s.id)&&seen.add(+s.id)),
+// cột phải 2 tab: Kỹ năng / Rơi đồ (rơi đồ để riêng cho trang đỡ dài)
+const beTabs=()=>`<div class="seg" id="bert"><button data-rt="sk" class="${BE.rt!=='drop'?'on':''}">Kỹ năng</button><button data-rt="drop" class="${BE.rt==='drop'?'on':''}">Rơi đồ</button></div>`;
+function beTabsBind(){document.querySelectorAll('#bert [data-rt]').forEach(b=>b.onclick=()=>{BE.rt=b.dataset.rt;beSkills()})}
+function beSkills(){if(BE.rt==='drop'){$('#beright').innerHTML=beTabs()+'<div id="bedr"><p class="mute">Đang tải…</p></div>';beTabsBind();beDrops();return}
+  const e=beF().edit,d=beF().def,seen=new Set(),sk=BE.skills.filter(s=>!seen.has(+s.id)&&seen.add(+s.id)),
    cdOf=(id,lv)=>{const c=(sk.find(x=>+x.id===+id)||{}).cds||[];return c.length?c[Math.min(lv,c.length)-1]:1000},skLbl=id=>{const t=sk.find(x=>+x.id===+id);return `${icon(t?t.icon_id:-1)}<span class="nm">${t?esc(t.name):'Kỹ năng'} (${id})</span>`};
   if(BE.sel>=e.skills.length)BE.sel=e.skills.length-1;
-  $('#beright').innerHTML=`<h4>KỸ NĂNG — F${BE.lv}</h4><div class="seg"><button data-pre="chuong">Chưởng</button><button data-pre="khien">Khiên+Hồi</button><button data-pre="tusat">Tự Sát</button></div>
+  $('#beright').innerHTML=beTabs()+`<h4>KỸ NĂNG — F${BE.lv}</h4><div class="seg"><button data-pre="chuong">Chưởng</button><button data-pre="khien">Khiên+Hồi</button><button data-pre="tusat">Tự Sát</button></div>
    <div class="skw"><table class="sk"><thead><tr><th>Kỹ Năng</th><th>Lv (1-7)</th><th>Hồi (ms)</th></tr></thead><tbody>${e.skills.map((s,i)=>`<tr data-row="${i}" class="${i===BE.sel?'sel':''}"><td><button type="button" class="skc" data-pick="${i}" aria-haspopup="listbox" aria-label="Đổi kỹ năng">${skLbl(s[0])}<span class="car">▾</span></button></td><td><input type="number" min="1" max="7" data-si="${i}" data-k="1" value="${s[1]}" aria-label="Cấp"></td><td><input type="number" min="0" step="100" data-si="${i}" data-k="2" value="${s[2]??1000}" aria-label="Hồi chiêu"></td></tr>`).join('')}</tbody></table>${e.skills.length?'':'<p class="mute" style="text-align:center;font-size:12px">Chưa có kỹ năng</p>'}</div>
    <div class="bar" style="justify-content:flex-end"><button class="p" id="beadd">+ Skill</button><button class="s d" id="bedel" ${BE.sel>=0?'':'disabled'}>— Xóa</button><button class="s d" id="beclr" ${e.skills.length?'':'disabled'}>Xóa hết</button></div>
    <p class="mute" style="font-size:11.5px;margin:0">${JSON.stringify(e.skills)!==JSON.stringify(d.skills)?'Đã khác số gốc — bấm Lưu dạng ở giữa để áp.':'Giống số gốc.'}</p>`;
@@ -1341,7 +1344,7 @@ function beSkills(){const e=beF().edit,d=beF().def,seen=new Set(),sk=BE.skills.f
   $('#bedel').onclick=()=>{if(BE.sel>=0){e.skills.splice(BE.sel,1);beSkills()}};
   document.querySelectorAll('#beright [data-pick]').forEach(btn=>btn.onclick=ev=>{ev.stopPropagation();const i=+btn.dataset.pick;BE.sel=i;document.querySelectorAll('#beright tr[data-row]').forEach(x=>x.classList.toggle('sel',+x.dataset.row===i));$('#bedel').disabled=false;
     skPick(btn,sk,e.skills[i][0],id=>{const r=e.skills[i];r[0]=id;r[2]=cdOf(id,r[1]);beSkills()})});
-  $('#beadd').onclick=()=>{const id=sk[0]?+sk[0].id:0;e.skills.push([id,7,cdOf(id,7)]);BE.sel=e.skills.length-1;beSkills()};$('#beclr').onclick=()=>{if(confirm('Xoá hết kỹ năng của dạng này?')){e.skills=[];BE.sel=-1;beSkills()}}}
+  $('#beadd').onclick=()=>{const id=sk[0]?+sk[0].id:0;e.skills.push([id,7,cdOf(id,7)]);BE.sel=e.skills.length-1;beSkills()};$('#beclr').onclick=()=>{if(confirm('Xoá hết kỹ năng của dạng này?')){e.skills=[];BE.sel=-1;beSkills()}};beTabsBind()}
 
 /* ---------- đập đồ Bà Hạt Mít: tỉ lệ / chi phí (combine_rate), bố cục studio ---------- */
 let CB=null,CBK={},cbView='all',cbMul=100,ST={kind:'phale',lv:0,n:0,gold:0,gem:0,stone:0,sample:0,busy:0};
