@@ -246,7 +246,7 @@ body{background:radial-gradient(ellipse at 90% 0%,color-mix(in srgb,var(--acc2) 
 .be .bl canvas{width:44px;height:44px;image-rendering:pixelated;background:#0a0f1c;border-radius:6px}.be .bl b{display:block;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.be .bl small{color:var(--mute);font-size:11px}
 .be .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}.be label.f{display:grid;gap:4px;font-size:12px;color:var(--mute)}.be label.f input,.be label.f select,.be label.f textarea{width:100%}
 .be .stage{position:relative;background:#0a0f1c;background-image:radial-gradient(ellipse at 50% 85%,#2a1a3a 0,transparent 60%),linear-gradient(#ffffff07 1px,transparent 1px),linear-gradient(90deg,#ffffff07 1px,transparent 1px);background-size:auto,22px 22px,22px 22px;border:1px solid #23304a;border-radius:10px;overflow:hidden}
-.be .stage canvas{display:block;width:100%;image-rendering:pixelated}.be .fxbar button{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;font-size:12px}.be .fxbar .ic{width:18px;height:18px;object-fit:contain;image-rendering:pixelated}.be .itic{width:44px;height:44px;display:grid;place-items:center;background:#0a0f1c;border-radius:6px}.be .itic .ic{max-width:40px;max-height:40px;image-rendering:pixelated}.be .shg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}.be .shg button{position:relative;display:grid;justify-items:center;gap:3px;padding:8px 4px;border-radius:8px;font-size:11.5px;min-width:0}.be .shg button.on{border-color:var(--acc);background:#f5a52418}.be .shg button.off{opacity:.5}
+.be .stage canvas{display:block;width:100%;image-rendering:pixelated}.be .fxbar button{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;font-size:12px}.be .fxbar .ic{width:18px;height:18px;object-fit:contain;image-rendering:pixelated}.be .itic{width:44px;height:44px;display:grid;place-items:center;background:#0a0f1c;border-radius:6px}.be .itic .ic{max-width:40px;max-height:40px;image-rendering:pixelated}.be .shg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}.be .shg button{position:relative;display:grid;justify-items:center;gap:3px;padding:8px 4px;border-radius:8px;font-size:11.5px;min-width:0}.be .shg button.on{border-color:var(--acc);background:#f5a52418}.be .shg button.off{opacity:.5}.be .shg .tile{display:grid;justify-items:center;gap:3px;padding:8px 4px;border-radius:8px;font-size:11.5px;min-width:0;background:var(--panel2);border:1px solid var(--line)}
 .be .shg .ii .ic{width:36px;height:36px;object-fit:contain;image-rendering:pixelated}.be .shg .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.be .shg .pr{color:var(--acc);max-width:100%;overflow-wrap:anywhere}.be .shg i{position:absolute;top:3px;font-style:normal;font-size:9.5px;padding:0 4px;border-radius:4px}.be .shg .nw{left:3px;background:#2e7d32;color:#fff}.be .shg .hd{right:3px;background:#555;color:#fff}
 .be .chg{border-color:var(--acc)!important;box-shadow:0 0 0 1px var(--acc)}
 .be .skw{border:1px solid var(--line);border-radius:8px;overflow:auto;min-height:320px;background:#ffffff05}.be table.sk{width:100%;border-collapse:collapse;font-size:12.5px}.be table.sk th{position:sticky;top:0;background:var(--panel);text-align:center;font-weight:600;padding:7px 6px;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}.be table.sk th:last-child,.be table.sk td:last-child{border-right:0}
@@ -896,21 +896,39 @@ function saveBox(boxId,id){if(!($('#biid').value!==''))return toast('Chọn vậ
 function delBox(id){if(confirm('Xoá dòng quà này?'))act(()=>api('box/delete',{id})).then(()=>{BX.sel=null;reloadBoxes()})}
 
 /* ---------- giftcode ---------- */
-async function page_giftcode(){
-  $('#main').innerHTML=`<h2>Giftcode</h2><div class="card"><div class="grid2"><label class="f">Mã<input id="gc"></label><label class="f">Số lượt (-1 = không giới hạn)<input id="gn" type="number" value="100"></label><label class="f">Hết hạn<input id="ge" type="datetime-local"></label></div>
-  <h3>Quà trong code</h3><div id="grw"></div>
-  <details style="margin-top:8px"><summary class="mute" style="cursor:pointer;font-size:12px">JSON nâng cao (tự cập nhật theo danh sách trên)</summary><textarea id="gd" rows="4" onchange="gcFromJson()">[]</textarea></details><div class="row" style="justify-content:flex-end"><input type="hidden" id="gid"><button onclick="gcReset()">Làm mới</button><button class="p" onclick="saveGc()">Lưu giftcode</button></div></div>`+
-  lpBox('gcl',{path:'giftcodes/page',label:'Mã giftcode hoặc ID',cols:[['id','ID'],['code','Mã'],['count_left','Còn lại',fmt],['detail','Quà','','w mono'],['datecreate','Tạo'],['expired','Hết hạn']],actions:(x,i)=>`<button class="s" onclick="editGc(LP.gcl.rows[${i}])">Sửa</button> <button class="s d" onclick="delGc(${Number(x.id)})">Xóa</button>`});
-  const d=new Date(Date.now()+30*864e5);$('#ge').value=d.toISOString().slice(0,16);gcLoad('[]');await lpInit('gcl')}
-let GC_RW=[];
+async function page_giftcode(){GCS.rows=await api('giftcodes');
+  $('#main').innerHTML=`<div class="people-heading"><div><div class="eyebrow">THẾ GIỚI</div><h2>Giftcode</h2><p>Chọn mã bên trái; quà hiện ở giữa như khi người chơi nhận, sửa mã, lượt, hạn ở cột phải. Người chơi cần danh hiệu Fan cứng và đủ ô hành trang trống mới nhập được.</p></div></div>
+  <div class="be"><div class="box"><h4>MÃ GIFTCODE</h4><div class="row"><input id="gcq" placeholder="Tìm mã…" aria-label="Tìm mã giftcode" style="flex:1;min-width:0"><button class="p" id="gcnew">+ Mã mới</button></div><div class="bl" id="gcl" style="margin-top:8px"></div></div>
+   <div class="box" id="gcm"></div><div class="box be-r" id="gcr"></div></div>`;
+  $('#gcq').oninput=gcList;$('#gcnew').onclick=()=>gcOpen(null);gcList();const f=GCS.rows.find(x=>x.id===GCS.id)||GCS.rows[0];gcOpen(f||null)}
+let GCS={rows:[],id:0},GC_RW=[];
+const gcUnl=n=>+n===-1||+n>=999e6,gcExp=x=>{const e=new Date(x.expired);return !isNaN(e)&&e<Date.now()};
+function gcList(){const q=$('#gcq').value.trim().toLowerCase();
+  $('#gcl').innerHTML=GCS.rows.filter(x=>!q||String(x.code).toLowerCase().includes(q)||String(x.id)===q).map(x=>{const st=gcExp(x)?'<span class="e">hết hạn</span>':+x.count_left===0?'<span class="e">hết lượt</span>':gcUnl(x.count_left)?'không giới hạn lượt':'còn '+fmt(x.count_left)+' lượt';
+   return `<button type="button" data-id="${x.id}" class="${x.id===GCS.id?'on':''}"><span class="itic mono" style="font-size:12px">${x.id}</span><span style="min-width:0"><b style="overflow-wrap:anywhere">${esc(x.code)}</b><small>${st} · hạn ${(d=>isNaN(d)?esc(String(x.expired||'')):d.toLocaleDateString('vi-VN'))(new Date(x.expired))}</small></span></button>`}).join('')||'<div class="mute">Không có mã phù hợp</div>';
+  $('#gcl').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>gcOpen(GCS.rows.find(x=>x.id===+b.dataset.id)))}
+// tên/giá trị đặc biệt giống GiftCodeService
+const GC_SP={'-1':'vàng','-2':'ngọc','-3':'hồng ngọc','-11':'ngọc (ngẫu nhiên)','-12':'hồng ngọc (ngẫu nhiên)'};
 function gcJson(){return JSON.stringify(GC_RW.map(r=>{const o={id:+r.id,quantity:+r.qty||1,options:(r.opts||[]).map(o=>({id:o[0],param:o[1]}))};if(+r.id===-11||+r.id===-12)o.max=Math.max(o.quantity,+r.max||o.quantity);return o}))}
 function gcLoad(detail){let a=[];try{a=JSON.parse(detail||'[]')}catch(e){toast('JSON quà không đọc được',1)}GC_RW.length=0;(Array.isArray(a)?a:[]).forEach(x=>GC_RW.push({id:x.id,qty:x.quantity??x.qty??1,max:x.max,opts:(x.options||[]).map(o=>Array.isArray(o)?o:[o.id,o.param])}));
-  if(!$('#grw').dataset.rw)rwEditor($('#grw'),GC_RW,{opts:true,gem:[-11,-12,'max'],onChange:()=>{$('#gd').value=gcJson()}});else rwDraw($('#grw').dataset.rw);$('#gd').value=gcJson()}
-function gcFromJson(){gcLoad($('#gd').value)}
-function gcReset(){$('#gid').value='';$('#gc').value='';gcLoad('[]')}
-function editGc(x){$('#gid').value=x.id;$('#gc').value=x.code;$('#gn').value=x.count_left;gcLoad(x.detail);const e=new Date(x.expired);if(!isNaN(e))$('#ge').value=new Date(e-e.getTimezoneOffset()*6e4).toISOString().slice(0,16);window.scrollTo(0,0)}
-function saveGc(){act(()=>api('giftcode/save',{id:+$('#gid').value||0,code:$('#gc').value,count:+$('#gn').value,expired:$('#ge').value,detail:gcJson()}),'Đã lưu, giftcode đã nạp lại').then(page_giftcode)}
-function delGc(id){if(confirm('Xóa giftcode?'))act(()=>api('giftcode/delete',{id})).then(page_giftcode)}
+  rwEditor($('#grw'),GC_RW,{opts:true,gem:[-11,-12,'max'],onChange:gcSync});gcSync()}
+async function gcSync(){$('#gd').value=gcJson();const L=GC_RW.filter(r=>r.id!==''&&r.id!=null);const its=await Promise.all(L.map(r=>+r.id<0?null:itemById(+r.id)));
+  const ids=L.map(r=>+r.id),dup=[...new Set(ids.filter((v,i)=>ids.indexOf(v)!==i))];
+  const q=(r,i)=>+r.id===-11||+r.id===-12?fmt(r.qty)+'–'+fmt(Math.max(+r.qty,+r.max||+r.qty)):fmt(r.qty),nm=(r,i)=>GC_SP[r.id]||(its[i]?its[i].name:'#'+r.id+' (không có)');
+  $('#gctl').innerHTML=L.length?`<div class="shg">${L.map((r,i)=>`<div class="tile" title="${esc(nm(r,i))}"><span class="ii">${its[i]?icon(its[i].icon):''}</span><span class="nm">${esc(nm(r,i))}</span><span class="pr">x${q(r,i)}${(r.opts||[]).length?' · '+r.opts.length+' chỉ số':''}</span></div>`).join('')}</div>`:'<p class="mute">Chưa có quà, thêm ở phần dưới.</p>';
+  $('#gcmsg').innerHTML=`<b>Bạn vừa nhận được:</b>${L.map((r,i)=>`<div>${+r.id<0?q(r,i)+' '+GC_SP[r.id]:'x'+fmt(r.qty)+' '+esc(nm(r,i))}</div>`).join('')}`;
+  const n=new Set(ids).size;$('#gcw').innerHTML=`<li>Cần danh hiệu Fan cứng.</li><li>Cần ít nhất ${n} ô hành trang trống.</li>${dup.length?`<li class="e">Trùng vật phẩm ${dup.join(', ')}: trong game chỉ dòng cuối của mỗi mã được tính.</li>`:''}`}
+function gcOpen(x){GCS.id=x?x.id:0;document.querySelectorAll('#gcl [data-id]').forEach(b=>b.classList.toggle('on',+b.dataset.id===GCS.id));
+  $('#gcm').innerHTML=`<h4>QUÀ NHẬN ĐƯỢC${x?' — '+esc(x.code):' — MÃ MỚI'}</h4><div id="gctl"></div><h4 style="margin-top:14px">SỬA QUÀ</h4><div id="grw"></div>
+   <details style="margin-top:8px"><summary class="mute" style="cursor:pointer;font-size:12px">JSON nâng cao (tự cập nhật theo danh sách trên)</summary><textarea id="gd" rows="4">[]</textarea></details>`;
+  const e=new Date(x?x.expired:Date.now()+30*864e5),ev=isNaN(e)?'':new Date(e-e.getTimezoneOffset()*6e4).toISOString().slice(0,16);
+  $('#gcr').innerHTML=`<h4>${x?'SỬA MÃ #'+x.id:'MÃ MỚI'}</h4><label class="f">Mã<input id="gc" value="${esc(x?x.code:'')}"></label>
+   <label class="f">Số lượt (-1 = không giới hạn)<input id="gn" type="number" value="${x?(gcUnl(x.count_left)?-1:x.count_left):100}"></label><label class="f">Hết hạn<input id="ge" type="datetime-local" value="${ev}"></label>
+   <div class="bar" style="margin-top:10px"><button class="p" id="gcs">${x?'Lưu':'Tạo mã'}</button>${x?'<button id="gccp">Nhân bản</button><button class="s d" id="gcdel">Xoá</button>':''}</div>
+   <h4 style="margin-top:14px">TRONG GAME</h4><div class="card" id="gcmsg" style="font-size:12.5px;line-height:1.6"></div><ul id="gcw" class="mute" style="font-size:12px;padding-left:18px;margin:8px 0 0"></ul>`;
+  $('#gd').onchange=()=>gcLoad($('#gd').value);gcLoad(x?x.detail:'[]');
+  $('#gcs').onclick=()=>act(()=>api('giftcode/save',{id:GCS.id,code:$('#gc').value,count:+$('#gn').value,expired:$('#ge').value,detail:gcJson()}),'Đã lưu, giftcode đã nạp lại').then(async r=>{if(!r)return;const c=$('#gc').value;GCS.rows=await api('giftcodes');const y=GCS.rows.find(z=>z.code===c);GCS.id=y?y.id:0;gcList();if(y)gcOpen(y)});
+  if(x){$('#gccp').onclick=()=>{const d=gcJson();gcOpen(null);gcLoad(d);$('#gc').focus()};$('#gcdel').onclick=()=>{if(confirm('Xóa giftcode '+x.code+'?'))act(()=>api('giftcode/delete',{id:x.id})).then(r=>{if(r!==undefined){GCS.id=0;page_giftcode()}})}}}
 
 /* ---------- cửa hàng ---------- */
 /* ---------- cửa hàng (kiểu xưởng): shop / tab | quầy hàng dạng ô như trong game | món đang chọn ---------- */
