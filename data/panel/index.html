@@ -855,35 +855,45 @@ async function editItemOptions(id){const [i,rows,names]=await Promise.all([api('
 
 /* ---------- hộp quà ---------- */
 let boxList=[],boxCur=null,boxEdit=null;
+let BX={sel:null,rows:[],tw:0};
 async function page_boxes(){
-  $('#main').innerHTML=`<div class="people-heading"><div><div class="eyebrow">NỘI DUNG</div><h2>Hộp quà</h2><p>Chọn hộp bên trái để xem quà bên trong, tỉ lệ ra và sửa từng dòng. Hộp có thể là bất kỳ vật phẩm nào.</p></div><span class="heading-icon">${uiIcon('boxes')}</span></div>
-  <div class="box-layout"><div class="card box-side"><label class="directory-search" for="bxq" style="display:grid;gap:6px;font-size:12px;color:var(--mute)">Tìm hộp (tên hoặc mã)<input id="bxq" placeholder="Ví dụ: Trung Thu, 1720…"></label>
-   <div id="bxl" class="box-list"></div>
-   <div class="box-new"><div class="mute" style="font-size:12px;margin:10px 0 6px">Tạo hộp mới từ vật phẩm bất kỳ</div>${itemField('nb')}<button style="margin-top:6px;width:100%" onclick="newBox()">Dùng làm hộp</button></div></div>
-   <div id="bt"><div class="card">${recordEmpty('Chưa chọn hộp','Chọn một hộp ở danh sách bên trái.','boxes')}</div></div></div>`;
-  boxList=await api('boxes');$('#bxq').oninput=drawBoxList;drawBoxList();if(boxList.length)openBox(boxList[0].box_id)}
-function drawBoxList(){const k=$('#bxq').value.trim().toLowerCase();const rows=boxList.filter(b=>!k||String(b.name||'').toLowerCase().includes(k)||String(b.box_id)===k);
-  $('#bxl').innerHTML=rows.map(b=>`<button class="box-item ${boxCur===b.box_id?'on':''}" onclick="openBox(${Number(b.box_id)})">${icon(b.icon_id)}<span><b>${esc(b.name||'Mã '+b.box_id)}</b><small>#${Number(b.box_id)} · ${fmt(b.n)} quà</small></span></button>`).join('')||'<div class="mute" style="padding:8px">Không có hộp phù hợp</div>'}
-function newBox(){const id=+$('#nbid').value;if(!(id>=0)){toast('Chọn vật phẩm trước',1);return}if(!boxList.some(b=>b.box_id===id))boxList.unshift({box_id:id,name:$('#nbnm').textContent.trim()||'Hộp mới',n:0,icon_id:-1});openBox(id)}
-async function openBox(id){boxCur=id;boxEdit=null;drawBoxList();const r=await api('box?id='+id);const b=boxList.find(x=>x.box_id===id)||{};const tw=r.reduce((a,x)=>a+x.weight,0);
-  const nm=(v,x)=>esc(v||({'-1':'Vàng','-2':'Ngọc xanh','-3':'Hồng ngọc'})[x.item_id]||'');
-  $('#bt').innerHTML=`<div class="card"><div class="identity" style="margin-bottom:6px">${icon(b.icon_id)}<div class="identity-text"><span class="character-name" style="font-size:16px">${esc(b.name||'Hộp #'+id)}</span><div class="character-meta"><span>#${id}</span><span>${fmt(r.length)} dòng quà</span><span>tổng tỉ trọng ${fmt(tw)}</span></div></div></div>${b.description?`<div class="mute" style="font-size:12px">${esc(b.description)}</div>`:''}</div>
-   <div class="card"><div class="section-head"><h3 id="bfh">Thêm quà vào hộp</h3><span class="mute" style="font-size:12px">mã âm: -1 vàng, -2 ngọc, -3 hồng ngọc</span></div>${itemField('bi')}
-    <div class="box-form"><label>Số lượng từ<input id="b1" type="number" value="1"></label><label>đến<input id="b2" type="number" value="1"></label><label>Tỉ lệ ra (%, từ 0,1)<input id="brt" type="number" min="0.1" max="100" step="0.1" placeholder="để trống: dùng tỉ trọng"></label><label>Tỉ trọng<input id="bw" type="number" value="10"></label><label>Hạn dùng (ngày, vd 3,7,15)<input id="bd" placeholder="để trống: vĩnh viễn"></label><label>% ra vĩnh viễn (từ 0,1)<input id="bp" type="number" min="0" max="100" step="0.1" value="0"></label><label>Bảo hiểm (số lần mở)<input id="bph" type="number" value="0"></label><label>Bảo hiểm vĩnh viễn (con có hạn cùng loại)<input id="bpp" type="number" min="0" value="0" title="vd 120: ra 119 con có hạn thì con thứ 120 vĩnh viễn; 0 = tắt"></label></div>
-    <div class="toolbar-actions" style="margin-top:10px"><button class="p" id="bsave" onclick="saveBox(${id})">Thêm quà</button><button id="bcancel" style="display:none" onclick="openBox(${id})">Huỷ sửa</button></div></div>
-   <div class="tw people-table directory-table"><table><thead><tr><th>Quà</th><th>Số lượng</th><th>Tỉ lệ ra</th><th>Hạn dùng</th><th>Bảo hiểm</th><th>Thao tác</th></tr></thead><tbody>${r.map((x,i)=>{const pct=tw?100*x.weight/tw:0;return `<tr>
-    <td data-l="Quà"><div class="identity">${icon(x.icon_id)}<div class="identity-text"><span class="character-name">${nm(x.name,x)}</span><div class="character-meta"><span>#${x.item_id}</span></div></div></div></td>
-    <td data-l="Số lượng">${x.qty_min===x.qty_max?fmt(x.qty_min):fmt(x.qty_min)+' – '+fmt(x.qty_max)}</td>
-    <td data-l="Tỉ lệ ra"><div class="boss-hp"><div class="metric-track"><span style="width:${Math.min(100,pct*2)}%;background:var(--acc)"></span></div><span class="power-exact">${+pct.toFixed(3)}% · tỉ trọng ${fmt(x.weight)}</span></div></td>
-    <td data-l="Hạn dùng">${x.hsd_days?esc(x.hsd_days)+' ngày'+(x.perm_rate?` · ${+x.perm_rate}% vĩnh viễn`:''):'<span class="presence is-online">Vĩnh viễn</span>'}</td>
-    <td data-l="Bảo hiểm">${x.pity>0?fmt(x.pity)+' lần':'—'}${x.perm_pity>0?`<div class="power-exact">vĩnh viễn sau ${fmt(x.perm_pity)} con</div>`:''}</td>
-    <td data-l="Thao tác" class="act"><button class="record-action" onclick="editBox(LP_BOX[${i}])">Sửa</button> <button class="s d" onclick="delBox(${Number(x.id)})">Xoá</button></td></tr>`}).join('')||`<tr><td colspan="6">${recordEmpty('Hộp chưa có quà','Thêm quà bằng ô phía trên.','boxes')}</td></tr>`}</tbody></table></div>`;
-  window.LP_BOX=r;window.LP_TW=tw}
-async function reloadBoxes(){boxList=await api('boxes');drawBoxList();openBox(boxCur)}
+  $('#main').innerHTML=`<div class="people-heading"><div><div class="eyebrow">NỘI DUNG</div><h2>Hộp quà</h2><p>Chọn hộp bên trái, bấm vào một món quà để sửa số lượng, tỉ lệ, hạn dùng, bảo hiểm ở cột phải. Lưu là hộp nạp lại ngay.</p></div></div>
+  <div class="be"><div class="box"><h4>HỘP QUÀ</h4><input id="bxq" placeholder="Tìm tên / mã…" aria-label="Tìm hộp" style="width:100%"><div class="bl" id="bxl" style="margin-top:8px"></div>
+   <div class="mute" style="font-size:12px;margin:10px 0 6px">Tạo hộp mới từ vật phẩm bất kỳ</div>${itemField('nb')}<button style="margin-top:6px;width:100%" onclick="newBox()">Dùng làm hộp</button></div>
+   <div class="box" id="bt"><p class="mute">Chọn một hộp bên trái.</p></div><div class="box be-r" id="bxr"><h4>QUÀ ĐANG CHỌN</h4><p class="mute" style="font-size:12px">Bấm vào một món trong hộp.</p></div></div>`;
+  boxList=await api('boxes');$('#bxq').oninput=drawBoxList;drawBoxList();if(boxList.length)openBox(boxCur&&boxList.some(b=>b.box_id===boxCur)?boxCur:boxList[0].box_id)}
+function drawBoxList(){const k=vn($('#bxq').value.trim().toLowerCase());const rows=boxList.filter(b=>!k||vn(String(b.name||'').toLowerCase()).includes(k)||String(b.box_id)===k);
+  $('#bxl').innerHTML=rows.map(b=>`<button type="button" class="${boxCur===b.box_id?'on':''}" onclick="openBox(${Number(b.box_id)})"><span class="itic">${b.icon_id>=0?icon(b.icon_id):''}</span><span style="min-width:0"><b>${esc(b.name||'Mã '+b.box_id)}</b><small>#${Number(b.box_id)} · ${fmt(b.n)} quà</small></span></button>`).join('')||'<div class="mute">Không có hộp phù hợp</div>'}
+function newBox(){const id=+$('#nbid').value;if(!($('#nbid').value!==''&&id>=0)){toast('Chọn vật phẩm trước',1);return}if(!boxList.some(b=>b.box_id===id))boxList.unshift({box_id:id,name:$('#nbnm').textContent.trim()||'Hộp mới',n:0,icon_id:-1});openBox(id)}
+const bxName=x=>x.name||({'-1':'Vàng','-2':'Ngọc xanh','-3':'Hồng ngọc'})[x.item_id]||'#'+x.item_id;
+const bxPct=x=>BX.tw?100*x.weight/BX.tw:0;
+async function openBox(id,keep){boxCur=id;drawBoxList();BX.rows=await api('box?id='+id);BX.tw=BX.rows.reduce((a,x)=>a+x.weight,0);const b=boxList.find(x=>x.box_id===id)||{};
+  if(!keep||!BX.sel||!BX.rows.some(x=>x.id===BX.sel.id))BX.sel=null;else BX.sel={...BX.rows.find(x=>x.id===BX.sel.id)};
+  $('#bt').innerHTML=`<h4>TRONG HỘP</h4><div class="row" style="gap:10px;align-items:center;margin-bottom:10px">${b.icon_id>=0?`<span class="itic">${icon(b.icon_id)}</span>`:''}<div style="min-width:0"><b>${esc(b.name||'Hộp #'+id)}</b><div class="mute" style="font-size:12px">#${id} · ${BX.rows.length} dòng quà · tổng tỉ trọng ${fmt(BX.tw)}</div></div><span class="sp"></span><button class="p" id="bxnew">+ Thêm quà</button></div>
+   ${b.description?`<p class="mute" style="font-size:12px;margin:0 0 8px">${esc(b.description)}</p>`:''}
+   <div class="shg">${BX.rows.map(x=>`<button type="button" data-bx="${x.id}" class="${BX.sel&&BX.sel.id===x.id?'on':''}" title="${esc(bxName(x))}">${x.hsd_days?'<i class="hd">có hạn</i>':''}<span class="ii">${x.icon_id>=0?icon(x.icon_id):''}</span><span class="nm">${esc(bxName(x))}</span><span class="pr">x${x.qty_min===x.qty_max?fmt(x.qty_min):fmt(x.qty_min)+'–'+fmt(x.qty_max)} · ${+bxPct(x).toFixed(3)}%</span></button>`).join('')||'<p class="mute">Hộp chưa có quà. Bấm "+ Thêm quà".</p>'}</div>
+   <h4 style="margin-top:14px">MỞ THỬ</h4><div class="bar"><button id="bxroll">Mở thử 10 lần</button><button id="bxroll2">Mở thử 1.000 lần</button><span class="mute" style="font-size:12px">chỉ tính theo tỉ trọng, không phát quà</span></div><div id="bxsim" style="margin-top:8px"></div>`;
+  $('#bt').querySelectorAll('[data-bx]').forEach(e=>e.onclick=()=>{BX.sel={...BX.rows.find(x=>x.id===+e.dataset.bx)};$('#bt').querySelectorAll('[data-bx]').forEach(y=>y.classList.toggle('on',y===e));bxRight()});
+  $('#bxnew').onclick=()=>{BX.sel={id:0,box_id:id,item_id:'',name:'',icon_id:-1,qty_min:1,qty_max:1,weight:10,hsd_days:'',perm_rate:0,pity:0,perm_pity:0};$('#bt').querySelectorAll('[data-bx]').forEach(y=>y.classList.remove('on'));bxRight()};
+  $('#bxroll').onclick=()=>bxSim(10);$('#bxroll2').onclick=()=>bxSim(1000);bxRight()}
+function bxSim(n){if(!BX.tw)return;const c={};for(let i=0;i<n;i++){let r=Math.random()*BX.tw;for(const x of BX.rows){r-=x.weight;if(r<0){const q=x.qty_min+Math.floor(Math.random()*(x.qty_max-x.qty_min+1));const k=c[x.id]||(c[x.id]={x,n:0,q:0});k.n++;k.q+=q;break}}}
+  const L=Object.values(c).sort((a,b)=>b.n-a.n);
+  $('#bxsim').innerHTML=n<=10?`<div class="shg">${L.map(k=>`<button type="button" disabled style="opacity:1"><span class="ii">${k.x.icon_id>=0?icon(k.x.icon_id):''}</span><span class="nm">${esc(bxName(k.x))}</span><span class="pr">${k.n} lần · x${fmt(k.q)}</span></button>`).join('')}</div>`
+   :`<div class="skw" style="min-height:0"><table class="sk"><thead><tr><th>Quà</th><th>Số lần</th><th>Thực tế</th><th>Tỉ lệ</th></tr></thead><tbody>${L.map(k=>`<tr><td style="padding:6px 8px">${esc(bxName(k.x))}</td><td style="text-align:center">${fmt(k.n)}</td><td style="text-align:center">${+(100*k.n/n).toFixed(2)}%</td><td style="text-align:center">${+bxPct(k.x).toFixed(2)}%</td></tr>`).join('')}</tbody></table></div>`}
+function bxRight(){const x=BX.sel;if(!x){$('#bxr').innerHTML='<h4>QUÀ ĐANG CHỌN</h4><p class="mute" style="font-size:12px">Bấm vào một món trong hộp, hoặc "+ Thêm quà".</p>';return}
+  $('#bxr').innerHTML=`<h4>${x.id?'SỬA DÒNG QUÀ #'+x.id:'THÊM QUÀ MỚI'}</h4>
+   <label class="f">Quà <span class="mute">(mã âm: -1 vàng, -2 ngọc, -3 hồng ngọc)</span></label>${itemField('bi')}
+   <div class="grid" style="margin-top:8px"><label class="f">Số lượng từ<input id="b1" type="number" value="${x.qty_min}"></label><label class="f">đến<input id="b2" type="number" value="${x.qty_max}"></label>
+   <label class="f">Tỉ lệ ra (%)<input id="brt" type="number" min="0.1" max="100" step="0.1" placeholder="${x.id?'hiện tại '+(+bxPct(x).toFixed(3))+'%':'trống: dùng tỉ trọng'}"></label><label class="f">Tỉ trọng<input id="bw" type="number" value="${x.weight}"></label>
+   <label class="f">Hạn dùng (ngày, vd 3,7,15)<input id="bd" placeholder="trống: vĩnh viễn" value="${esc(x.hsd_days||'')}"></label><label class="f">% ra vĩnh viễn<input id="bp" type="number" min="0" max="100" step="0.1" value="${+x.perm_rate||0}"></label>
+   <label class="f">Bảo hiểm (số lần mở)<input id="bph" type="number" value="${x.pity||0}"></label><label class="f">Bảo hiểm vĩnh viễn<input id="bpp" type="number" min="0" value="${x.perm_pity||0}" title="vd 120: ra 119 con có hạn thì con thứ 120 vĩnh viễn; 0 = tắt"></label></div>
+   <div class="bar" style="margin-top:10px"><button class="p" id="bxsave">${x.id?'Lưu':'Thêm vào hộp'}</button>${x.id?'<button class="s d" id="bxdel">Xoá</button>':''}<button id="bxcancel">Huỷ</button></div>
+   <p class="mute" style="font-size:11.5px">Nhập tỉ lệ % thì server tự tính tỉ trọng; để trống thì giữ tỉ trọng. Bảo hiểm: mở đủ số lần chưa ra thì chắc chắn ra.</p>`;
+  if(x.item_id!==''){$('#biid').value=x.item_id;$('#binm').innerHTML=(x.icon_id>=0?icon(x.icon_id):'')+' '+esc(bxName(x))}
+  $('#bxsave').onclick=()=>saveBox(x.box_id,x.id||undefined);$('#bxcancel').onclick=()=>{BX.sel=null;openBox(boxCur)};if($('#bxdel'))$('#bxdel').onclick=()=>delBox(x.id)}
+async function reloadBoxes(){boxList=await api('boxes');drawBoxList();openBox(boxCur,true)}
 function saveBox(boxId,id){if(!($('#biid').value!==''))return toast('Chọn vật phẩm quà',1);return act(()=>api('box/save',{id,box_id:boxId,item_id:+$('#biid').value,qty_min:+$('#b1').value,qty_max:+$('#b2').value,weight:+$('#bw').value,rate:$('#brt').value,hsd_days:$('#bd').value,perm_rate:+$('#bp').value,pity:+$('#bph').value,perm_pity:+$('#bpp').value}),'Đã lưu, hộp quà đã nạp lại').then(reloadBoxes)}
-function editBox(x){$('#biid').value=x.item_id;$('#binm').innerHTML=icon(x.icon_id)+' '+esc(x.name||'');$('#b1').value=x.qty_min;$('#b2').value=x.qty_max;$('#bw').value=x.weight;$('#brt').value='';$('#brt').placeholder='hiện tại '+(LP_TW?+(100*x.weight/LP_TW).toFixed(3):0)+'%';$('#bd').value=x.hsd_days||'';$('#bp').value=x.perm_rate;$('#bph').value=x.pity||0;$('#bpp').value=x.perm_pity||0;
-  $('#bfh').textContent='Sửa dòng quà #'+x.id;const b=$('#bsave');b.textContent='Lưu dòng #'+x.id;b.onclick=()=>saveBox(x.box_id,x.id);$('#bcancel').style.display='';$('#bfh').scrollIntoView({behavior:'smooth',block:'center'})}
-function delBox(id){if(confirm('Xoá dòng quà này?'))act(()=>api('box/delete',{id})).then(reloadBoxes)}
+function delBox(id){if(confirm('Xoá dòng quà này?'))act(()=>api('box/delete',{id})).then(()=>{BX.sel=null;reloadBoxes()})}
 
 /* ---------- giftcode ---------- */
 async function page_giftcode(){

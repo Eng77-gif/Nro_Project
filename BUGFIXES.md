@@ -2973,3 +2973,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Thú cưỡi theo ảnh anh gửi (mount_66_77.zip): mount_66 Hộp bút bay (2109) lớp 0 = hộp bút 4 khung, lớp 1 rỗng (trước là con rồng); mount_77 lớp 1 = mây ngọc rồng 4 khung (trước là sư tử 5 khung, chưa món nào dùng). n_frame mount_77 = 4, vsRes 19. Không lấy aura_11 - 13 trong gói (là hình người Broly, không phải hào quang).
 - Panel: ảnh (thú cưỡi, đeo lưng, aura, ô đất...) gửi no-cache + Last-Modified (304 khi không đổi) thay vì max-age 1 ngày: thay ảnh trong data là panel hiện ngay (trước Hộp bút bay vẫn hiện rồng cũ do trình duyệt giữ ảnh).
 - Panel: trang Vật phẩm trả về bảng tìm kiếm cũ theo ý anh (bỏ giao diện kiểu xưởng).
+- Panel: trang Hộp quà kiểu xưởng (danh sách hộp | quà trong hộp dạng ô + mở thử 10 / 1.000 lần theo tỉ trọng | sửa dòng quà bên phải). Dùng API box cũ.
