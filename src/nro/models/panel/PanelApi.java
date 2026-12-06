@@ -2030,7 +2030,20 @@ public class PanelApi {
             }
             nro.models.player_badges.BagesTemplate.reload(con);
         }
-        return Map.of("ok", true, "note", "Đã lưu và nạp lại danh hiệu");
+        // dòng chỉ số món danh hiệu bán ở shop lấy từ item_shop_option: đồng bộ theo data_badges (giữ hạn dùng 93 của shop)
+        List<Map<String, Object>> it = rows("select idItem from data_badges where id = ?", intv(b.get("id")));
+        if (!it.isEmpty() && !rows("select 1 from item_shop where temp_id = ? limit 1", it.get(0).get("idItem")).isEmpty()) {
+            Object item = it.get(0).get("idItem");
+            update("delete so from item_shop_option so join item_shop s on s.id = so.item_shop_id where s.temp_id = ? and so.option_id <> 93", item);
+            for (Object o : arr) {
+                org.json.simple.JSONObject j = (org.json.simple.JSONObject) o;
+                if (intv(j.get("id")) != 93) {
+                    update("insert into item_shop_option (item_shop_id, option_id, param) select id, ?, ? from item_shop where temp_id = ?", intv(j.get("id")), intv(j.get("param")), item);
+                }
+            }
+            shopReload();
+        }
+        return Map.of("ok", true, "note", "Đã lưu và nạp lại danh hiệu (cả dòng chỉ số ở shop)");
     }
 
     private Object fxInfo() {

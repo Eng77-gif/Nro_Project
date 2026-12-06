@@ -1596,14 +1596,40 @@ function rdRight(){const names=OPT_NAMES||{},o=RD.opts;
   $('#rdsave').onclick=()=>act(()=>api('radar/save',{id:RD.id,name:$('#rn').value,info:$('#ri').value,options:JSON.stringify(o)})).then(async r=>{if(r){RD.list=await api('radar');rdList();rdOpen(RD.id)}})}
 
 /* ---------- danh hiệu ---------- */
-async function page_badges(){const r=await api('badges');window._bdg=r;
-  const ops=s=>{try{return JSON.parse(s).map(o=>`<span class="chip">${o.id}: ${o.param}</span>`).join('')}catch(e){return esc(s)}};
-  $('#main').innerHTML=`<h2>Danh hiệu</h2><div class="card mute">Hiệu ứng là ảnh danh hiệu trên đầu nhân vật. Chỉ số dạng [{"id":50,"param":10}] (mã chỉ số xem ở trang Vật phẩm → Tìm chỉ số).</div><div class="row" style="margin:6px 0"><button onclick="showBadgeGallery()">✨ Xem hiệu ứng động</button></div><div id="bgal"></div>`+
-  table(r,[['icon','',v=>icon(v)],['id','ID'],['name','Tên'],['effect','Hiệu ứng',v=>`<img class="fx" onerror="this.remove()" src="/fx/eff/${v}"> ${v}`],['item','Vật phẩm'],['options','Chỉ số',ops,'w'],['descr','Cách nhận','','w']],x=>`<button class="s" onclick="editBadge(${x.id})">Sửa</button>`)}
-function showBadgeGallery(){animGallery($('#bgal'),_bdg.map(x=>titleCard(x.effect,x.name+' · hiệu ứng '+x.effect,`${x.item>=0?'vật phẩm #'+x.item:''}`)),null,200)}
-function editBadge(id){const x=_bdg.find(r=>r.id===id);const m=modal(`<h3>${icon(x.icon)} ${esc(x.name)} <span class="mute">#${x.id}</span></h3><label class="f">Tên<input id="bn" value="${esc(x.name)}"></label>
-  <label class="f" style="margin-top:8px">Chỉ số (JSON)<textarea id="bo">${esc(x.options)}</textarea></label><div class="row" style="justify-content:flex-end;margin-top:10px"><button onclick="this.closest('.modal').remove()">Hủy</button><button class="p" id="bs">Lưu</button></div>`);
-  m.querySelector('#bs').onclick=()=>act(()=>api('badge/save',{id,name:$('#bn').value,options:$('#bo').value})).then(r=>{if(r){m.remove();page_badges()}})}
+let BG={list:[],id:null,opts:[],sel:-1,ch:null};
+async function page_badges(){BG.list=await api('badges');await optNames();
+  $('#main').innerHTML=`<div class="people-heading"><div><div class="eyebrow">NỘI DUNG</div><h2>Danh hiệu</h2><p>Chọn danh hiệu bên trái để xem hiệu ứng trên đầu nhân vật; sửa tên và chỉ số ở cột phải rồi Lưu (áp dụng ngay, cả dòng chỉ số món bán ở shop).</p></div></div>
+  <div class="be"><div class="box"><h4>DANH HIỆU</h4><input id="bgq" placeholder="Tìm tên / mã…" aria-label="Tìm danh hiệu" style="width:100%"><div class="mute" id="bgc" style="font-size:11.5px;margin:8px 0 6px"></div><div class="bl" id="bgl"></div></div>
+   <div class="box" id="bgmid"><p class="mute">Chọn một danh hiệu bên trái.</p></div><div class="box be-r" id="bgr"><h4>CHỈ SỐ</h4></div></div>`;
+  $('#bgq').oninput=bgList;const o=[64,57,58];await bePartsLoad(o);BG.ch=document.createElement('canvas');BG.ch.width=80;BG.ch.height=80;await beDraw(BG.ch.getContext('2d'),o,40,76);
+  bgList();if(BG.list.length)bgOpen(BG.list.some(x=>x.id===BG.id)?BG.id:BG.list[0].id)}
+const bgOpts=x=>{try{return JSON.parse(x.options)||[]}catch(e){return[]}};
+function bgList(){const q=vn($('#bgq').value.trim().toLowerCase()),L=BG.list.filter(x=>!q||vn(`${x.id} ${x.item} ${x.effect} ${x.name}`.toLowerCase()).includes(q));$('#bgc').textContent=`${L.length} / ${BG.list.length} danh hiệu`;
+  $('#bgl').innerHTML=L.map(x=>`<button type="button" data-id="${x.id}" class="${x.id===BG.id?'on':''}"><span class="itic">${x.icon!=null&&x.icon>=0?icon(x.icon):''}</span><span style="min-width:0"><b>${esc(x.name)}</b><small>hiệu ứng ${x.effect}${x.item>=0?' · món #'+x.item:''} · ${bgOpts(x).length} chỉ số</small></span></button>`).join('')||'<div class="mute">Không có danh hiệu phù hợp</div>';
+  $('#bgl').querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>bgOpen(+b.dataset.id))}
+async function bgOpen(id){BG.id=id;const x=BG.list.find(r=>r.id===id);BG.cur=x;BG.opts=bgOpts(x).map(o=>({id:+o.id,param:+o.param}));BG.sel=-1;
+  document.querySelectorAll('#bgl button').forEach(b=>b.classList.toggle('on',+b.dataset.id===id));
+  $('#bgmid').innerHTML=`<h4>THÔNG TIN</h4><div class="grid"><label class="f">Mã<input disabled value="${x.id}"></label><label class="f">Hiệu ứng<input disabled value="${x.effect}"></label>
+   <label class="f" style="grid-column:1/-1">Tên<input id="bn" value="${esc(x.name)}"></label><label class="f">Vật phẩm<input disabled value="${x.item>=0?'#'+x.item:'—'}"></label></div>
+   ${x.descr?`<label class="f" style="margin-top:8px">Cách nhận<textarea disabled style="min-height:44px">${esc(x.descr)}</textarea></label>`:''}
+   <h4 style="margin-top:14px">TRÊN ĐẦU NHÂN VẬT</h4><div class="stage"><canvas id="bgst" width="480" height="240"></canvas></div>`;
+  bgRight();const d=await fxLoad(x.effect).catch(()=>null);if(BG.id!==id)return;const seq=d?(d.anim['all']||d.anim['1']||d.anim[Object.keys(d.anim)[0]]||[]):[];const tok=BG.tok=Symbol();let t=0;
+  // đáy hình danh hiệu đặt ngay trên đỉnh đầu (đầu cao ~50 px x1)
+  let bot=-Infinity;if(d)for(const fr of d.frames)for(const [,dy,im] of fr||[]){const ii=d.imgs.find(y=>y[0]===im);if(ii)bot=Math.max(bot,dy+ii[4])}const hy=isFinite(bot)?-50-bot:-48;
+  const step=()=>{const c=$('#bgst');if(!c||BG.tok!==tok)return;const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.imageSmoothingEnabled=false;g.scale(2,2);
+    const ax=120,ay=108;g.fillStyle='#00000055';g.beginPath();g.ellipse(ax,ay,16,4,0,0,7);g.fill();g.drawImage(BG.ch,ax-40,ay-76);
+    if(d&&d.img&&seq.length){const fr=d.frames[seq[t%seq.length]];if(fr)for(const [dx,dy,im] of fr){const ii=d.imgs.find(y=>y[0]===im);if(ii)g.drawImage(d.img,ii[1]*2,ii[2]*2,ii[3]*2,ii[4]*2,ax+dx,ay+hy+dy,ii[3],ii[4])}}
+    else{g.fillStyle='#ffffffaa';g.font='9px sans-serif';g.textAlign='center';g.fillText('Không đọc được hiệu ứng '+x.effect,ax,14)}t++;setTimeout(step,100)};step()}
+function bgRight(){const names=OPT_NAMES||{},o=BG.opts;
+  $('#bgr').innerHTML=`<h4>CHỈ SỐ — ${esc(BG.cur.name)}</h4><div class="skw" style="min-height:200px"><table class="sk"><thead><tr><th>Chỉ số</th><th>Giá trị</th></tr></thead><tbody>${o.map((r,i)=>`<tr data-row="${i}" class="${i===BG.sel?'sel':''}"><td><input data-k="id" data-i="${i}" list="rw-optdl" value="${r.id}" aria-label="Mã chỉ số" style="width:56px;text-align:center"><div class="mute" style="font-size:11px;padding:0 6px 4px">${esc((names[r.id]||'(không có)').replace(/[$]/g,'').replace('#',r.param))}</div></td><td><input type="number" data-k="param" data-i="${i}" value="${r.param}" aria-label="Giá trị" style="width:80px"></td></tr>`).join('')}</tbody></table>${o.length?'':'<p class="mute" style="text-align:center;font-size:12px">Chưa có chỉ số</p>'}</div>
+   <div class="bar" style="justify-content:flex-end"><button class="p" id="bgadd">+ Chỉ số</button><button class="s d" id="bgdel" ${BG.sel>=0?'':'disabled'}>— Xóa</button></div>
+   <div class="bar"><button class="p" id="bgsave">Lưu</button><button id="bgundo">Huỷ thay đổi</button></div>
+   <p class="mute" style="font-size:11.5px">Mã 93 (hạn sử dụng) chỉ dùng khi phát; shop giữ hạn dùng riêng. Người chơi đeo lại danh hiệu để nhận chỉ số mới.</p>`;
+  rwOptList();
+  document.querySelectorAll('#bgr tr[data-row]').forEach(r=>r.onclick=()=>{BG.sel=+r.dataset.row;document.querySelectorAll('#bgr tr[data-row]').forEach(y=>y.classList.toggle('sel',y===r));$('#bgdel').disabled=false});
+  document.querySelectorAll('#bgr [data-k]').forEach(x=>x.onchange=()=>{o[+x.dataset.i][x.dataset.k]=parseInt(x.value)||0;BG.sel=+x.dataset.i;bgRight()});
+  $('#bgadd').onclick=()=>{o.push({id:0,param:0});BG.sel=o.length-1;bgRight()};$('#bgdel').onclick=()=>{if(BG.sel>=0){o.splice(BG.sel,1);BG.sel=-1;bgRight()}};$('#bgundo').onclick=()=>bgOpen(BG.id);
+  $('#bgsave').onclick=()=>act(()=>api('badge/save',{id:BG.id,name:$('#bn').value,options:JSON.stringify(o)})).then(async r=>{if(r){BG.list=await api('badges');bgList();bgOpen(BG.id)}})}
 
 /* ---------- hiệu ứng & aura ---------- */
 let FX={tab:'aura',id:null,at:'feet',r:null,auras:[],radar:null,ch:null};
