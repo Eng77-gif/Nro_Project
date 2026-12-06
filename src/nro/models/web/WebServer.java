@@ -1078,8 +1078,8 @@ public class WebServer {
         }
         Player on = Client.gI().getPlayerByUser(acc);
         // offline: ngọc chờ ở gem_pending, cộng + báo khi đăng nhập (claimPendingGem)
-        if (PanelApi.update("update web_topup set status = 1, ep_given = 1, box_given = ?, credited = ?, gem_pending = ?, note = ?, updated_at = now() where id = ? and status = 0",
-                gem >= BOX_MIN_GEM ? 0 : 1, credit, on == null ? gem : 0, note + (gem > 0 ? ", " + gem + " ngọc" : ""), id) <= 0) {
+        if (PanelApi.update("update web_topup set status = 1, ep_given = 1, box_given = ?, credited = ?, ve = ?, gem_pending = ?, note = ?, updated_at = now() where id = ? and status = 0",
+                gem >= BOX_MIN_GEM ? 0 : 1, credit, nro.models.services_func.Input.veNap(credit), on == null ? gem : 0, note + (gem > 0 ? ", " + gem + " ngọc" : ""), id) <= 0) {
             return false;
         }
         PanelApi.update("update account set vnd = vnd + ?, tongnap = tongnap + ? where id = ?", rest, credit, acc);
@@ -1107,13 +1107,13 @@ public class WebServer {
         }
         try {
             // box_given: 0 = chưa nhận gì, 2 = đã nhận danh hiệu (hộp chờ hành trang trống), 1 = xong
-            for (Map<String, Object> r : PanelApi.rows("select id, credited from web_topup where account_id = ? and status = 1 and box_given in (0, 2)", pl.getSession().userId)) {
+            for (Map<String, Object> r : PanelApi.rows("select id, ve from web_topup where account_id = ? and status = 1 and box_given in (0, 2)", pl.getSession().userId)) {
                 synchronized (pl) {
                     if (PanelApi.update("update web_topup set box_given = 2 where id = ? and box_given = 0", r.get("id")) > 0) {
                         nro.models.player_badges.BadgesService.giveBadge(pl, 228, 30, true); // Fan cứng +30 ngày (cộng dồn) vào thẳng mục danh hiệu
                         nro.models.services.Service.gI().sendThongBao(pl, "Bạn nhận được Danh hiệu Fan cứng (30 ngày)");
                     }
-                    int ve = intv(r.get("credited")) / 10000 * 10; // vé tặng ngọc: cùng tỉ lệ đổi số dư (10 vé / 10.000đ)
+                    int ve = intv(r.get("ve")); // vé tặng ngọc chốt lúc duyệt nạp
                     int need = 1 + (ve > 0 && nro.models.services.InventoryService.gI().findItemBag(pl, VE_TANG_NGOC) == null ? 1 : 0);
                     if (nro.models.services.InventoryService.gI().getCountEmptyBag(pl) < need) {
                         nro.models.services.Service.gI().sendThongBao(pl, "Hành trang cần " + need + " ô trống để nhận quà nạp (nhận ở lần vào game sau)");

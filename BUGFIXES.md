@@ -2953,3 +2953,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Web nạp: bỏ khung iframe, bấm thanh toán chuyển thẳng sang trang payOS (trang payOS tự đếm 10 phút, hết hạn tự huỷ).
 - Vé tặng ngọc (718) theo thông báo chính thức: dùng vé → nhập tên + số ngọc, mỗi 10 ngọc tốn 1 vé, người nhận được đủ (bỏ phí 10%); nạp web từ 10k nhận vé cùng Hộp quà đầu tháng (10 vé/10.000đ, cần ô trống).
 - Vé tặng ngọc như bản gốc: bảng Tặng ngọc (Tên nhân vật / Số lượng) → bảng xác nhận (đang có / còn lại / mất K vé), không phí; mô tả gốc (nới cột description 255), vé nạp có Không thể giao dịch, vsItem 49.
+- Vé tặng ngọc khi nạp: 1 vé / 10.000đ (10k=1 … 1tr=100), sự kiện x3 nạp thì x2 vé; chốt số vé lúc duyệt (cột web_topup.ve); đổi số dư cùng tỉ lệ; cột mô tả item về varchar(77) vừa câu gốc.

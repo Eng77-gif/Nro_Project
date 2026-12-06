@@ -187,9 +187,12 @@ public class Input {
                         Item item457 = ItemService.gI().createNewItem((short) 457, soLuongThoiVang);
                         InventoryService.gI().addItemBag(player, item457);
 
-                        int soLuongVe = (cuantity1 / 10000) * 10;
-                        Item item718 = ItemService.gI().createNewItem((short) 718, soLuongVe);
-                        InventoryService.gI().addItemBag(player, item718);
+                        int soLuongVe = veNap(cuantity1);
+                        if (soLuongVe > 0) {
+                            Item item718 = ItemService.gI().createNewItem((short) 718, soLuongVe);
+                            item718.itemOptions.add(new Item.ItemOption(30, 0)); // Không thể giao dịch
+                            InventoryService.gI().addItemBag(player, item718);
+                        }
 
                         InventoryService.gI().sendItemBags(player);
 
@@ -747,6 +750,11 @@ public class Input {
         {200_000, 455, 1155}, {500_000, 1430, 3630}, {1_000_000, 3250, 8250}};
 
     /** Đang khuyến mãi nạp x3: bật tay trên panel hoặc đợt x3 sự kiện hè. */
+    /** Vé tặng ngọc khi nạp: 1 vé mỗi 10.000đ, sự kiện x3 nạp thì x2 vé. */
+    public static int veNap(int vnd) {
+        return vnd / 10000 * (napX3() ? 2 : 1);
+    }
+
     public static boolean napX3() {
         return nro.models.web.WebServer.napX3() || nro.models.services.SeasonEventService.gI().summerPromo(false);
     }
