@@ -400,6 +400,8 @@ public class PanelApi {
             case "map/npc/remove" -> mapNpcRemove(b);
             case "npcs" -> rows("select id, NAME name, head, avatar from npc_template order by id");
             case "mobs" -> rows("select id, NAME name, type, hp from mob_template order by id");
+            case "mob/info" -> mobInfo(intv(q.get("id")));
+            case "mob/sprite" -> PanelLooks.mobSprite(intv(q.get("id")));
             case "player/teleport" -> playerTeleport(b);
             case "giveall" -> giveAll(b);
             case "exprate" -> expRate(b);
@@ -2513,6 +2515,37 @@ public class PanelApi {
             out.add(r);
         }
         return out;
+    }
+
+    /** 1 loại quái: chỉ số template + các bản đồ có quái này (khu 0: số con, HP, cấp). */
+    private Object mobInfo(int id) throws Exception {
+        List<Map<String, Object>> t = rows("select id, NAME name, TYPE type, hp, range_move, speed, dart_Type dart, percent_dame, percent_tiem_nang from mob_template where id=?", id);
+        if (t.isEmpty()) {
+            throw new IllegalArgumentException("Không có quái " + id);
+        }
+        List<Map<String, Object>> maps = new ArrayList<>();
+        for (nro.models.map.Map m : nro.models.map.service.MapService.gI().getAllMaps()) {
+            if (m.zones.isEmpty()) {
+                continue;
+            }
+            int n = 0;
+            long hpMin = Long.MAX_VALUE, hpMax = 0;
+            int lv = 0;
+            for (nro.models.mob.Mob mob : m.zones.get(0).mobs) {
+                if (mob.tempId == id) {
+                    n++;
+                    hpMin = Math.min(hpMin, mob.point.getHpFull());
+                    hpMax = Math.max(hpMax, mob.point.getHpFull());
+                    lv = Math.max(lv, mob.level);
+                }
+            }
+            if (n > 0) {
+                maps.add(Map.of("id", m.mapId, "name", str(m.mapName), "count", n, "hpMin", hpMin, "hpMax", hpMax, "level", lv, "zones", m.zones.size()));
+            }
+        }
+        Map<String, Object> o = new LinkedHashMap<>(t.get(0));
+        o.put("maps", maps);
+        return o;
     }
 
     private Object map(int id) throws Exception {

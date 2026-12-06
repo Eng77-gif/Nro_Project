@@ -1074,7 +1074,38 @@ function nrsdView(d){const s=document.querySelector('[data-lp="nrsd"][data-k="da
 function nrsdEdit(id){const t=_nrsdT.find(x=>x.id===id);if(!t)return;$('#nt_id').value=id;$('#nt_name').value=t.name;$('#nt_date').value=String(t.play_date).slice(0,10);nrsdRw(t.rewards);$('#nt_name').focus()}
 async function nrsdSave(){const r=await act(()=>api('nrsd/tournament/save',{id:+$('#nt_id').value||0,name:$('#nt_name').value,play_date:$('#nt_date').value,rewards:NRSD_RW.filter(r=>+r.id>=0).map(r=>(+r.id)+':'+Math.max(1,+r.qty||1)).join(',')}).then(r=>{if(!r.ok)throw new Error(r.error);return r}));if(r)page_nrsd()}
 const MOBT={0:'Đứng yên',1:'Đi bộ',2:'Nhảy',3:'Đi bộ',4:'Bay',5:'Bay'};
-async function page_mobs(){$('#main').innerHTML='<h2>Quái</h2>'+lpBox('mob',{path:'mobs/page',label:'Tên quái hoặc ID',cols:[['id','ID'],['name','Tên quái',v=>`<b>${esc(v)}</b>`],['type','Kiểu di chuyển',v=>`<span class="tag">${esc(MOBT[v]||'Kiểu '+v)}</span>`],['hp','HP gốc',v=>`<span class="power-number">${esc(shortPower(v))}</span><span class="power-exact">${esc(fmt(v))} HP</span>`]]});await lpInit('mob')}
+/* ---------- quái (kiểu xưởng): danh sách có hình | chỉ số + hoạt ảnh | bản đồ xuất hiện ---------- */
+let MB={list:[],id:null,scale:3,anim:'stand',spr:{}};
+async function mbSprite(id){if(!MB.spr[id]){const d=await api('mob/sprite?id='+id).catch(()=>({sheet:true}));d.img=await new Promise(ok=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>ok(null);im.src='/mobimg/'+id});MB.spr[id]=d}return MB.spr[id]}
+// vẽ khung f của quái, chân tại (x, y) theo toạ độ x1 (ảnh x2 nên chia đôi)
+function mbFrame(g,d,f,x,y){if(!d||!d.img)return;if(d.sheet||!d.frames||!d.frames.length){const k=Math.min(1,60/d.img.height);g.drawImage(d.img,x-d.img.width/4*k,y-d.img.height/2*k,d.img.width/2*k,d.img.height/2*k);return}
+  const fr=d.frames[f%d.frames.length]||[];for(const [dx,dy,im] of fr){const ii=d.imgs[im];if(ii)g.drawImage(d.img,ii[1]*2,ii[2]*2,ii[3]*2,ii[4]*2,x+dx,y+dy,ii[3],ii[4])}}
+async function page_mobs(){MB.list=await api('mobs');
+  $('#main').innerHTML=`<div class="people-heading"><div><div class="eyebrow">THẾ GIỚI</div><h2>Quái</h2><p>Chọn quái bên trái để xem hình động, chỉ số và các bản đồ có quái đó (HP, cấp theo từng bản đồ).</p></div></div>
+  <div class="be"><div class="box"><h4>QUÁI</h4><input id="mbq" placeholder="Tìm tên / ID…" aria-label="Tìm quái" style="width:100%"><div class="mute" id="mbcount" style="font-size:11.5px;margin:8px 0 6px"></div><div class="bl" id="mbl"></div></div>
+   <div class="box" id="mbmid"><p class="mute">Chọn một quái bên trái.</p></div><div class="box be-r" id="mbright"><h4>XUẤT HIỆN Ở</h4></div></div>`;
+  $('#mbq').oninput=mbList;mbList();if(MB.list.length)mbOpen(MB.id??MB.list[0].id)}
+function mbList(){const q=vn($('#mbq').value.trim().toLowerCase()),L=MB.list.filter(m=>!q||vn((m.id+' '+m.name).toLowerCase()).includes(q));$('#mbcount').textContent=`${L.length} / ${MB.list.length} quái`;
+  $('#mbl').innerHTML=L.map(m=>`<button type="button" data-id="${m.id}" class="${m.id===MB.id?'on':''}"><canvas width="44" height="44" data-m="${m.id}"></canvas><span style="min-width:0"><b>#${m.id} ${esc(m.name)}</b><small>${esc(MOBT[m.type]||'Kiểu '+m.type)} · HP gốc ${esc(shortPower(m.hp))}</small></span></button>`).join('')||'<div class="mute">Không có quái phù hợp</div>';
+  $('#mbl').querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>mbOpen(+b.dataset.id));
+  const io=new IntersectionObserver(es=>es.forEach(async en=>{if(!en.isIntersecting)return;io.unobserve(en.target);const c=en.target,d=await mbSprite(+c.dataset.m),g=c.getContext('2d');g.imageSmoothingEnabled=false;g.save();g.translate(22,41);g.scale(.9,.9);mbFrame(g,d,0,0,0);g.restore()}),{root:$('#mbl')});
+  $('#mbl').querySelectorAll('canvas').forEach(c=>io.observe(c))}
+async function mbOpen(id){MB.id=id;document.querySelectorAll('#mbl button').forEach(b=>b.classList.toggle('on',+b.dataset.id===id));
+  const [m,d]=await Promise.all([api('mob/info?id='+id),mbSprite(id)]).catch(e=>{toast(e.message,1);return []});if(!m)return;MB.cur=m;MB.d=d;
+  const nf=d.frames?d.frames.length:0;
+  $('#mbmid').innerHTML=`<h4>THÔNG TIN</h4><div class="grid">
+   <label class="f">ID<input disabled value="${m.id}"></label><label class="f">Tên<input disabled value="${esc(m.name)}"></label>
+   <label class="f">Kiểu di chuyển<input disabled value="${m.type}: ${esc(MOBT[m.type]||'khác')}"></label><label class="f">HP gốc<input disabled value="${fmt(m.hp)}"></label>
+   <label class="f">Tầm di chuyển<input disabled value="${m.range_move}"></label><label class="f">Tốc độ<input disabled value="${m.speed}"></label>
+   <label class="f">% sát thương<input disabled value="${m.percent_dame}"></label><label class="f">% tiềm năng<input disabled value="${m.percent_tiem_nang}"></label></div>
+   <h4 style="margin-top:14px">HÌNH QUÁI</h4><div class="stage"><canvas id="mbstage" width="480" height="200"></canvas></div>
+   <div class="seg" style="align-items:center">${[2,3,4].map(z=>`<button data-z="${z}" class="${MB.scale===z?'on':''}">${z}x</button>`).join('')}${nf?`<span class="mute" style="font-size:12px;margin-left:8px">Khung:</span><button data-a="stand" class="${MB.anim==='stand'?'on':''}">Đứng (0-1)</button><button data-a="all" class="${MB.anim==='all'?'on':''}">Tất cả ${nf} khung</button>`:'<span class="mute" style="font-size:12px;margin-left:8px">Quái dạng ảnh lớn: hiện cả tấm ảnh</span>'}<span class="mute" id="mbfn" style="font-size:12px"></span></div>
+   <p class="mute" style="font-size:11.5px">HP thật của quái tính theo từng bản đồ (bảng bên phải); HP gốc chỉ là số trong mẫu quái gửi cho client.</p>`;
+  document.querySelectorAll('#mbmid [data-z]').forEach(b=>b.onclick=()=>{MB.scale=+b.dataset.z;mbOpen(id)});document.querySelectorAll('#mbmid [data-a]').forEach(b=>b.onclick=()=>{MB.anim=b.dataset.a;mbOpen(id)});
+  $('#mbright').innerHTML=`<h4>XUẤT HIỆN Ở (${m.maps.length} BẢN ĐỒ)</h4>${m.maps.length?`<div class="skw"><table class="sk"><thead><tr><th>Bản đồ</th><th>Số con</th><th>HP</th><th>Cấp</th></tr></thead><tbody>${m.maps.map(x=>`<tr><td style="padding:7px 8px">#${x.id} ${esc(x.name)}<div class="mute" style="font-size:11px">${x.zones} khu</div></td><td style="text-align:center">${x.count}</td><td style="text-align:center">${x.hpMin===x.hpMax?shortPower(x.hpMax):shortPower(x.hpMin)+' – '+shortPower(x.hpMax)}</td><td style="text-align:center">${x.level}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mute" style="font-size:12px">Không có ở bản đồ thường nào (quái phó bản / sự kiện / gọi bằng code).</p>'}`;
+  const tok=MB.tok=Symbol(),t0=performance.now(),step=now=>{const c=$('#mbstage');if(!c||MB.tok!==tok)return;const g=c.getContext('2d'),z=MB.scale;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.imageSmoothingEnabled=false;
+    const seq=!nf?[0]:MB.anim==='all'?[...Array(nf).keys()]:[0,1].filter(i=>i<nf),f=seq[Math.floor((now-t0)/(MB.anim==='all'?220:300))%seq.length];
+    g.setTransform(z,0,0,z,0,0);const cx=c.width/z/2,cy=c.height/z-14;g.fillStyle='#00000055';g.beginPath();g.ellipse(cx,cy+1,16,4,0,0,7);g.fill();mbFrame(g,d,f,cx,cy);if($('#mbfn'))$('#mbfn').textContent=nf?' · khung '+f:'';requestAnimationFrame(step)};requestAnimationFrame(step)}
 
 /* ---------- tỉ lệ rơi theo vật phẩm (chỉnh được) ---------- */
 let DROPS=null,BRWD=null,dropTab=0;

@@ -207,6 +207,65 @@ final class PanelLooks {
 
     // ------------------------------------------------------------------ đeo lưng hiệu ứng (cờ 201 - 254)
 
+    /** Khung hình quái (data/mob/x2/{id}): [loại 1 byte][độ dài 4 byte][số ảnh][id,x,y,w,h]...[số khung short][k, (dx short, dy short, ảnh)...]...[độ dài ảnh int][PNG].
+     *  Kiểu khác (vd quái lớn) không đọc được khung: trả sheet=true để panel hiện cả ảnh. */
+    static Map<String, Object> mobSprite(int id) throws Exception {
+        byte[] b = mobFile(id);
+        Map<String, Object> o = new LinkedHashMap<>();
+        o.put("id", id);
+        try {
+            java.io.DataInputStream in = new java.io.DataInputStream(new java.io.ByteArrayInputStream(b));
+            if (in.readByte() != 0) {
+                throw new IllegalStateException("kiểu khác");
+            }
+            in.readInt();
+            List<int[]> imgs = new ArrayList<>();
+            int n = in.readUnsignedByte();
+            for (int i = 0; i < n; i++) {
+                int[] r = {in.readUnsignedByte(), in.readUnsignedByte(), in.readUnsignedByte(), in.readUnsignedByte(), in.readUnsignedByte()};
+                if (r[0] != i) {
+                    throw new IllegalStateException("kiểu khác");
+                }
+                imgs.add(r);
+            }
+            List<List<int[]>> frames = new ArrayList<>();
+            int nf = in.readShort();
+            for (int i = 0; i < nf; i++) {
+                int k = in.readUnsignedByte();
+                List<int[]> parts = new ArrayList<>();
+                for (int j = 0; j < k; j++) {
+                    parts.add(new int[]{in.readShort(), in.readShort(), in.readUnsignedByte()});
+                }
+                frames.add(parts);
+            }
+            o.put("imgs", imgs);
+            o.put("frames", frames);
+        } catch (Exception e) {
+            o.put("sheet", true);
+        }
+        return o;
+    }
+
+    static byte[] mobFile(int id) throws Exception {
+        File f = new File("data/mob/x2/" + id);
+        if (id < 0 || !f.exists()) {
+            throw new IllegalArgumentException("Không có ảnh quái " + id);
+        }
+        return java.nio.file.Files.readAllBytes(f.toPath());
+    }
+
+    /** Ảnh PNG nằm trong file quái (sau 4 byte độ dài). */
+    static byte[] mobPng(int id) throws Exception {
+        byte[] b = mobFile(id);
+        for (int i = 4; i + 8 <= b.length; i++) {
+            if ((b[i] & 0xff) == 0x89 && b[i + 1] == 'P' && b[i + 2] == 'N' && b[i + 3] == 'G') {
+                int len = ((b[i - 4] & 0xff) << 24) | ((b[i - 3] & 0xff) << 16) | ((b[i - 2] & 0xff) << 8) | (b[i - 1] & 0xff);
+                return java.util.Arrays.copyOfRange(b, i, len > 0 && i + len <= b.length ? i + len : b.length);
+            }
+        }
+        throw new IllegalArgumentException("File quái " + id + " không có ảnh");
+    }
+
     /** Đọc DataEffect: ảnh, khung, hoạt ảnh theo trạng thái nhân vật (1 đứng, 2 chạy, 3 nhảy, 4 rơi, 10 bay...). */
     static Map<String, Object> effectData(int id) throws Exception {
         File f = new File("data/effdata/DataEffect_" + id);
