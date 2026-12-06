@@ -1084,31 +1084,34 @@ async function page_pets(){$('#main').innerHTML=lpBox('pets',{path:'pets/page',l
     ['skills','Chiêu',v=>(v||[]).length?(v||[]).map(k=>`<div style="display:flex;align-items:center;gap:4px;font-size:12px">${icon(k.icon)}${esc(k.name)} <span class="mute">cấp ${k.level}</span></div>`).join(''):'<span class="mute">—</span>'],
     ['items','Đồ đang mặc',v=>(v||[]).length?`<div style="display:flex;flex-wrap:wrap;gap:3px">${v.map(it=>`<span title="${esc(it.name+(it.info?' — '+it.info:''))}">${icon(it.icon)}</span>`).join('')}</div>`:'<span class="mute">Không mặc đồ</span>','w']]});
   await lpInit('pets')}
-async function page_nrsd(){const sm=await api('nrsd/summary');const days=[['','Mọi ngày']];for(let i=0;i<14;i++){const d=new Date(Date.now()-i*864e5+7*36e5).toISOString().slice(0,10);days.push([d,i?d:'Hôm nay ('+d+')'])}
+async function page_nrsd(){const sm=await api('nrsd/summary');NS.sm=sm;const days=[['','Mọi ngày']];for(let i=0;i<14;i++){const d=new Date(Date.now()-i*864e5+7*36e5).toISOString().slice(0,10);days.push([d,i?d:'Hôm nay ('+d+')'])}
   const stars=[['','Mọi viên'],...[1,2,3,4,5,6,7].map(n=>[String(n),n+' sao đen'])];
-  const top=(l,empty)=>l.length?l.map((x,i)=>`<div class="row" style="justify-content:space-between"><span>${i+1}. ${esc(x.name)}</span><b>${fmt(x.n)}</b></div>`).join(''):`<div class="mute">${empty}</div>`;
-  $('#main').innerHTML=`<h2>Ngọc Rồng Sao Đen</h2>
-  <div class="stats"><div class="stat"><span class="ico">🌑</span><span>Trận hôm nay</span><b>${fmt(sm.today)}</b></div><div class="stat"><span class="ico">📅</span><span>7 ngày qua</span><b>${fmt(sm.week)}</b></div><div class="stat"><span class="ico">🏆</span><span>Tổng số trận</span><b>${fmt(sm.total)}</b></div></div>
-  <div class="grid2"><div class="card"><b>Bang thắng nhiều nhất (30 ngày)</b>${top(sm.clans,'Chưa có bang nào thắng')}</div><div class="card"><b>Người giữ ngọc thắng nhiều nhất (30 ngày)</b>${top(sm.players,'Chưa có ai thắng')}</div></div>
-  <div class="card"><div class="section-head"><h3>Giải Ngọc Rồng Sao Đen Đặc Biệt</h3><span class="mute" style="font-size:12px">Vào ngày diễn ra giải, mỗi người giữ ngọc thắng (mọi viên, mọi khu) nhận phần thưởng vào hành trang</span></div>
-   ${sm.tournaments.length?table(sm.tournaments,[['name','Giải',v=>`<b>${esc(v)}</b>`],['play_date','Ngày diễn ra'],['created_at','Thêm vào',v=>esc(String(v||'').slice(0,10))],['items','Phần thưởng',v=>v.map(x=>`<span class="chip">${icon(x.icon)} ${fmt(x.qty)} ${esc(x.name)}</span>`).join(''),'w'],['wins','Trận đã trao',fmt]],
-     x=>`<button class="s" onclick="nrsdView('${esc(String(x.play_date))}')">Kết quả</button> <button class="s" onclick="nrsdEdit(${x.id})">Sửa</button> <button class="s d" onclick="if(confirm('Xoá giải ${esc(x.name).replace(/'/g,'')}?'))act(()=>api('nrsd/tournament/delete',{id:${x.id}}),'Đã xoá').then(page_nrsd)">Xoá</button>`):recordEmpty('Chưa có giải nào','Thêm giải bên dưới.','bolt')}
-   <div class="directory-toolbar" style="padding:0;margin:10px 0 0;box-shadow:none;border:0;background:none"><input type="hidden" id="nt_id">
-    <label for="nt_name">Tên giải<input id="nt_name" value="Giải Ngọc Rồng Sao Đen Đặc Biệt" maxlength="128"></label>
-    <label for="nt_date">Ngày diễn ra<input id="nt_date" type="date"></label>
-    <div class="toolbar-actions"><button class="s" onclick="nrsdNew()">Giải mới</button><button class="p" onclick="nrsdSave()">Lưu giải</button></div></div>
-   <div style="margin-top:8px"><b>Phần thưởng mỗi người giữ ngọc thắng</b><div id="nt_rw"></div></div></div>
+  $('#main').innerHTML=`<div class="people-heading"><div><div class="eyebrow">THẾ GIỚI</div><h2>Ngọc Rồng Sao Đen</h2><p>Chọn giải bên trái; phần thưởng hiện ở giữa, sửa tên và ngày ở cột phải. Vào ngày diễn ra giải, mỗi người giữ ngọc thắng (mọi viên, mọi khu) nhận phần thưởng vào hành trang.</p></div></div>
+  <div class="stats"><div class="stat"><span>Trận hôm nay</span><b>${fmt(sm.today)}</b></div><div class="stat"><span>7 ngày qua</span><b>${fmt(sm.week)}</b></div><div class="stat"><span>Tổng số trận</span><b>${fmt(sm.total)}</b></div></div>
+  <div class="be" style="margin-top:14px"><div class="box"><h4>GIẢI ĐẶC BIỆT</h4><button class="p" id="ntnew" style="width:100%">+ Giải mới</button><div class="bl" id="ntl" style="margin-top:8px"></div></div>
+   <div class="box" id="ntm"></div><div class="box be-r" id="ntr"></div></div>
   <h3 style="margin:14px 0 6px">Kết quả các trận</h3>`+lpBox('nrsd',{path:'nrsd/page',label:'Tên người chơi hoặc bang',filters:[{k:'star',label:'Viên ngọc',opts:stars},{k:'date',label:'Ngày',opts:days},{k:'tournament',label:'Loại trận',opts:[['','Tất cả'],['1','Chỉ trận có giải']]}],
    cols:[['played_at','Lúc',v=>esc(String(v||'').slice(0,19)),'mute'],['star','Ngọc',v=>`<b>${v} sao đen</b>`],['zone_id','Khu',v=>'Khu '+(Number(v)+1)],
     ['player_name','Người giữ ngọc',(v,x)=>`<div class="identity"><span class="character-avatar" aria-hidden="true">${avatarMark(x,x.gender)}</span><a href="#" onclick="openPlayer(${Number(x.player_id)});return false">${esc(v)}</a></div>`],
     ['clan_name','Bang',v=>v?esc(v):'<span class="mute">không bang</span>'],['tournament','Giải',(v,x)=>v?`<span class="tag on1">${esc(v)}</span><div class="mute" style="font-size:12px">${esc(x.reward||'')}</div>`:'<span class="mute">—</span>','w']]});
-  window._nrsdT=sm.tournaments;nrsdRw('2071:5,457:99,987:200');await lpInit('nrsd')}
-let NRSD_RW=[];
-function nrsdRw(str){NRSD_RW.length=0;String(str||'').split(',').forEach(p=>{const m=p.trim().match(/^(\d+)\s*:\s*(\d+)$/);if(m)NRSD_RW.push({id:+m[1],qty:+m[2]})});rwEditor($('#nt_rw'),NRSD_RW,{})}
-function nrsdNew(){$('#nt_id').value='';$('#nt_name').value='Giải Ngọc Rồng Sao Đen Đặc Biệt';$('#nt_date').value='';nrsdRw('2071:5,457:99,987:200')}
+  $('#ntnew').onclick=()=>nrsdOpen(null);nrsdList();nrsdOpen(sm.tournaments.find(t=>NS.id?t.id===NS.id:t.name===NS.nm)||sm.tournaments[0]||null);await lpInit('nrsd')}
+let NS={sm:null,id:0},NRSD_RW=[];
+function nrsdList(){const T=NS.sm.tournaments,today=new Date(Date.now()+7*36e5).toISOString().slice(0,10);
+  $('#ntl').innerHTML=T.map(t=>{const d=String(t.play_date).slice(0,10);return `<button type="button" data-id="${t.id}" class="${t.id===NS.id?'on':''}" style="grid-template-columns:minmax(0,1fr)" title="${esc(t.name)}"><span style="min-width:0"><b>${esc(t.name)}</b><small>${esc(d)} · ${d===today?'<span style="color:var(--acc)">hôm nay</span>':d>today?'sắp diễn ra':'đã qua'} · ${fmt(t.wins)} trận đã trao</small></span></button>`}).join('')||'<div class="mute">Chưa có giải nào.</div>';
+  $('#ntl').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>nrsdOpen(T.find(t=>t.id===+b.dataset.id)))}
+async function nrsdTiles(){const L=NRSD_RW.filter(r=>r.id!==''&&+r.id>=0),its=await Promise.all(L.map(r=>itemById(+r.id)));if(!$('#nttl'))return;
+  $('#nttl').innerHTML=L.length?`<div class="shg">${L.map((r,i)=>`<div class="tile" title="${esc(its[i]?its[i].name:'#'+r.id)}"><span class="ii">${its[i]?icon(its[i].icon):''}</span><span class="nm">${esc(its[i]?its[i].name:'#'+r.id+' (không có)')}</span><span class="pr">x${fmt(Math.max(1,+r.qty||1))}</span></div>`).join('')}</div>`:'<p class="mute">Chưa có phần thưởng.</p>'}
+function nrsdOpen(t){NS.id=t?t.id:0;document.querySelectorAll('#ntl [data-id]').forEach(b=>b.classList.toggle('on',+b.dataset.id===NS.id));const sm=NS.sm;
+  const top=(l,empty)=>l.length?`<ol style="margin:4px 0 0;padding-left:20px;font-size:12.5px">${l.map(x=>`<li><span style="display:flex;justify-content:space-between;gap:8px"><span style="overflow-wrap:anywhere">${esc(x.name)}</span><b>${fmt(x.n)}</b></span></li>`).join('')}</ol>`:`<p class="mute" style="font-size:12px">${empty}</p>`;
+  $('#ntm').innerHTML=`<h4>PHẦN THƯỞNG${t?' — '+esc(t.name).toUpperCase():''}</h4><p class="mute" style="font-size:12px">Mỗi người giữ ngọc thắng trong ngày giải nhận đủ các món dưới.</p><div id="nttl"></div><h4 style="margin-top:14px">SỬA PHẦN THƯỞNG</h4><div id="nt_rw"></div>`;
+  $('#ntr').innerHTML=`<h4>${t?'SỬA GIẢI #'+t.id:'GIẢI MỚI'}</h4><label class="f">Tên giải<input id="nt_name" maxlength="128" value="${esc(t?t.name:'Giải Ngọc Rồng Sao Đen Đặc Biệt')}"></label><label class="f">Ngày diễn ra<input id="nt_date" type="date" value="${t?esc(String(t.play_date).slice(0,10)):''}"></label>
+   <div class="bar" style="margin-top:10px"><button class="p" id="nts">${t?'Lưu':'Thêm giải'}</button>${t?'<button id="ntv">Xem kết quả</button><button class="s d" id="ntd">Xoá</button>':''}</div>
+   <h4 style="margin-top:14px">BANG THẮNG NHIỀU (30 NGÀY)</h4>${top(sm.clans,'Chưa có bang nào thắng')}<h4 style="margin-top:14px">NGƯỜI GIỮ NGỌC THẮNG NHIỀU (30 NGÀY)</h4>${top(sm.players,'Chưa có ai thắng')}`;
+  NRSD_RW.length=0;String(t?t.rewards:'2071:5,457:99,987:200').split(',').forEach(p=>{const m=p.trim().match(/^(\d+)\s*:\s*(\d+)$/);if(m)NRSD_RW.push({id:+m[1],qty:+m[2]})});rwEditor($('#nt_rw'),NRSD_RW,{onChange:nrsdTiles});nrsdTiles();
+  $('#nts').onclick=async()=>{const r=await act(()=>api('nrsd/tournament/save',{id:NS.id,name:$('#nt_name').value,play_date:$('#nt_date').value,rewards:NRSD_RW.filter(r=>+r.id>=0).map(r=>(+r.id)+':'+Math.max(1,+r.qty||1)).join(',')}).then(r=>{if(!r.ok)throw new Error(r.error);return r}),'Đã lưu giải');
+   if(r){NS.nm=$('#nt_name').value.trim();page_nrsd()}};
+  if(t){$('#ntv').onclick=()=>nrsdView(String(t.play_date).slice(0,10));$('#ntd').onclick=()=>{if(confirm('Xoá giải '+t.name+'?'))act(()=>api('nrsd/tournament/delete',{id:t.id}),'Đã xoá').then(r=>{if(r!==undefined){NS.id=0;page_nrsd()}})}}}
 function nrsdView(d){const s=document.querySelector('[data-lp="nrsd"][data-k="date"]');if(s){if(![...s.options].some(o=>o.value===d))s.add(new Option(d,d));s.value=d;lpLoad('nrsd',1);$('#nrsd_t').scrollIntoView({behavior:'smooth'})}}
-function nrsdEdit(id){const t=_nrsdT.find(x=>x.id===id);if(!t)return;$('#nt_id').value=id;$('#nt_name').value=t.name;$('#nt_date').value=String(t.play_date).slice(0,10);nrsdRw(t.rewards);$('#nt_name').focus()}
-async function nrsdSave(){const r=await act(()=>api('nrsd/tournament/save',{id:+$('#nt_id').value||0,name:$('#nt_name').value,play_date:$('#nt_date').value,rewards:NRSD_RW.filter(r=>+r.id>=0).map(r=>(+r.id)+':'+Math.max(1,+r.qty||1)).join(',')}).then(r=>{if(!r.ok)throw new Error(r.error);return r}));if(r)page_nrsd()}
 const MOBT={0:'Đứng yên',1:'Đi bộ',2:'Nhảy',3:'Đi bộ',4:'Bay',5:'Bay'};
 /* ---------- quái (kiểu xưởng): danh sách có hình | chỉ số + hoạt ảnh | bản đồ xuất hiện ---------- */
 let MB={list:[],id:null,scale:3,anim:'stand',spr:{}};
