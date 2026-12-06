@@ -20,7 +20,7 @@ public final class Dot48Migration {
         {215, 1286, "Kẻ thao túng sói", "[{\"param\":10,\"id\":50},{\"param\":5,\"id\":5},{\"param\":30,\"id\":93}]"},
         {506, 1904, "Chiến binh sao đen", "[{\"param\":10,\"id\":50},{\"param\":10,\"id\":77},{\"param\":10,\"id\":103},{\"param\":5,\"id\":100},{\"param\":7,\"id\":93}]"},
         {1099, 1673, "Tay nhanh hơn não", "[{\"param\":11,\"id\":50},{\"param\":11,\"id\":77},{\"param\":11,\"id\":103},{\"param\":5,\"id\":117},{\"param\":7,\"id\":93}]"},
-        {255, 1765, "Mùa đông không lạnh", "[{\"param\":5,\"id\":108},{\"param\":12,\"id\":77},{\"param\":12,\"id\":103},{\"param\":7,\"id\":93}]"},};
+        {255, 1765, "Mùa đông không lạnh", "[{\"param\":7,\"id\":93},{\"param\":13,\"id\":50},{\"param\":13,\"id\":77},{\"param\":5,\"id\":94},{\"param\":0,\"id\":106},{\"param\":10,\"id\":160}]"},};
 
     /** {itemId, part (hiệu ứng), mô tả} */
     private static final Object[][] TITLE_ITEMS = {

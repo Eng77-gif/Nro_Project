@@ -1784,6 +1784,15 @@ public class Dot139Migration {
             update(con, "update item_box_reward set perm_rate = 0.1 where item_id = 2075 and hsd_days <> ''");
             update(con, "insert into server_migration (name) values ('nappa_aura_vv_01')");
         }
+        if (!exists(con, "select 1 from server_migration where name = 'mua_dong_khong_lanh_cs'")) {
+            // Mùa đông không lạnh (1765) theo ảnh anh gửi 06/12: Sức đánh+13%, HP+13%, Giảm 5% sát thương, Chống lạnh, +10% TN SM cho đệ tử khi sư phụ mặc (giữ hạn dùng)
+            update(con, "update data_badges set Options = '[{\"param\":7,\"id\":93},{\"param\":13,\"id\":50},{\"param\":13,\"id\":77},{\"param\":5,\"id\":94},{\"param\":0,\"id\":106},{\"param\":10,\"id\":160}]' where idItem = 1765");
+            update(con, "delete so from item_shop_option so join item_shop s on s.id = so.item_shop_id where s.temp_id = 1765 and so.option_id <> 93");
+            for (int[] o : new int[][]{{50, 13}, {77, 13}, {94, 5}, {106, 0}, {160, 10}}) {
+                update(con, "insert into item_shop_option (item_shop_id, option_id, param) select id, " + o[0] + ", " + o[1] + " from item_shop where temp_id = 1765");
+            }
+            update(con, "insert into server_migration (name) values ('mua_dong_khong_lanh_cs')");
+        }
         // hình thú cưỡi anh gửi (mount_66_77.zip): Hộp bút bay mount_66 (4 khung, lớp 1 rỗng), mây ngọc rồng mount_77 lớp 1 (4 khung)
         update(con, "update img_by_name set n_frame = 4 where NAME in ('mount_77_0', 'mount_77_1') and n_frame <> 4");
     }
