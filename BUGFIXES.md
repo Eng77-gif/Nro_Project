@@ -2959,3 +2959,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Panel > Đập đồ làm lại kiểu studio như ảnh mẫu: 3 bảng tỷ lệ (thanh tỷ lệ), sân khấu đập đồ (đồ mẫu, sao, đập 1 lần / lên đích, đếm lượt-vàng-ngọc-đá), biểu đồ cột + đường cong click chọn cấp, hệ số x1 / x2 / x0,5 + thanh trượt, Monte-Carlo, xuất code Java, Lưu tất cả; bông tai thêm tỷ lệ báo (fake).
 - Panel > Đập đồ: bỏ icon trang trí ở tiêu đề / nút / thông báo (giữ sao chỉ cấp).
 - Panel > Đập đồ: bỏ nút Monte-Carlo trùng (giữ Test Monte-Carlo).
+- Panel > Đập đồ: nút Chọn đồ mẫu (tìm trong kho vật phẩm của server theo tên/mã, có icon, nhớ lựa chọn trong trình duyệt); nhãn đe không còn đè lên hình.

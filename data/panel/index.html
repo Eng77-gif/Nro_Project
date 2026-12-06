@@ -230,15 +230,15 @@ body{background:radial-gradient(ellipse at 90% 0%,color-mix(in srgb,var(--acc2) 
 .cbx .tw2{overflow:auto}.cbx .all .tw2{max-height:330px}
 .cbx .stage{display:grid;grid-template-columns:minmax(190px,.8fr) minmax(0,1.6fr);gap:8px;background:#0a0f1c;background-image:linear-gradient(#ffffff07 1px,transparent 1px),linear-gradient(90deg,#ffffff07 1px,transparent 1px);background-size:22px 22px;border:1px solid #23304a;border-radius:10px;padding:12px;min-height:330px;color:#e6ebf5}
 
-.cbx .st-l{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;position:relative}.cbx .st-l .lbl{position:absolute;top:0;left:0;right:0;font-size:12px}.cbx .st-l .lbl b{display:block;font-size:12.5px}.cbx .st-l .tag2{display:inline-block;margin-top:4px;border:1px solid #f5a524;color:#ffd27a;padding:2px 8px;border-radius:4px;font-size:11.5px;background:#f5a52418}
+.cbx .st-l{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px}.cbx .st-l .lbl{font-size:12px;text-align:center;align-self:stretch}.cbx .st-l .lbl b{display:block;font-size:12.5px}.cbx .st-l .tag2{display:inline-block;margin-top:4px;border:1px solid #f5a524;color:#ffd27a;padding:2px 8px;border-radius:4px;font-size:11.5px;background:#f5a52418}
 .cbx .itm{width:92px;height:92px;display:grid;place-items:center;border:2px solid #f5a524;border-radius:10px;background:#f5a52412;box-shadow:0 0 24px #f5a52440;transition:.2s}.cbx .itm img{width:64px;height:64px;image-rendering:pixelated}.cbx .itm.ok{border-color:#22c55e;box-shadow:0 0 34px #22c55e90}.cbx .itm.ko{border-color:#ef4444;box-shadow:0 0 34px #ef444490;animation:cbshake .3s}
 @keyframes cbshake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .cbx .lvtag{border:1px solid #3b82f6;color:#bcd3ff;border-radius:4px;padding:1px 8px;font-size:12px}.cbx .stars{color:#3b4766;font-size:15px;letter-spacing:2px}.cbx .stars b{color:#f5c542}
-.cbx .msg{position:absolute;bottom:0;left:0;right:0;font-size:12px;background:#ffffff0d;border:1px solid #ffffff14;border-radius:6px;padding:6px 8px}.cbx .cnt{font-size:11.5px;color:#93a0bb;margin-top:6px}
+.cbx .msg{align-self:stretch;font-size:12px;background:#ffffff0d;border:1px solid #ffffff14;border-radius:6px;padding:6px 8px}.cbx .cnt{font-size:11.5px;color:#93a0bb;margin-top:6px}
 .cbx .st-r{min-width:0}.cbx .st-r .t{font-size:12.5px;color:#9cc0ff}.cbx .st-r .t small{display:block;color:#93a0bb}.cbx .st-r svg{width:100%;height:auto;display:block}.cbx .st-r svg .col{cursor:pointer}
 .cbx pre.code{background:#0a0f1c;color:#cfe3ff;border:1px solid #23304a;border-radius:8px;padding:10px;max-height:260px;overflow:auto;font-size:12px;margin:0}
 .cbx .sbar{font-size:12px;color:var(--mute);background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:8px 12px}
-@media(max-width:700px){.cbx .stage{grid-template-columns:1fr}.cbx .st-l .lbl,.cbx .msg{position:static}.cbx .st-l>div[style]{display:none}}
+@media(max-width:700px){.cbx .stage{grid-template-columns:1fr}}
 </style>
 <style>.nro-art{width:1.45em;height:1.45em;vertical-align:middle;object-fit:contain;flex:none}#nav a i,#tabbar a i{display:inline-flex;align-items:center;justify-content:center}#nav a i .nro-art,#tabbar a i .nro-art{width:26px;height:26px;max-width:none}#nav a i:has(.nro-art){min-width:26px}</style></head>
 <body>
@@ -1047,8 +1047,8 @@ async function page_combine(){CB=await api('combine/rates');CBK={};CB.forEach(k=
   <div class="main"><div class="box"><div class="seg" id="cbview"><span class="mute" style="font-size:12px;align-self:center">Bảng tỷ lệ:</span>${[['all','Xem cả 3 bảng'],['phale','1. Pha lê hoá'],['nangcap','2. Nâng cấp đồ'],['porata','3. Porata']].map(([v,t])=>`<button data-v="${v}">${t}</button>`).join('')}</div><div id="cbtables"></div></div>
    <div style="display:grid;gap:12px;min-width:0"><div class="box"><h4>SÂN KHẤU ĐẬP ĐỒ BÀ HẠT MÍT & ĐƯỜNG CONG TỶ LỆ</h4>
      <div class="seg" id="cbstk">${[['phale','Pha lê (0 → 10 sao)'],['nangcap','Nâng cấp (+0 → +9)'],['porata','Porata (cấp 2 & 3)']].map(([v,t])=>`<button data-v="${v}">${t}</button>`).join('')}</div>
-     <div class="seg"><button class="c1" id="cbhit">Đập 1 lần</button><button class="c2" id="cbgo">Đập lên đích</button><select id="cbtgt" aria-label="Cấp đích" style="width:auto"></select><button id="cbreset">Reset</button><button class="c5" id="cbswap">Đổi đồ mẫu</button></div>
-     <div class="stage"><div class="st-l"><div class="lbl" id="cblbl"></div><div class="itm" id="cbitm"></div><span class="lvtag" id="cblv"></span><div class="stars" id="cbstars"></div><div style="height:44px"></div><div class="msg" id="cbmsg"></div></div>
+     <div class="seg"><button class="c1" id="cbhit">Đập 1 lần</button><button class="c2" id="cbgo">Đập lên đích</button><select id="cbtgt" aria-label="Cấp đích" style="width:auto"></select><button id="cbreset">Reset</button><button class="c5" id="cbswap">Chọn đồ mẫu</button></div>
+     <div class="stage"><div class="st-l"><div class="lbl" id="cblbl"></div><div class="itm" id="cbitm"></div><span class="lvtag" id="cblv"></span><div class="stars" id="cbstars"></div><div class="msg" id="cbmsg"></div></div>
       <div class="st-r"><div class="t" id="cbct"></div><div id="cbsvg"></div><div class="cnt" id="cbcnt"></div></div></div>
      <div id="cbmcres" style="margin-top:10px"></div></div>
     <div class="box"><div class="section-head" style="margin:0 0 8px"><h4 style="margin:0">MÃ NGUỒN JAVA (models/combine)</h4><div class="row" style="gap:6px"><button class="c4" id="cbgen">Sinh code</button><button class="c2" id="cbcopy">Copy code</button></div></div><pre class="code" id="cbcode"></pre></div></div></div>
@@ -1056,7 +1056,7 @@ async function page_combine(){CB=await api('combine/rates');CBK={};CB.forEach(k=
   document.querySelectorAll('#cbview button').forEach(b=>b.onclick=()=>{cbView=b.dataset.v;cbTables()});
   document.querySelectorAll('#cbstk button').forEach(b=>b.onclick=()=>{ST.kind=b.dataset.v;cbReset()});
   document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>cbSetMul(+b.dataset.k));$('#cbk').oninput=e=>cbSetMul(+e.target.value);
-  $('#cbhit').onclick=()=>cbHit();$('#cbtry').onclick=()=>cbHit();$('#cbgo').onclick=cbGo;$('#cbreset').onclick=cbReset;$('#cbswap').onclick=()=>{ST.sample++;cbStage()};
+  $('#cbhit').onclick=()=>cbHit();$('#cbtry').onclick=()=>cbHit();$('#cbgo').onclick=cbGo;$('#cbreset').onclick=cbReset;$('#cbswap').onclick=cbPick;
   $('#cbmc').onclick=()=>cbMC(500);$('#cbread').onclick=async()=>{await page_combine();toast('Đã đọc lại số đang chạy trên server')};
   $('#cbsaveall').onclick=cbSaveAll;$('#cbdefall').onclick=cbDefAll;$('#cbgen').onclick=cbCode;$('#cbcopy').onclick=()=>{cbCode();navigator.clipboard.writeText($('#cbcode').textContent).then(()=>toast('Đã copy code'))};
   cbTables();cbReset();cbCode()}
@@ -1080,8 +1080,15 @@ const cbF=(s,f)=>CBK[s.k].fields.includes(f)?cbVal(s.k,s.lv,f):0;
 function cbReset(){Object.assign(ST,{lv:0,n:0,gold:0,gem:0,stone:0});document.querySelectorAll('#cbstk button').forEach(b=>b.classList.toggle('on',b.dataset.v===ST.kind));
   const S=cbSteps(ST.kind);$('#cbtgt').innerHTML=S.map((s,i)=>`<option value="${i+1}" ${i+1===Math.min(S.length,ST.kind==='phale'?8:ST.kind==='nangcap'?8:2)?'selected':''}>Đích: ${esc(s.label)}</option>`).join('');
   $('#cbmsg').textContent='Sẵn sàng trên đe Bà Hạt Mít — bấm [Đập 1 lần] hoặc [Đập lên đích].';$('#cbmcres').innerHTML='';cbStage()}
+// đồ mẫu trên đe: chọn từ kho vật phẩm của server, nhớ trong trình duyệt
+function cbItem(){try{const v=JSON.parse(localStorage.getItem('cb_item')||'null');if(Array.isArray(v)&&v.length===3)return v}catch(e){}return CB_SAMPLE[0]}
+function cbPick(){const m=modal(`<h3 style="margin-top:0">Chọn đồ mẫu</h3><input id="cbpq" placeholder="Tên hoặc mã vật phẩm (gõ không dấu được)" autocomplete="off" aria-label="Tìm vật phẩm" style="width:100%"><div id="cbpl" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:10px;max-height:60vh;overflow:auto"></div><div class="row" style="margin-top:10px;justify-content:flex-end"><button class="s" id="cbpx">Đóng</button></div>`);
+  let tok=0,t=0;const load=async()=>{const my=++tok;let d;try{d=await api('items/page?'+new URLSearchParams({q:$('#cbpq').value.trim(),size:'60',page:'1'}))}catch(e){return}if(my!==tok)return;const rows=d.rows||[];
+   $('#cbpl').innerHTML=rows.length?rows.map(r=>`<button type="button" class="s" data-id="${+r.id}" data-ic="${+r.icon}" data-n="${esc(r.name)}" style="display:flex;gap:8px;align-items:center;text-align:left;padding:6px">${icon(r.icon)}<span style="min-width:0"><b style="display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</b><span class="mute" style="font-size:11px">#${+r.id}</span></span></button>`).join(''):'<div class="mute">Không có vật phẩm phù hợp</div>';
+   $('#cbpl').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('cb_item',JSON.stringify([+b.dataset.id,+b.dataset.ic,b.dataset.n]))}catch(e){}m.remove();if(ST.kind==='porata'){ST.kind='phale';cbReset()}else cbStage()})};
+  $('#cbpq').oninput=()=>{clearTimeout(t);t=setTimeout(load,220)};$('#cbpx').onclick=()=>m.remove();$('#cbpq').focus();load()}
 function cbStage(){if(!$('#cbitm'))return;const S=cbSteps(ST.kind),max=S.length,lv=Math.min(ST.lv,max),s=S[Math.min(lv,max-1)],done=lv>=max;
-  const smp=CB_SAMPLE[ST.sample%CB_SAMPLE.length],ic=ST.kind==='porata'?CB_BT[Math.min(lv,2)]:smp[1];
+  const smp=cbItem(),ic=ST.kind==='porata'?CB_BT[Math.min(lv,2)]:smp[1];
   $('#cbitm').innerHTML=`<img alt="" src="/icon/${ic}" onerror="this.style.visibility='hidden'">`;
   $('#cblbl').innerHTML=`<b>Đe Bà Hạt Mít: ${ST.kind==='porata'?'Bông tai Porata':'#'+smp[0]+' '+esc(smp[2])}</b>${done?'<span class="tag2">Đã tối đa</span>':`<span class="tag2">Đập [${esc(s.label)}] • Thật: ${+cbF(s,'ratio')}%${ST.kind==='nangcap'?'':' | Báo: '+ +cbF(s,'fake')+'%'}</span>`}`;
   $('#cblv').textContent=ST.kind==='phale'?lv+'★ Pha Lê':ST.kind==='nangcap'?'+'+lv:'Porata cấp '+(lv+1);
