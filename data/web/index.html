@@ -50,6 +50,13 @@ a.feed-body{display:block;color:inherit}
 @media(max-width:700px){.pay-switch button{font-size:13px;padding:12px 6px}}
 .pay-switch button.on{border-color:#b58a4c;background:#fff6e4;box-shadow:inset 0 0 0 1px #b58a4c}
 .gem .gem-x3{display:block;font-size:10px;color:#3f7d4e;margin-top:2px}
+.paypage{position:fixed;inset:0;z-index:60;overflow:auto;background:#fffaf1;display:flex;flex-direction:column;align-items:center;padding:18px 16px 28px;text-align:center}
+.paypage h2{margin:6px 0 2px;font-size:22px}.paypage .pay-amt{font-size:34px;font-weight:800;color:var(--brown);margin:4px 0 10px}
+.paypage .pay-qr{background:#fff;padding:12px;border-radius:14px;border:2px solid #e3cfae;width:min(86vw,420px);aspect-ratio:1}.paypage .pay-qr canvas,.paypage .pay-qr img{width:100%!important;height:100%!important;image-rendering:pixelated}
+.paypage .pay-time{margin:12px 0 4px;font-size:15px}.paypage .pay-time b{font-size:22px;color:#c2410c}
+.paypage dl{width:min(92vw,440px);margin:10px 0 0;text-align:left}.paypage dl div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed #e3d3bc;font-size:15px}
+.paypage dd{margin:0;font-weight:700;text-align:right;word-break:break-all}.paypage .copy{margin-left:8px}
+.paypage .pay-actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;justify-content:center}.paypage .pay-done{font-size:60px;line-height:1;margin-top:40px}
 .qr-box{text-align:center;margin-top:14px}
 .qr-box img{width:220px;max-width:100%;border-radius:10px;border:1px solid var(--line);background:#fff}
 .qr-box dl{text-align:left;margin:12px 0 0}
@@ -485,7 +492,7 @@ async function gems(){
     <div class="order-gem"><span>${gem(22)}</span><div><b>${money(sel[t.x3?2:1])} ngọc</b><small>${t.x3?'Đang khuyến mãi X3':'Khi khuyến mãi X3: '+money(sel[2])+' ngọc'}</small></div></div>
     <dl><div><dt>Tài khoản</dt><dd>${me?esc(me.username):'Chưa đăng nhập'}</dd></div><div><dt>Cách nạp</dt><dd>${napMethod==='bank'?'Chuyển khoản QR':'Thẻ cào'}</dd></div></dl>
     <div class="order-total"><span>Tổng thanh toán</span><strong>${money(sel[0])} <small>đ</small></strong></div>
-    <button class="button order-submit" type="button" id="paygo" ${t.bank||t.card?'':'disabled'}>${!me?'Đăng nhập để nạp':napMethod==='bank'?'Thanh toán qua payOS':'Nạp thẻ'} <span>${ic('arrow',16)}</span></button>
+    <button class="button order-submit" type="button" id="paygo" ${t.bank||t.card?'':'disabled'}>${!me?'Đăng nhập để nạp':napMethod==='bank'?'Tạo mã QR thanh toán':'Nạp thẻ'} <span>${ic('arrow',16)}</span></button>
     <div id="qrbox"></div><p class="order-disclaimer">${napMethod==='bank'?'Chuyển đúng nội dung, ngọc được cộng sau vài giây.':'Thẻ được kiểm tra rồi cộng ngọc, thường trong vài phút.'}</p></div></section>
     <details class="store-faq"><summary>Bao lâu thì nhận được ngọc?</summary><p>Chuyển khoản đúng số tiền và nội dung: vài giây. Thẻ cào: sau khi thẻ được kiểm tra. Đang online sẽ thấy thông báo "Bạn đã nạp … ngọc vào tài khoản", đang offline thì nhận khi vào game.</p></details>
     <details class="store-faq"><summary>Chuyển sai nội dung thì sao?</summary><p>Tiền vẫn được ghi nhận nhưng không tự cộng. Hãy gửi Báo lỗi kèm ảnh giao dịch để ban quản trị kiểm tra.</p></details></aside></div>
@@ -494,13 +501,29 @@ async function gems(){
   document.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{napPack=+b.dataset.pk;gems()});
   $('#paygo').onclick=()=>{if(!me)return loginBox();napMethod==='bank'?payBank(sel[0]):payCard(sel[0])};
   if(me)drawHist()}
+let payTimer=0;
+function loadQrLib(){return window.QRCode?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';sc.onload=ok;sc.onerror=no;document.head.append(sc)})}
+function payClose(){clearInterval(payTimer);document.querySelector('.paypage')?.remove();document.body.style.overflow='';drawHist()}
 async function payBank(amount){
   const r=await act(()=>api('topup/bank',{amount}));if(!r)return;
   if(r.auto){$('#qrbox').innerHTML='';toast('Đã cộng ngọc');drawHist();return}
-  if(r.checkout){$('#qrbox').innerHTML='<p class="muted">Đang mở trang thanh toán payOS…</p>';location.href=r.checkout;return} // thanh toán xong payOS quay lại #/nap
-  const qr=`https://img.vietqr.io/image/${encodeURIComponent(r.bank)}-${encodeURIComponent(r.account)}-compact2.png?amount=${r.amount}&addInfo=${encodeURIComponent(r.memo)}&accountName=${encodeURIComponent(r.owner||'')}`;
-  $('#qrbox').innerHTML=`<div class="qr-box"><img src="${esc(qr)}" alt="Mã QR chuyển khoản ${money(r.amount)}đ"><dl><div><dt>Ngân hàng</dt><dd>${esc(r.bank)}</dd></div><div><dt>Số tài khoản</dt><dd>${esc(r.account)}<button type="button" class="copy" data-c="${esc(r.account)}">Chép</button></dd></div><div><dt>Chủ tài khoản</dt><dd>${esc(r.owner||'')}</dd></div><div><dt>Số tiền</dt><dd>${money(r.amount)}đ</dd></div><div><dt>Nội dung</dt><dd>${esc(r.memo)}<button type="button" class="copy" data-c="${esc(r.memo)}">Chép</button></dd></div></dl>${r.checkout?`<a class="button" href="${esc(r.checkout)}" target="_blank" rel="noopener">Mở trang thanh toán payOS</a>`:''}</div>`;
-  $('#qrbox').querySelectorAll('.copy').forEach(b=>b.onclick=()=>navigator.clipboard.writeText(b.dataset.c).then(()=>toast('Đã chép')));drawHist()}
+  const el=document.createElement('div');el.className='paypage';el.setAttribute('role','dialog');el.setAttribute('aria-label','Thanh toán chuyển khoản');
+  el.innerHTML=`<h2>Quét mã để thanh toán</h2><p class="muted" style="margin:0">Mở app ngân hàng bất kỳ, quét mã VietQR</p><div class="pay-amt">${money(r.amount)} đ</div>
+  <div class="pay-qr" id="payqr"></div><div class="pay-time">Thời gian còn lại: <b id="paytime">10:00</b></div>
+  <dl><div><dt>Chủ tài khoản</dt><dd>${esc(r.owner||'')}</dd></div><div><dt>Số tài khoản</dt><dd>${esc(r.account)}<button type="button" class="copy" data-c="${esc(r.account)}">Chép</button></dd></div><div><dt>Số tiền</dt><dd>${money(r.amount)}đ<button type="button" class="copy" data-c="${r.amount}">Chép</button></dd></div><div><dt>Nội dung</dt><dd>${esc(r.memo)}<button type="button" class="copy" data-c="${esc(r.memo)}">Chép</button></dd></div></dl>
+  <div class="pay-actions"><button type="button" class="button" id="paycancel">Huỷ giao dịch</button></div><p class="muted" style="font-size:12px;margin-top:12px">Chuyển đúng số tiền và nội dung. Ngọc được cộng tự động ngay khi nhận tiền.</p>`;
+  document.body.append(el);document.body.style.overflow='hidden';
+  el.querySelectorAll('.copy').forEach(b=>b.onclick=()=>navigator.clipboard.writeText(b.dataset.c).then(()=>toast('Đã chép')));
+  loadQrLib().then(()=>new QRCode($('#payqr'),{text:r.qr,width:512,height:512,correctLevel:QRCode.CorrectLevel.M})).catch(()=>{$('#payqr').innerHTML=`<img alt="Mã QR" src="https://img.vietqr.io/image/${encodeURIComponent(r.bank)}-${encodeURIComponent(r.account)}-qr_only.png?amount=${r.amount}&addInfo=${encodeURIComponent(r.memo)}">`});
+  const end=Date.now()+(r.seconds||600)*1000;let busy=0,ticks=0;
+  const finish=st=>{clearInterval(payTimer);el.innerHTML=st.status===1?`<div class="pay-done">✅</div><h2>Thanh toán thành công</h2><p>${esc(st.note||'')}</p><div class="pay-actions"><button type="button" class="button" id="payok">Xong</button></div>`
+    :`<div class="pay-done">⌛</div><h2>${esc(st.note||'Giao dịch đã huỷ')}</h2><p class="muted">Nếu đã chuyển tiền, ngọc vẫn được cộng khi ngân hàng báo về.</p><div class="pay-actions"><button type="button" class="button" id="payok">Đóng</button></div>`;
+    $('#payok').onclick=payClose};
+  const check=async()=>{if(busy)return;busy=1;try{const st=await api('topup/status',{id:r.id});if(st.status!==0)finish(st)}catch(e){}busy=0};
+  $('#paycancel').onclick=async()=>{if(!confirm('Huỷ giao dịch này?'))return;const st=await act(()=>api('topup/cancel',{id:r.id}));if(st)finish(st)};
+  payTimer=setInterval(()=>{const left=Math.max(0,Math.round((end-Date.now())/1000));const t=$('#paytime');if(t)t.textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;
+    if(left===0){clearInterval(payTimer);api('topup/cancel',{id:r.id}).then(finish).catch(()=>finish({status:2,note:'Hết thời gian thanh toán (10 phút)'}));return}
+    if(++ticks%3===0)check()},1000)}
 async function payCard(amount){
   const s=$('#cs').value.trim(),c=$('#cc').value.trim();if(!s||!c)return toast('Nhập số seri và mã thẻ',1);
   const b=$('#paygo');b.disabled=true;const r=await act(()=>api('topup/card',{telco:$('#ct').value,amount,serial:s,code:c}),'Đã gửi thẻ, đang chờ xử lý');b.disabled=false;

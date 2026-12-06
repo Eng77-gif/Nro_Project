@@ -293,6 +293,8 @@ public class WebServer {
             case "topup/info" -> topupInfo();
             case "topup/bank" -> topupBank(need(s), b);
             case "topup/card" -> topupCard(need(s), b);
+            case "topup/status" -> topupStatus(need(s), intv(b.get("id")));
+            case "topup/cancel" -> topupCancel(need(s), intv(b.get("id")), false);
             case "topup/history" -> PanelApi.rows("select id, method, amount, telco, concat(left(serial, 4), '****') serial, status, note, credited, "
                     + "date_format(created_at, '%d/%m/%Y %H:%i') created_at from web_topup where account_id = ? order by id desc limit 50", need(s).accountId);
             default -> throw new ApiError(404, "Không có chức năng này");
@@ -792,6 +794,7 @@ public class WebServer {
         req.put("description", memo);
         req.put("cancelUrl", back);
         req.put("returnUrl", back);
+        req.put("expiredAt", System.currentTimeMillis() / 1000 + PAY_SECONDS); // hết 10 phút payOS tự huỷ link
         req.put("signature", sig);
         JsonObject res;
         try {
@@ -817,7 +820,40 @@ public class WebServer {
         r.put("account", d.get("accountNumber").getAsString());
         r.put("owner", d.get("accountName").getAsString());
         r.put("checkout", d.get("checkoutUrl").getAsString());
+        r.put("qr", d.get("qrCode").getAsString());
+        r.put("seconds", PAY_SECONDS);
         return r;
+    }
+
+    static final int PAY_SECONDS = 600;
+
+    /** Trang nạp hỏi trạng thái mỗi vài giây; quá 10 phút chưa trả thì huỷ. */
+    private Map<String, Object> topupStatus(Session s, int id) throws Exception {
+        List<Map<String, Object>> r = PanelApi.rows("select status, credited, note, timestampdiff(second, created_at, now()) age from web_topup where id = ? and account_id = ?", id, s.accountId);
+        if (r.isEmpty()) {
+            throw new ApiError(404, "Không có yêu cầu nạp này");
+        }
+        if (intv(r.get(0).get("status")) == 0 && intv(r.get(0).get("age")) > PAY_SECONDS + 15) {
+            return topupCancel(s, id, true);
+        }
+        return Map.of("status", intv(r.get(0).get("status")), "credited", intv(r.get(0).get("credited")), "note", str(r.get(0).get("note")));
+    }
+
+    private Map<String, Object> topupCancel(Session s, int id, boolean expired) throws Exception {
+        List<Map<String, Object>> r = PanelApi.rows("select payos_link from web_topup where id = ? and account_id = ? and method = 'bank'", id, s.accountId);
+        if (r.isEmpty()) {
+            throw new ApiError(404, "Không có yêu cầu nạp này");
+        }
+        String note = expired ? "Hết thời gian thanh toán (10 phút)" : "Đã huỷ thanh toán";
+        if (PanelApi.update("update web_topup set status = 2, note = ?, updated_at = now() where id = ? and status = 0", note, id) > 0 && !str(r.get(0).get("payos_link")).isEmpty()) {
+            try { // huỷ luôn link bên payOS để không quét mã cũ được nữa
+                payosCall("/v2/payment-requests/" + str(r.get(0).get("payos_link")) + "/cancel", GSON.toJson(Map.of("cancellationReason", note)));
+            } catch (Exception e) {
+                Logger.error("payOS huỷ link: " + e + "\n");
+            }
+        }
+        List<Map<String, Object>> now = PanelApi.rows("select status, credited, note from web_topup where id = ?", id);
+        return Map.of("status", intv(now.get(0).get("status")), "credited", intv(now.get(0).get("credited")), "note", str(now.get(0).get("note")));
     }
 
     private Map<String, Object> topupCard(Session s, Map<String, Object> b) throws Exception {
@@ -987,8 +1023,10 @@ public class WebServer {
         String result;
         if (amount <= 0) {
             result = "Số tiền 0";
-        } else if (intv(r.get(0).get("status")) != 0) {
+        } else if (intv(r.get(0).get("status")) == 1) {
             result = "Yêu cầu NAP" + id + " đã được xử lý trước đó";
+        } else if (intv(r.get(0).get("status")) == 2 && PanelApi.update("update web_topup set status = 0 where id = ? and status = 2", id) <= 0) {
+            result = "Không mở lại được NAP" + id;
         } else if (approve(id, (int) Math.min(amount, Integer.MAX_VALUE), "payOS tự duyệt (đơn " + order + ")"
                 + (amount != intv(r.get(0).get("amount")) ? ", chuyển " + amount + "đ khác số tiền yêu cầu" : ""))) {
             result = "OK";

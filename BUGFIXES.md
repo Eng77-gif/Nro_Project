@@ -2948,3 +2948,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - nro_termux.sh: cập nhật (5) / nạp GitHub giữ lại cấu hình sửa trên panel (khoá payOS, cổng thẻ, web.public.url, link tải, tên server...) trong .termux_config rồi ghi lại sau khi git ghi đè Config.properties.
 - Web nạp payOS: lỗi tạo link trả 400 kèm lý do của payOS (trước trả 502 nên Worker báo nhầm 'máy chủ chưa bật trang web'), ghi lỗi vào log server.
 - Panel cấu hình: dán khoá bí mật nối sau dấu ****** trong ô thì tự bỏ phần ****** (tránh lưu sai checksum key payOS).
+- Web nạp payOS: trang thanh toán QR toàn màn hình trên web (mã VietQR của payOS, chép STK/số tiền/nội dung), đếm ngược 10 phút; hết giờ hoặc bấm huỷ thì huỷ yêu cầu + huỷ link payOS (expiredAt 10 phút); tự hiện Thanh toán thành công khi tiền về; tiền về muộn sau khi huỷ vẫn được cộng.
