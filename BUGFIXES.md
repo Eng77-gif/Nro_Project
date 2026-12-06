@@ -2982,3 +2982,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Panel: trang Cửa hàng sự kiện kiểu xưởng (danh sách sự kiện | món đổi dạng ô theo nhóm | sửa dòng bên phải) và Thưởng boss kiểu xưởng (bậc / riêng boss | ô thưởng + hạ thử 1 / 100 lần + boss thuộc bậc | sửa dòng). Ô trong quầy tự ngắt chữ dài (giá 'cần ...' làm tràn ngang điện thoại); bỏ BRW_RATE không còn dùng.
 - Panel Đeo lưng: hiệu ứng (cánh) neo ở chân nhân vật như DataEffect và vẽ sau lưng; cờ neo theo phần ảnh có màu nên sát lưng thay vì lơ lửng trên đầu.
 - Panel Giftcode chuyển sang bố cục xưởng: danh sách mã | quà dạng ô + sửa quà | sửa mã/lượt/hạn, khung xem thông báo trong game, cảnh báo số ô hành trang và vật phẩm trùng (trong game chỉ dòng cuối được tính); thêm nút Nhân bản.
+- Panel Tỉ lệ rơi chuyển sang bố cục xưởng: nơi rơi (quái theo khu / boss / số liệu thực tế) | món rơi dạng ô | sửa tỉ lệ có tính 1/N và trung bình mỗi 1000 lần, nút Về gốc.
