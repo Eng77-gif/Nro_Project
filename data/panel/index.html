@@ -1552,15 +1552,48 @@ async function openTop(id,name){const r=await api('eventtop?id='+id);$('#tdet').
 async function sev2(cmd){const r=await act(()=>api('season/cmd',{cmd}));if(r)toast(r.result);page_eventtops()}
 
 /* ---------- thẻ radar ---------- */
-async function page_radar(){const r=await api('radar');window._radar=r;
-  $('#main').innerHTML=`<h2>Thẻ radar</h2><div class="card mute">Lv.1 / Lv.2 / Lv.3: số mảnh cần cho từng cấp và aura ở từng cấp. Sửa tên / mô tả / dòng chỉ số rồi lưu là áp dụng ngay.</div>`+
-  table(r,[['icon','',v=>icon(v)],['id','ID'],['name','Tên'],['rank','Hạng'],['thresholds','Mảnh lên Lv.1 / 2 / 3',v=>v.join(' / ')],['require','Cần thẻ'],['aura','Aura Lv.1 / 2 / 3',v=>v.map(a=>a<0?'—':`<img class="fx" onerror="this.remove()" src="/fx/aura/${a}" title="aura ${a}"> ${a}`).join(' · ')],
-   ['options','Chỉ số',v=>v.map(o=>`<span class="chip">Lv.${o.activeCard+1}: ${esc(o.text)}</span>`).join(''),'w']],x=>`<button class="s" onclick="editRadar(${x.id})">Sửa</button>`)}
-function editRadar(id){const x=_radar.find(r=>r.id===id);const m=modal(`<h3>${icon(x.icon)} ${esc(x.name)} <span class="mute">#${x.id}</span></h3><div class="grid2"><label class="f">Tên<input id="rn" value="${esc(x.name)}"></label><label class="f">Mô tả<input id="ri" value="${esc(x.info)}"></label></div>
-  <label class="f" style="margin-top:8px">Dòng chỉ số (JSON: id = mã chỉ số, param = giá trị, activeCard 0/1/2 = Lv.1/2/3)<textarea id="ro" style="min-height:160px">${esc(JSON.stringify(x.options.map(o=>({id:o.id,param:o.param,activeCard:o.activeCard})),null,1))}</textarea></label>
-  <div class="row" style="margin-top:8px"><span class="mute">Aura:</span>${[1,2,3].map(l=>`<button onclick="pickAura(${x.id},${l},'${esc(x.name)}')">Lv.${l}: ${x.aura[l-1]<0?'—':x.aura[l-1]} · chọn…</button>`).join('')}</div>
-  <div class="row" style="justify-content:flex-end;margin-top:10px"><button onclick="this.closest('.modal').remove()">Hủy</button><button class="p" id="rs">Lưu</button></div>`);
-  m.querySelector('#rs').onclick=()=>act(()=>api('radar/save',{id,name:$('#rn').value,info:$('#ri').value,options:$('#ro').value})).then(r=>{if(r){m.remove();page_radar()}})}
+let RD={list:[],id:null,lv:1,rank:-1,opts:[],sel:-1,auras:null,ch:null};
+async function page_radar(){[RD.list,RD.auras]=await Promise.all([api('radar'),RD.auras||api('auras')]);await optNames();
+  const ranks=[...new Set(RD.list.map(x=>x.rank))].sort((a,b)=>a-b);
+  $('#main').innerHTML=`<div class="people-heading"><div><div class="eyebrow">NỘI DUNG</div><h2>Thẻ radar</h2><p>Chọn thẻ bên trái để xem aura từng cấp trên nhân vật; sửa tên, mô tả, chỉ số từng cấp và aura ở cột phải rồi Lưu (áp dụng ngay).</p></div></div>
+  <div class="be"><div class="box"><h4>THẺ RADAR</h4><input id="rdq" placeholder="Tìm tên / ID…" aria-label="Tìm thẻ" style="width:100%"><div class="seg" id="rdr"><button data-r="-1">Tất cả</button>${ranks.map(r=>`<button data-r="${r}">Hạng ${r}</button>`).join('')}</div><div class="mute" id="rdc" style="font-size:11.5px;margin-bottom:6px"></div><div class="bl" id="rdl"></div></div>
+   <div class="box" id="rdmid"><p class="mute">Chọn một thẻ bên trái.</p></div><div class="box be-r" id="rdright"><h4>CHỈ SỐ</h4></div></div>`;
+  $('#rdq').oninput=rdList;$('#rdr').onclick=e=>{const b=e.target.closest('button');if(b){RD.rank=+b.dataset.r;rdList()}};
+  const o=[64,57,58];await bePartsLoad(o);RD.ch=document.createElement('canvas');RD.ch.width=80;RD.ch.height=80;await beDraw(RD.ch.getContext('2d'),o,40,76);
+  rdList();if(RD.list.length)rdOpen(RD.list.some(x=>x.id===RD.id)?RD.id:RD.list[0].id)}
+function rdList(){document.querySelectorAll('#rdr button').forEach(b=>b.classList.toggle('on',+b.dataset.r===RD.rank));const q=vn($('#rdq').value.trim().toLowerCase());
+  const L=RD.list.filter(x=>(RD.rank<0||x.rank===RD.rank)&&(!q||String(x.id)===q||vn(String(x.name).toLowerCase()).includes(q)));$('#rdc').textContent=`${L.length} / ${RD.list.length} thẻ`;
+  $('#rdl').innerHTML=L.map(x=>`<button type="button" data-id="${x.id}" class="${x.id===RD.id?'on':''}"><span class="itic">${icon(x.icon)}</span><span style="min-width:0"><b>${esc(x.name)}</b><small>#${x.id} · hạng ${x.rank} · ${x.options.length} chỉ số${x.aura.some(a=>a>=0)?' · có aura':''}</small></span></button>`).join('')||'<div class="mute">Không có thẻ phù hợp</div>';
+  $('#rdl').querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>rdOpen(+b.dataset.id))}
+// giống Player.getAura: aura < 1000 có bản gộp 2 lớp (1000 + mã) thì client dùng bản gộp
+function rdAuraShow(a){return a>=0&&a<1000&&RD.auras.some(x=>x.id===a+1000)?a+1000:a}
+function rdOpen(id){RD.id=id;const x=RD.list.find(r=>r.id===id);RD.cur=x;RD.opts=x.options.map(o=>({id:o.id,param:o.param,activeCard:o.activeCard}));RD.sel=-1;
+  document.querySelectorAll('#rdl button').forEach(b=>b.classList.toggle('on',+b.dataset.id===id));
+  $('#rdmid').innerHTML=`<h4>THÔNG TIN</h4><div class="grid"><label class="f">ID<input disabled value="${x.id}"></label><label class="f">Hạng<input disabled value="${x.rank}"></label>
+   <label class="f" style="grid-column:1/-1">Tên<input id="rn" value="${esc(x.name)}"></label><label class="f" style="grid-column:1/-1">Mô tả<input id="ri" value="${esc(x.info)}"></label>
+   <label class="f">Mảnh lên Lv.1 / 2 / 3<input disabled value="${x.thresholds.join(' / ')}"></label><label class="f">Cần thẻ<input disabled value="${esc(x.require||'—')}"></label></div>
+   <h4 style="margin-top:14px">AURA TRÊN NHÂN VẬT</h4><div class="stage"><canvas id="rdst" width="480" height="220"></canvas></div>
+   <div class="seg">${[1,2,3].map(l=>`<button data-lv="${l}" class="${RD.lv===l?'on':''}">Lv.${l}: ${x.aura[l-1]<0?'không':'aura '+rdAuraShow(x.aura[l-1])}</button>`).join('')}</div>
+   <div class="bar">${[1,2,3].map(l=>`<button data-pa="${l}">Đổi aura Lv.${l}…</button>`).join('')}</div>
+   <p class="mute" style="font-size:11.5px">Aura đổi là lưu ngay. Người chơi bật lại thẻ để thấy.</p>`;
+  document.querySelectorAll('#rdmid [data-lv]').forEach(b=>b.onclick=()=>{RD.lv=+b.dataset.lv;document.querySelectorAll('#rdmid [data-lv]').forEach(y=>y.classList.toggle('on',y===b));rdStage()});
+  document.querySelectorAll('#rdmid [data-pa]').forEach(b=>b.onclick=()=>pickAura(x.id,+b.dataset.pa,x.name));rdRight();rdStage()}
+async function rdStage(){const x=RD.cur,a=rdAuraShow(x.aura[RD.lv-1]),inf=RD.auras.find(y=>y.id===a)||{};const tok=RD.tok=Symbol();
+  const [i0,i1]=await Promise.all([inf.n0?loadImg('/ibn/aura_'+a+'_0'):null,inf.n1?loadImg('/ibn/aura_'+a+'_1'):null]);let t=0;
+  const step=()=>{const c=$('#rdst');if(!c||RD.tok!==tok)return;const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.imageSmoothingEnabled=false;g.scale(2,2);
+    const ax=120,ay=100;g.fillStyle='#00000055';g.beginPath();g.ellipse(ax,ay,16,4,0,0,7);g.fill();drawStrip(g,i0,inf.n0,t,ax,ay,.5);g.drawImage(RD.ch,ax-40,ay-76);drawStrip(g,i1,inf.n1,t,ax,ay+2,.5);
+    if(a<0){g.fillStyle='#ffffffaa';g.font='9px sans-serif';g.textAlign='center';g.fillText('Lv.'+RD.lv+': không có aura',ax,16)}t++;setTimeout(step,140)};step()}
+function rdRight(){const names=OPT_NAMES||{},o=RD.opts;
+  $('#rdright').innerHTML=`<h4>CHỈ SỐ — #${RD.id}</h4><div class="skw" style="min-height:220px"><table class="sk"><thead><tr><th>Cấp</th><th>Chỉ số</th><th>Giá trị</th></tr></thead><tbody>${o.map((r,i)=>`<tr data-row="${i}" class="${i===RD.sel?'sel':''}"><td><select data-k="activeCard" data-i="${i}" aria-label="Cấp">${[0,1,2].map(l=>`<option value="${l}" ${r.activeCard==l?'selected':''}>Lv.${l+1}</option>`).join('')}</select></td><td><input data-k="id" data-i="${i}" list="rw-optdl" value="${r.id}" aria-label="Mã chỉ số" style="width:56px;text-align:center"><div class="mute" style="font-size:11px;padding:0 6px 4px">${esc((names[r.id]||'(không có)').replace(/[$]/g,'').replace('#',r.param))}</div></td><td><input type="number" data-k="param" data-i="${i}" value="${r.param}" aria-label="Giá trị" style="width:70px"></td></tr>`).join('')}</tbody></table>${o.length?'':'<p class="mute" style="text-align:center;font-size:12px">Chưa có chỉ số</p>'}</div>
+   <div class="bar" style="justify-content:flex-end"><button class="p" id="rdadd">+ Chỉ số</button><button class="s d" id="rddel" ${RD.sel>=0?'':'disabled'}>— Xóa</button></div>
+   <div class="bar"><button class="p" id="rdsave">Lưu</button><button id="rdundo">Huỷ thay đổi</button></div>
+   <p class="mute" style="font-size:11.5px">Chỉ số Lv.1 có từ khi thẻ đạt Lv.1, Lv.2 / Lv.3 cộng thêm khi lên cấp (thẻ phải bấm Sử dụng).</p>`;
+  rwOptList();
+  document.querySelectorAll('#rdright tr[data-row]').forEach(r=>r.onclick=()=>{RD.sel=+r.dataset.row;document.querySelectorAll('#rdright tr[data-row]').forEach(y=>y.classList.toggle('sel',y===r));$('#rddel').disabled=false});
+  document.querySelectorAll('#rdright [data-k]').forEach(x=>x.onchange=()=>{o[+x.dataset.i][x.dataset.k]=parseInt(x.value)||0;RD.sel=+x.dataset.i;rdRight()});
+  $('#rdadd').onclick=()=>{o.push({id:0,param:0,activeCard:RD.lv-1});RD.sel=o.length-1;rdRight()};$('#rddel').onclick=()=>{if(RD.sel>=0){o.splice(RD.sel,1);RD.sel=-1;rdRight()}};
+  $('#rdundo').onclick=()=>rdOpen(RD.id);
+  $('#rdsave').onclick=()=>act(()=>api('radar/save',{id:RD.id,name:$('#rn').value,info:$('#ri').value,options:JSON.stringify(o)})).then(async r=>{if(r){RD.list=await api('radar');rdList();rdOpen(RD.id)}})}
 
 /* ---------- danh hiệu ---------- */
 async function page_badges(){const r=await api('badges');window._bdg=r;

@@ -2974,3 +2974,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Panel: ảnh (thú cưỡi, đeo lưng, aura, ô đất...) gửi no-cache + Last-Modified (304 khi không đổi) thay vì max-age 1 ngày: thay ảnh trong data là panel hiện ngay (trước Hộp bút bay vẫn hiện rồng cũ do trình duyệt giữ ảnh).
 - Panel: trang Vật phẩm trả về bảng tìm kiếm cũ theo ý anh (bỏ giao diện kiểu xưởng).
 - Panel: trang Hộp quà kiểu xưởng (danh sách hộp | quà trong hộp dạng ô + mở thử 10 / 1.000 lần theo tỉ trọng | sửa dòng quà bên phải). Dùng API box cũ.
+- Panel: trang Thẻ radar kiểu xưởng (danh sách thẻ lọc theo hạng | sửa tên / mô tả + aura Lv.1-3 động trên nhân vật | bảng chỉ số theo cấp kiểu bảng tính, Lưu). Dùng API radar cũ.
