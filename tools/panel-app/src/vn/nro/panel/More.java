@@ -37,6 +37,22 @@ final class More extends Screen {
         pl.addView(li(lead("paw"), "Đệ tử", "Chỉ số gốc, kỹ năng", chev(), () -> a.open(new People.Pets())));
         pl.addView(li(lead("search"), "Ai đang có vật phẩm?", "Tìm trên người, hành trang, rương, đệ", chev(), () -> a.open(new People.Owners(""))));
         m.addView(pl);
+        sec(m, "Hệ thống & dữ liệu");
+        LinearLayout sy = list(S1);
+        sy.addView(li(lead("shield"), "Nhật ký thao tác panel", "300 thao tác gần nhất", chev(), () -> a.open(new Sys.Audit())));
+        sy.addView(li(lead("tool"), "Cấu hình", "Config.properties", chev(), () -> a.open(new Sys.Config())));
+        sy.addView(li(lead("check"), "Kiểm tra dữ liệu", "Vật phẩm, shop, quà, icon thiếu", chev(), () -> a.open(new Sys.Health())));
+        sy.addView(li(lead("term"), "Lệnh admin trong game", null, chev(), () -> a.open(new Sys.Admin())));
+        sy.addView(li(lead("save"), "Dữ liệu GitHub", "Sao lưu database mã hoá", chev(), () -> a.open(new Sys.Backup())));
+        sy.addView(li(lead("box"), "Database", "Xem, sửa, thêm, xoá dòng, xuất file", chev(), () -> a.open(new Sys.Db())));
+        sy.addView(li(lead("code"), "Truy vấn SQL", "Chỉ đọc", chev(), () -> a.open(new Sys.Sql())));
+        m.addView(sy);
+        sec(m, "Web & nạp tiền");
+        LinearLayout wb = list(S1);
+        wb.addView(li(lead("chat"), "Diễn đàn & hỗ trợ", "Bài gửi trên web, trả lời, trạng thái", chev(), () -> a.open(new Sys.Posts())));
+        wb.addView(li(lead("money"), "Nạp qua web", "Duyệt yêu cầu, khuyến mãi X3, payOS", chev(), () -> a.open(new Sys.Topups())));
+        wb.addView(li(lead("money"), "Lịch sử nạp thẻ", null, chev(), () -> a.open(new Sys.Napthe())));
+        m.addView(wb);
         sec(m, "Vận hành");
         LinearLayout l = list(S1);
         l.addView(li(lead("bell"), "Thông báo & quà", "Thông báo, tặng quà người online, tỉ lệ EXP", chev(), () -> a.open(new Notify())));
@@ -339,6 +355,28 @@ final class More extends Screen {
 
         Logs() {
             super("more", "Nhật ký console", true);
+        }
+
+        @Override
+        void actions(LinearLayout bar) {
+            bar.addView(a.iconBtn("save", "Tải log về máy", () -> {
+                LinearLayout b = list(S1);
+                String[][] k = {{"errors", "Chỉ các dòng lỗi", "Exception / Error / lỗi kèm dòng xung quanh"}, {"file", "Log đầy đủ", "logs/console.log"}, {"buffer", "3000 dòng gần nhất", null}};
+                for (final String[] x : k) {
+                    b.addView(li(null, x[1], x[2], null, () -> {
+                        closeAll();
+                        get("logs/download?kind=" + x[0], r -> {
+                            JSONObject j = (JSONObject) r;
+                            if (j.optInt("lines") == 0) {
+                                toast("errors".equals(x[0]) ? "Không có dòng lỗi nào" : "Log trống");
+                            } else {
+                                a.saveFile(j.optString("name"), "text/plain", j.optString("text"));
+                            }
+                        });
+                    }));
+                }
+                sheet("Tải log về máy", b, false);
+            }));
         }
 
         @Override

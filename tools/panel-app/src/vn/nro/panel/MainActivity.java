@@ -502,4 +502,38 @@ public class MainActivity extends Activity {
         }
         super.onDestroy();
     }
+
+    // ---------------------------------------------------------------- lưu file (người dùng chọn chỗ lưu)
+
+    static final int SAVE = 7;
+    String saveText;
+
+    /** Mở hộp "Lưu thành" của hệ thống; chọn xong thì ghi text vào file. */
+    void saveFile(String name, String mime, String text) {
+        saveText = text;
+        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT);
+        i.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+        i.setType(mime);
+        i.putExtra(android.content.Intent.EXTRA_TITLE, name);
+        try {
+            startActivityForResult(i, SAVE);
+        } catch (Exception e) {
+            toast("Máy không hỗ trợ lưu file");
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, android.content.Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != SAVE || res != RESULT_OK || data == null || data.getData() == null || saveText == null) {
+            return;
+        }
+        try (java.io.OutputStream o = getContentResolver().openOutputStream(data.getData())) {
+            o.write(saveText.getBytes("UTF-8"));
+            toast("Đã lưu file");
+        } catch (Exception e) {
+            toast("Không lưu được: " + e.getMessage());
+        }
+        saveText = null;
+    }
 }

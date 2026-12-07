@@ -14,7 +14,9 @@ Các mục:
 - Boss: đang có mặt / nghỉ, cho rời bản đồ, hồi sinh, xoá, gọi boss.
 - Sự kiện: bật / tắt / tự động, hẹn ngày, chốt top.
 - Thêm / Người chơi & bot: tài khoản, trung tâm bot (danh sách, giao việc, quyền chung / riêng, tạo, lỗi), AI huấn luyện bot, bảng xếp hạng, bang hội (thành viên, chức vụ, cài đặt bang), đệ tử (chỉ số, kỹ năng), ai đang có vật phẩm.
-- Thêm / Vận hành: thông báo và quà, giftcode, nhật ký console, nhật ký chat, bảo trì, đổi máy chủ.
+- Thêm / Hệ thống & dữ liệu: nhật ký thao tác panel, cấu hình (Config.properties), kiểm tra dữ liệu, lệnh admin, sao lưu GitHub, database (xem / sửa / thêm / xoá dòng, xuất SQL / CSV), truy vấn SQL chỉ đọc.
+- Thêm / Web & nạp tiền: diễn đàn & hỗ trợ, duyệt nạp qua web, khuyến mãi X3 và payOS, lịch sử nạp thẻ.
+- Thêm / Vận hành: thông báo và quà, giftcode, nhật ký console (tải file log), nhật ký chat, bảo trì, đổi máy chủ.
 
 Các mục còn lại dùng trên panel web. Giao diện theo sáng / tối của điện thoại.
 
