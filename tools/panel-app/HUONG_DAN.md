@@ -17,6 +17,8 @@ Các mục:
 
 Các mục khác dùng trên panel web. Giao diện theo sáng / tối của điện thoại.
 
+Trang Tổng quan đo số người online, % RAM và tải CPU mỗi 5 giây khi đang mở, vẽ biểu đồ 10 phút gần nhất (máy chủ không lưu lịch sử, đóng app là mất).
+
 ## Đóng gói
 
 ```

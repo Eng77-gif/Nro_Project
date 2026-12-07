@@ -364,13 +364,24 @@ final class More extends Screen {
         }
 
         void draw() {
-            StringBuilder sb = new StringBuilder();
-            int n = 0;
-            for (int i = lines.size() - 1; i >= 0 && n < 600; i--) {
-                String s = lines.get(i);
-                if (q.isEmpty() || s.toLowerCase(VI).contains(q)) {
-                    sb.insert(0, s + "\n");
+            int from = lines.size();
+            for (int n = 0; from > 0 && n < 600; from--) {
+                if (q.isEmpty() || lines.get(from - 1).toLowerCase(VI).contains(q)) {
                     n++;
+                }
+            }
+            // tô màu: lỗi đỏ, cảnh báo vàng
+            android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
+            for (int i = from; i < lines.size(); i++) {
+                String s = lines.get(i), lo = s.toLowerCase(VI);
+                if (!q.isEmpty() && !lo.contains(q)) {
+                    continue;
+                }
+                int st = sb.length();
+                sb.append(s).append('\n');
+                int c = lo.contains("exception") || lo.contains("error") || lo.contains("lỗi") ? 0xfff87171 : lo.contains("warn") || lo.contains("cảnh báo") ? 0xfffbbf24 : 0;
+                if (c != 0) {
+                    sb.setSpan(new android.text.style.ForegroundColorSpan(c), st, sb.length(), 0);
                 }
             }
             out.setText(sb.length() == 0 ? "Chưa có dòng nào" : sb);
@@ -398,7 +409,7 @@ final class More extends Screen {
             });
             l = list(S1);
             add(m, l, 12);
-            l.addView(empty("Đang tải..."));
+            l.addView(skeleton(3));
             load();
             every(10000, this::load);
         }
@@ -441,7 +452,7 @@ final class More extends Screen {
         @Override
         void build(final LinearLayout m) {
             final LinearLayout st = card();
-            st.addView(empty("Đang tải..."));
+            st.addView(skeleton(3));
             m.addView(st);
             get("stats", st, r -> {
                 JSONObject s = (JSONObject) r;

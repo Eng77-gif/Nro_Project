@@ -49,7 +49,7 @@ final class Players extends Screen {
     void load(final int p) {
         if (p == 1) {
             lst.removeAllViews();
-            lst.addView(empty("Đang tải..."));
+            lst.addView(skeleton(3));
         }
         Api.Ok ok = r -> {
             JSONObject d = (JSONObject) r;
@@ -93,7 +93,7 @@ final class Players extends Screen {
 
         @Override
         void build(final LinearLayout m) {
-            m.addView(empty("Đang tải..."));
+            m.addView(skeleton(3));
             get("player?id=" + id, m, r -> {
                 p = (JSONObject) r;
                 m.removeAllViews();
@@ -124,11 +124,14 @@ final class Players extends Screen {
             hd.addView(t, tl);
             m.addView(hd);
 
+            String[][] st = {{"Sức mạnh", "power"}, {"Vàng", "gold"}, {"Ngọc", "gem"}, {"Hồng ngọc", "ruby"}};
+            View[] cells = new View[4];
+            for (int i = 0; i < 4; i++) {
+                double v = p.optDouble(st[i][1]);
+                cells[i] = stat(st[i][0], sh(v), fmt(v));
+            }
+            ((LinearLayout.LayoutParams) grid(m, 2, cells).getLayoutParams()).topMargin = dp(10);
             LinearLayout c = card();
-            kv(c, "Sức mạnh", fmt(p.optDouble("power")));
-            kv(c, "Vàng", fmt(p.optDouble("gold")));
-            kv(c, "Ngọc", fmt(p.optDouble("gem")));
-            kv(c, "Hồng ngọc", fmt(p.optDouble("ruby")));
             kv(c, "Bản đồ", p.optString("map", "—"));
             kv(c, "Tổng nạp", fmt(p.optDouble("tongnap")));
             kv(c, "Đăng nhập", p.optString("last_time_login", "—"));
@@ -188,7 +191,7 @@ final class Players extends Screen {
             for (int i = 0; i < L.length(); i++) {
                 final JSONObject it = L.optJSONObject(i);
                 FrameLayout f = new FrameLayout(a);
-                f.setBackground(press(shape(S2, 14)));
+                f.setBackground(press(shape(S2, 10)));
                 f.setMinimumHeight(dp(58));
                 ImageView iv = new ImageView(a);
                 iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -219,7 +222,7 @@ final class Players extends Screen {
             JSONArray op = it.optJSONArray("options");
             if (op != null && op.length() > 0) {
                 LinearLayout c = col();
-                c.setBackground(shape(S2, 18));
+                c.setBackground(shape(S2, 12));
                 c.setPadding(dp(14), dp(10), dp(14), dp(10));
                 for (int i = 0; i < op.length(); i++) {
                     TextView o = text(op.optString(i), 14, ON, false);

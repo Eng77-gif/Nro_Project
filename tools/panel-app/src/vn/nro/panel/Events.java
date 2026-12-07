@@ -26,7 +26,7 @@ final class Events extends Screen {
 
     @Override
     void build(final LinearLayout m) {
-        m.addView(empty("Đang tải..."));
+        m.addView(skeleton(3));
         get("seasons", m, r -> {
             JSONArray L = (JSONArray) r;
             m.removeAllViews();
@@ -61,10 +61,7 @@ final class Events extends Screen {
         String w = x.optString("window");
         LinearLayout r = li(lead("event", on ? PRIC : S2, on ? ONPRIC : SUB), x.optString("name"), x.optString("mode") + (w.isEmpty() ? "" : " · " + w),
                 tag(on ? "đang chạy" : "tắt", on ? 1 : 0), () -> sheet(x));
-        r.setBackground(press(shape(S1, 24)));
-        if (!dark) {
-            r.setElevation(dp(1));
-        }
+        r.setBackground(press(surface(S1, 16)));
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(W, H);
         l.bottomMargin = dp(10);
         r.setLayoutParams(l);
@@ -80,7 +77,7 @@ final class Events extends Screen {
         tags.addView(Players.Player.gap(tag(x.optString("mode"), 0)));
         b.addView(tags);
         LinearLayout c = col();
-        c.setBackground(shape(S2, 18));
+        c.setBackground(shape(S2, 12));
         c.setPadding(dp(14), dp(6), dp(14), dp(6));
         kv(c, "Mốc", x.optString("anchor", "—"));
         kv(c, "Diễn ra", x.optString("window", "—"));

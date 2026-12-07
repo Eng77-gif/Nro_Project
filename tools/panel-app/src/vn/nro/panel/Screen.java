@@ -21,6 +21,11 @@ abstract class Screen {
     /** Dựng nội dung vào m (đã nằm trong khung cuộn). */
     abstract void build(LinearLayout m);
 
+    /** Dòng phụ dưới tiêu đề. */
+    String sub() {
+        return null;
+    }
+
     /** Nút thêm trên thanh trên. */
     void actions(LinearLayout bar) {
     }

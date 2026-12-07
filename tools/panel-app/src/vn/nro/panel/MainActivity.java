@@ -36,7 +36,7 @@ import static vn.nro.panel.Ui.*;
  */
 public class MainActivity extends Activity {
     static final int PORT = 8088; // panel.port mặc định trong Config.properties
-    static final String[][] TABS = {{"home", "home", "Máy chủ"}, {"players", "users", "Người chơi"}, {"bosses", "boss", "Boss"}, {"events", "event", "Sự kiện"}, {"more", "more", "Thêm"}};
+    static final String[][] TABS = {{"home", "home", "Tổng quan"}, {"players", "users", "Người chơi"}, {"bosses", "boss", "Boss"}, {"events", "event", "Sự kiện"}, {"more", "more", "Thêm"}};
 
     SharedPreferences prefs;
     final ArrayList<Screen> stack = new ArrayList<Screen>();
@@ -91,8 +91,34 @@ public class MainActivity extends Activity {
         LinearLayout box = col();
         box.setBackgroundColor(BG);
         box.setFitsSystemWindows(true);
-        box.setPadding(dp(24), dp(24), dp(24), dp(24));
+        box.setPadding(dp(20), dp(24), dp(20), dp(24));
+        Ui.host = null;
         return box;
+    }
+
+    /** Đầu trang đăng nhập / kết nối: logo, tên app, tiêu đề lớn, mô tả. */
+    void brand(LinearLayout box, String title, CharSequence desc) {
+        LinearLayout r = row();
+        View lg = logo();
+        lg.setLayoutParams(new LinearLayout.LayoutParams(dp(44), dp(44)));
+        r.addView(lg);
+        LinearLayout t = col();
+        t.addView(text("NRO Panel", 16, ON, true));
+        t.addView(text("Quản trị máy chủ game", 12.5f, SUB, false));
+        LinearLayout.LayoutParams tl = lp(0, H, 1);
+        tl.leftMargin = dp(12);
+        r.addView(t, tl);
+        box.addView(r);
+        add(box, text(title, 26, ON, true), 36);
+        add(box, text(desc, 14.5f, SUB, false), 6);
+    }
+
+    static String version(android.content.Context c) {
+        try {
+            return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     View logo() {
@@ -117,18 +143,21 @@ public class MainActivity extends Activity {
         Ui.closeAll();
         LinearLayout box = page();
         box.setGravity(Gravity.CENTER_VERTICAL);
-        box.addView(logo());
-        add(box, text("NRO Panel", 30, ON, true), 18);
-        add(box, text("Kết nối tới panel của máy chủ game. Điện thoại và máy chủ dùng chung mạng Wi-Fi thì bấm Tìm trong mạng.", 15, SUB, false), 6);
+        brand(box, "Kết nối máy chủ", "Nhập địa chỉ panel của máy chủ, hoặc tìm máy chủ trong cùng mạng Wi-Fi.");
+        LinearLayout form = card();
+        form.setPadding(dp(16), dp(4), dp(16), dp(16));
+        add(box, form, 20);
         String old = prefs.getString("server", "");
-        final EditText in = field(box, "Địa chỉ máy chủ", old.isEmpty() ? "" : Uri.parse(old).getEncodedAuthority(), "vd: 192.168.1.10:" + PORT, TXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        final EditText in = field(form, "Địa chỉ máy chủ", old.isEmpty() ? "" : Uri.parse(old).getEncodedAuthority(), "vd: 192.168.1.10:" + PORT, TXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
         in.setImeOptions(EditorInfo.IME_ACTION_GO);
-        final TextView er = text(err == null ? "" : err, 14, BAD, false);
-        add(box, er, 8);
+        final TextView er = text(err == null ? "" : err, 13.5f, BAD, false);
+        er.setVisibility(err == null ? View.GONE : View.VISIBLE);
+        add(form, er, 8);
         final Runnable go = () -> {
             String s = normalize(in.getText().toString());
             if (s == null) {
                 er.setText("Địa chỉ không hợp lệ");
+                er.setVisibility(View.VISIBLE);
                 return;
             }
             hideKeys(in);
@@ -138,13 +167,21 @@ public class MainActivity extends Activity {
             go.run();
             return true;
         });
-        add(box, btn("Kết nối", null, FILL, go), 14);
+        add(form, btn("Kết nối", null, FILL, go), 8);
+        LinearLayout or = row();
+        or.addView(hair(), lp(0, Math.max(1, dp(0.7f)), 1));
+        TextView ot = text("HOẶC", 11, SUB, true);
+        ot.setPadding(dp(12), 0, dp(12), 0);
+        or.addView(ot);
+        or.addView(hair(), lp(0, Math.max(1, dp(0.7f)), 1));
+        add(box, or, 18);
         final LinearLayout found = list(S1);
         final LinearLayout[] scanBtn = new LinearLayout[1];
-        scanBtn[0] = btn("Tìm trong mạng Wi-Fi", "search", TONAL, () -> scan(found, scanBtn[0]));
-        add(box, scanBtn[0], 10);
-        add(box, found, 14);
-        add(box, text("Cổng panel mặc định " + PORT + " (panel.port trong Config.properties). Máy chủ ngoài Internet thì nhập IP công khai và cổng.", 12.5f, SUB, false), 14);
+        scanBtn[0] = btn("Tìm trong mạng Wi-Fi", "search", OUT, () -> scan(found, scanBtn[0]));
+        add(box, scanBtn[0], 18);
+        add(box, found, 12);
+        add(box, text("Cổng panel mặc định " + PORT + " (panel.port trong Config.properties). Máy chủ ngoài Internet thì nhập IP công khai và cổng.", 12, SUB, false), 16);
+        add(box, text("Phiên bản " + version(this), 12, SUB, false), 8);
         setContentView(scroll(box));
     }
 
@@ -264,14 +301,26 @@ public class MainActivity extends Activity {
         cur = null;
         LinearLayout box = page();
         box.setGravity(Gravity.CENTER_VERTICAL);
-        box.addView(logo());
-        add(box, text("Đăng nhập", 30, ON, true), 18);
-        add(box, text("Tài khoản panel của máy chủ " + host(), 15, SUB, false), 6);
-        final EditText u = field(box, "Tài khoản", prefs.getString("user", ""), null, TXT);
-        final EditText p = field(box, "Mật khẩu", null, null, TXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        brand(box, "Đăng nhập", "Dùng tài khoản panel của máy chủ.");
+        LinearLayout hs = row();
+        hs.setBackground(surface(S1, 10));
+        hs.setPadding(dp(12), dp(8), dp(12), dp(8));
+        hs.addView(dot(OK, false));
+        TextView hn = mono(host(), 13, ON);
+        hn.setPadding(dp(8), 0, 0, 0);
+        hs.addView(hn);
+        LinearLayout hw = row();
+        hw.addView(hs);
+        add(box, hw, 14);
+        LinearLayout form = card();
+        form.setPadding(dp(16), dp(4), dp(16), dp(16));
+        add(box, form, 16);
+        final EditText u = field(form, "Tài khoản", prefs.getString("user", ""), null, TXT);
+        final EditText p = field(form, "Mật khẩu", null, null, TXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
         p.setImeOptions(EditorInfo.IME_ACTION_DONE);
-        final TextView er = text("", 14, BAD, false);
-        add(box, er, 8);
+        final TextView er = text("", 13.5f, BAD, false);
+        er.setVisibility(View.GONE);
+        add(form, er, 8);
         final LinearLayout[] go = new LinearLayout[1];
         final Runnable login = () -> {
             hideKeys(p);
@@ -281,6 +330,7 @@ public class MainActivity extends Activity {
             Api.call("login", Api.o("user", u.getText().toString().trim(), "pass", p.getText().toString()), r -> tab("home"), msg -> {
                 enable(go[0], true);
                 er.setText(msg);
+                er.setVisibility(View.VISIBLE);
             });
         };
         p.setOnEditorActionListener((v, id, e) -> {
@@ -288,8 +338,8 @@ public class MainActivity extends Activity {
             return true;
         });
         go[0] = btn("Đăng nhập", null, FILL, login);
-        add(box, go[0], 14);
-        add(box, btn("Đổi máy chủ", "swap", OUT, () -> showSetup(null)), 10);
+        add(form, go[0], 8);
+        add(box, btn("Đổi máy chủ", "swap", OUT, () -> showSetup(null)), 14);
         setContentView(scroll(box));
         (u.getText().length() == 0 ? u : p).requestFocus();
     }
@@ -346,17 +396,23 @@ public class MainActivity extends Activity {
         if (s.back) {
             bar.addView(iconBtn("back", "Quay lại", this::onBackPressed));
         }
-        TextView t = line(s.title, 22, ON, true);
+        LinearLayout tt = col();
+        tt.addView(line(s.title, s.back ? 19 : 22, ON, true));
+        String sub = s.sub();
+        if (sub != null) {
+            tt.addView(line(sub, 12.5f, SUB, false));
+        }
         LinearLayout.LayoutParams tl = lp(0, H, 1);
         tl.leftMargin = dp(s.back ? 4 : 16);
-        bar.addView(t, tl);
+        bar.addView(tt, tl);
         s.actions(bar);
         bar.addView(iconBtn("refresh", "Tải lại", this::reload));
         root.addView(bar);
+        root.addView(hair());
 
         FrameLayout body = new FrameLayout(this);
         LinearLayout m = col();
-        m.setPadding(dp(16), dp(4), dp(16), dp(96));
+        m.setPadding(dp(16), dp(8), dp(16), dp(96));
         ScrollView sv = new ScrollView(this);
         sv.setClipToPadding(false);
         sv.addView(m);
@@ -369,9 +425,22 @@ public class MainActivity extends Activity {
             body.addView(fab, fl);
         }
         root.addView(body, lp(W, 0, 1));
+        root.addView(hair());
         root.addView(nav(s.tab));
         setContentView(root);
+        Ui.host = body;
         s.build(m);
+        m.setAlpha(0f);
+        m.setTranslationY(dp(10));
+        m.animate().alpha(1f).translationY(0).setDuration(200).start(); // chuyển màn nhẹ nhàng
+    }
+
+    /** Vạch mảnh ngăn cách. */
+    View hair() {
+        View v = new View(this);
+        v.setBackgroundColor(LINE);
+        v.setLayoutParams(new LinearLayout.LayoutParams(W, Math.max(1, dp(0.7f))));
+        return v;
     }
 
     View iconBtn(String icon, String label, final Runnable r) {
@@ -387,7 +456,6 @@ public class MainActivity extends Activity {
     View nav(String on) {
         LinearLayout n = row();
         n.setBackgroundColor(S1);
-        n.setElevation(dp(6));
         n.setPadding(0, dp(8), 0, dp(10));
         for (final String[] t : TABS) {
             boolean sel = t[0].equals(on);

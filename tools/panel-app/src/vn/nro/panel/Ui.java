@@ -43,7 +43,8 @@ final class Ui {
     static Activity a;
     static float den;
     static boolean dark;
-    static int BG, S1, S2, S3, ON, SUB, PRI, ONPRI, PRIC, ONPRIC, OK, OKC, BAD, BADC, LINE;
+    static int BG, S1, S2, S3, ON, SUB, PRI, ONPRI, PRIC, ONPRIC, OK, OKC, BAD, BADC, WARN, WARNC, LINE;
+    static android.widget.FrameLayout host; // chỗ hiện thanh thông báo (snackbar), do MainActivity đặt
     static final int W = ViewGroup.LayoutParams.MATCH_PARENT, H = ViewGroup.LayoutParams.WRAP_CONTENT;
     static final int FILL = 0, TONAL = 1, OUT = 2, DANGER = 3;
     static final Locale VI = new Locale("vi", "VN");
@@ -54,13 +55,13 @@ final class Ui {
         den = act.getResources().getDisplayMetrics().density;
         dark = (act.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         if (dark) {
-            BG = 0xff0f1218; S1 = 0xff171b24; S2 = 0xff1e2330; S3 = 0xff272d3d; ON = 0xffe4e7f0; SUB = 0xff9aa2b8;
-            PRI = 0xff9db1ff; ONPRI = 0xff0d1a55; PRIC = 0xff26357a; ONPRIC = 0xffdbe2ff;
-            OK = 0xff5fd59a; OKC = 0xff173d2a; BAD = 0xffff8a95; BADC = 0xff4a1d24; LINE = 0xff2b3142;
+            BG = 0xff0b0e14; S1 = 0xff131720; S2 = 0xff1a1f2b; S3 = 0xff252b39; ON = 0xffe6e9f0; SUB = 0xff8b93a7;
+            PRI = 0xff818cf8; ONPRI = 0xff0b0e14; PRIC = 0xff23264a; ONPRIC = 0xffc7cbff;
+            OK = 0xff34d399; OKC = 0xff0f2a21; BAD = 0xfff87171; BADC = 0xff3a1619; WARN = 0xfffbbf24; WARNC = 0xff362708; LINE = 0xff232938;
         } else {
-            BG = 0xfff6f7fb; S1 = 0xffffffff; S2 = 0xffeef0f7; S3 = 0xffe2e6f2; ON = 0xff191c24; SUB = 0xff5b6275;
-            PRI = 0xff3355e0; ONPRI = 0xffffffff; PRIC = 0xffdbe2ff; ONPRIC = 0xff0b1f6b;
-            OK = 0xff178a52; OKC = 0xffd4f5e3; BAD = 0xffc62f3f; BADC = 0xffffe1e3; LINE = 0xffd9dde9;
+            BG = 0xfff4f5f8; S1 = 0xffffffff; S2 = 0xfff1f3f7; S3 = 0xffe5e8ef; ON = 0xff0f172a; SUB = 0xff64748b;
+            PRI = 0xff4f46e5; ONPRI = 0xffffffff; PRIC = 0xffeef0ff; ONPRIC = 0xff3730a3;
+            OK = 0xff16a34a; OKC = 0xffe6f6ec; BAD = 0xffdc2626; BADC = 0xfffdecec; WARN = 0xffd97706; WARNC = 0xfffdf3e2; LINE = 0xffe4e7ec;
         }
     }
 
@@ -125,24 +126,25 @@ final class Ui {
         return v;
     }
 
+    /** Nền bề mặt: bo 16, viền mảnh. */
+    static GradientDrawable surface(int color, float r) {
+        GradientDrawable g = shape(color, r);
+        g.setStroke(Math.max(1, dp(1)), LINE);
+        return g;
+    }
+
     static LinearLayout card() {
         LinearLayout c = col();
-        c.setBackground(shape(S1, 24));
+        c.setBackground(surface(S1, 16));
         c.setPadding(dp(16), dp(12), dp(16), dp(12));
-        if (!dark) {
-            c.setElevation(dp(1));
-        }
         return c;
     }
 
     /** Danh sách bo góc, có vạch ngăn giữa các dòng. */
     static LinearLayout list(int bg) {
         LinearLayout l = col();
-        l.setBackground(shape(bg, 24));
+        l.setBackground(bg == S1 ? surface(S1, 16) : shape(bg, 14));
         l.setClipToOutline(true);
-        if (!dark && bg == S1) {
-            l.setElevation(dp(1));
-        }
         GradientDrawable div = new GradientDrawable();
         div.setColor(LINE);
         div.setSize(1, Math.max(1, dp(0.7f)));
@@ -166,9 +168,9 @@ final class Ui {
     /** Ô icon màu ở đầu dòng. */
     static FrameLayout lead(String icon, int bg, int fg) {
         FrameLayout f = new FrameLayout(a);
-        f.setBackground(shape(bg, 12));
-        f.addView(ic(icon, fg, 22), new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
-        f.setLayoutParams(new LinearLayout.LayoutParams(dp(40), dp(40)));
+        f.setBackground(shape(bg, 10));
+        f.addView(ic(icon, fg, 20), new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
+        f.setLayoutParams(new LinearLayout.LayoutParams(dp(38), dp(38)));
         return f;
     }
 
@@ -179,7 +181,7 @@ final class Ui {
     /** Ảnh vật phẩm / avatar trong ô vuông bo góc; iconId < 0 thì hiện icon dự phòng. */
     static FrameLayout av(int iconId, String fallback, int size) {
         FrameLayout f = new FrameLayout(a);
-        f.setBackground(shape(S2, size * 0.3f));
+        f.setBackground(shape(S2, size * 0.24f));
         if (iconId >= 0) {
             ImageView i = new ImageView(a);
             i.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -195,13 +197,13 @@ final class Ui {
     /** Một dòng danh sách: đầu dòng, tiêu đề, dòng phụ, phần bên phải. */
     static LinearLayout li(View lead, CharSequence title, CharSequence sub, View right, final Runnable click) {
         LinearLayout r = row();
-        r.setMinimumHeight(dp(64));
-        r.setPadding(dp(16), dp(10), dp(16), dp(10));
+        r.setMinimumHeight(dp(60));
+        r.setPadding(dp(14), dp(9), dp(14), dp(9));
         if (lead != null) {
             r.addView(lead);
         }
         LinearLayout t = col();
-        t.addView(line(title, 15.5f, ON, true));
+        t.addView(line(title, 15, ON, true));
         if (sub != null && sub.length() > 0) {
             t.addView(line(sub, 13, SUB, false));
         }
@@ -233,19 +235,80 @@ final class Ui {
 
     /** Nhãn nhỏ: 0 thường, 1 tốt, 2 xấu, 3 màu chính. */
     static TextView tag(String s, int kind) {
-        int bg = kind == 1 ? OKC : kind == 2 ? BADC : kind == 3 ? PRIC : S2;
-        int fg = kind == 1 ? OK : kind == 2 ? BAD : kind == 3 ? ONPRIC : SUB;
-        TextView t = text(s, 12, fg, true);
-        t.setBackground(shape(bg, 99));
-        t.setPadding(dp(9), dp(2), dp(9), dp(3));
+        int bg = kind == 1 ? OKC : kind == 2 ? BADC : kind == 3 ? PRIC : kind == 4 ? WARNC : S2;
+        int fg = kind == 1 ? OK : kind == 2 ? BAD : kind == 3 ? ONPRIC : kind == 4 ? WARN : SUB;
+        TextView t = text(s, 11.5f, fg, true);
+        t.setBackground(shape(bg, 6));
+        t.setPadding(dp(7), dp(2), dp(8), dp(3));
         t.setSingleLine();
+        if (kind == 1 || kind == 2 || kind == 4) {
+            GradientDrawable d = shape(fg, 99);
+            d.setSize(dp(6), dp(6));
+            t.setCompoundDrawablesWithIntrinsicBounds(d, null, null, null);
+            t.setCompoundDrawablePadding(dp(5));
+            t.setGravity(Gravity.CENTER_VERTICAL);
+        }
         return t;
     }
 
+    /** Chấm trạng thái; pulse = nhấp nháy (đang chạy). */
+    static View dot(int color, boolean pulse) {
+        View v = new View(a);
+        v.setBackground(shape(color, 99));
+        v.setLayoutParams(new LinearLayout.LayoutParams(dp(8), dp(8)));
+        if (pulse) {
+            android.animation.ObjectAnimator an = android.animation.ObjectAnimator.ofFloat(v, "alpha", 1f, 0.25f);
+            an.setDuration(900);
+            an.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+            an.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+            an.start();
+        }
+        return v;
+    }
+
+    static TextView mono(CharSequence s, float sp, int color) {
+        TextView t = text(s, sp, color, false);
+        t.setTypeface(Typeface.MONOSPACE);
+        return t;
+    }
+
+    /** Khung xương khi đang tải: n dòng xám nhấp nháy nhẹ. */
+    static View skeleton(int n) {
+        LinearLayout c = col();
+        c.setPadding(dp(16), dp(14), dp(16), dp(14));
+        for (int i = 0; i < n; i++) {
+            LinearLayout r = row();
+            View av = new View(a);
+            av.setBackground(shape(S2, 10));
+            r.addView(av, new LinearLayout.LayoutParams(dp(38), dp(38)));
+            LinearLayout t = col();
+            View l1 = new View(a), l2 = new View(a);
+            l1.setBackground(shape(S2, 6));
+            l2.setBackground(shape(S2, 6));
+            t.addView(l1, new LinearLayout.LayoutParams(dp(140 + (i * 37) % 80), dp(12)));
+            LinearLayout.LayoutParams p2 = new LinearLayout.LayoutParams(dp(90), dp(10));
+            p2.topMargin = dp(8);
+            t.addView(l2, p2);
+            LinearLayout.LayoutParams tl = lp(0, H, 1);
+            tl.leftMargin = dp(14);
+            r.addView(t, tl);
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(W, H);
+            rl.topMargin = i == 0 ? 0 : dp(16);
+            c.addView(r, rl);
+        }
+        android.animation.ObjectAnimator an = android.animation.ObjectAnimator.ofFloat(c, "alpha", 1f, 0.45f);
+        an.setDuration(700);
+        an.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+        an.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        an.start();
+        return c;
+    }
+
     static TextView sec(ViewGroup p, String s) {
-        TextView t = text(s, 13, SUB, true);
+        TextView t = text(s.toUpperCase(VI), 11.5f, SUB, true);
+        t.setLetterSpacing(0.08f);
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(W, H);
-        l.setMargins(dp(4), dp(22), dp(4), dp(10));
+        l.setMargins(dp(4), dp(24), dp(4), dp(8));
         p.addView(t, l);
         return t;
     }
@@ -269,6 +332,20 @@ final class Ui {
         r.addView(b, l);
         p.addView(r);
         return b;
+    }
+
+    /** Ô chỉ số: nhãn nhỏ, giá trị lớn, dòng phụ. */
+    static LinearLayout stat(String label, String value, String sub) {
+        LinearLayout k = card();
+        k.setPadding(dp(14), dp(12), dp(14), dp(12));
+        TextView l = text(label.toUpperCase(VI), 11, SUB, true);
+        l.setLetterSpacing(0.08f);
+        k.addView(l);
+        add(k, line(value, 20, ON, true), 4);
+        if (sub != null) {
+            k.addView(line(sub, 12, SUB, false));
+        }
+        return k;
     }
 
     static View meter(float pct, int color) {
@@ -296,9 +373,9 @@ final class Ui {
         }
         LinearLayout b = row();
         b.setGravity(Gravity.CENTER);
-        b.setMinimumHeight(dp(50));
-        b.setPadding(dp(18), 0, dp(18), 0);
-        GradientDrawable g = shape(bg, 99);
+        b.setMinimumHeight(dp(48));
+        b.setPadding(dp(16), 0, dp(16), 0);
+        GradientDrawable g = shape(bg, 12);
         if (style == OUT) {
             g.setStroke(dp(1), LINE);
         }
@@ -308,7 +385,7 @@ final class Ui {
             ((LinearLayout.LayoutParams) i.getLayoutParams()).rightMargin = dp(8);
             b.addView(i);
         }
-        b.addView(line(label, 15, fg, true));
+        b.addView(line(label, 14.5f, fg, true));
         b.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 click.run();
@@ -341,11 +418,12 @@ final class Ui {
         e.setTextSize(16);
         e.setTextColor(ON);
         e.setHintTextColor(SUB);
-        e.setMinHeight(dp(52));
-        e.setPadding(dp(14), dp(10), dp(14), dp(10));
-        GradientDrawable n = shape(0, 14), f = shape(0, 14);
+        e.setMinHeight(dp(48));
+        e.setPadding(dp(14), dp(8), dp(14), dp(8));
+        e.setTextSize(15);
+        GradientDrawable n = shape(S1, 12), f = shape(S1, 12);
         n.setStroke(dp(1), LINE);
-        f.setStroke(dp(2), PRI);
+        f.setStroke(dp(1.5f), PRI);
         StateListDrawable s = new StateListDrawable();
         s.addState(new int[]{android.R.attr.state_focused}, f);
         s.addState(new int[]{}, n);
@@ -358,7 +436,7 @@ final class Ui {
 
     static EditText field(ViewGroup p, String label, String value, String hint, int type) {
         if (label != null) {
-            add(p, text(label, 13, SUB, false), 12);
+            add(p, text(label, 12.5f, SUB, true), 12);
         }
         EditText e = input(hint, type);
         if (value != null) {
@@ -402,18 +480,18 @@ final class Ui {
     /** Ô tìm kiếm dạng viên thuốc; bấm tìm trên bàn phím thì chạy onEnter. */
     static EditText search(ViewGroup p, String hint, final Runnable onEnter) {
         LinearLayout r = row();
-        r.setBackground(shape(S2, 99));
-        r.setPadding(dp(16), 0, dp(8), 0);
-        r.addView(ic("search", SUB, 20));
+        r.setBackground(surface(S1, 12));
+        r.setPadding(dp(14), 0, dp(8), 0);
+        r.addView(ic("search", SUB, 18));
         final EditText e = new EditText(a);
         e.setHint(hint);
         e.setSingleLine();
-        e.setTextSize(16);
+        e.setTextSize(15);
         e.setTextColor(ON);
         e.setHintTextColor(SUB);
         e.setBackground(null);
         e.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        e.setMinHeight(dp(52));
+        e.setMinHeight(dp(46));
         e.setPadding(dp(12), 0, 0, 0);
         e.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             public boolean onEditorAction(TextView v, int id, KeyEvent ev) {
@@ -458,11 +536,11 @@ final class Ui {
         final LinearLayout r = row();
         hs.addView(r);
         for (final String[] it : items) {
-            TextView c = text(it[1], 14, SUB, true);
+            TextView c = text(it[1], 13.5f, SUB, true);
             c.setTag(it[0]);
             c.setGravity(Gravity.CENTER);
-            c.setMinHeight(dp(40));
-            c.setPadding(dp(16), 0, dp(16), 0);
+            c.setMinHeight(dp(34));
+            c.setPadding(dp(13), 0, dp(13), 0);
             LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(H, H);
             l.rightMargin = dp(8);
             r.addView(c, l);
@@ -482,12 +560,10 @@ final class Ui {
         for (int i = 0; i < r.getChildCount(); i++) {
             TextView c = (TextView) r.getChildAt(i);
             boolean on = k.equals(c.getTag());
-            GradientDrawable g = shape(on ? PRIC : 0, 99);
-            if (!on) {
-                g.setStroke(dp(1), LINE);
-            }
+            GradientDrawable g = shape(on ? PRIC : S1, 10);
+            g.setStroke(Math.max(1, dp(1)), on ? PRI : LINE);
             c.setBackground(press(g));
-            c.setTextColor(on ? ONPRIC : SUB);
+            c.setTextColor(on ? (dark ? ONPRIC : PRI) : SUB);
         }
     }
 
@@ -513,14 +589,11 @@ final class Ui {
     static LinearLayout tile(String icon, String label, boolean warn, final Runnable click) {
         LinearLayout t = col();
         t.setGravity(Gravity.CENTER);
-        t.setPadding(dp(6), dp(14), dp(6), dp(12));
-        t.setMinimumHeight(dp(96));
-        t.setBackground(press(shape(S1, 22)));
-        if (!dark) {
-            t.setElevation(dp(1));
-        }
-        t.addView(lead(icon, warn ? BADC : PRIC, warn ? BAD : ONPRIC));
-        TextView l = text(label, 13, ON, true);
+        t.setPadding(dp(6), dp(12), dp(6), dp(10));
+        t.setMinimumHeight(dp(88));
+        t.setBackground(press(surface(S1, 16)));
+        t.addView(lead(icon, warn ? BADC : PRIC, warn ? BAD : (dark ? ONPRIC : PRI)));
+        TextView l = text(label, 12.5f, ON, true);
         l.setGravity(Gravity.CENTER);
         l.setMaxLines(2);
         add(t, l, 8);
@@ -540,7 +613,7 @@ final class Ui {
         LinearLayout box = col();
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(S1);
-        float r = dp(28);
+        float r = dp(20);
         bg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
         box.setBackground(bg);
         box.setPadding(dp(20), dp(10), dp(20), dp(20));
@@ -550,7 +623,7 @@ final class Ui {
         hl.gravity = Gravity.CENTER_HORIZONTAL;
         box.addView(handle, hl);
         if (title != null) {
-            add(box, text(title, 21, ON, true), 12);
+            add(box, text(title, 19, ON, true), 12);
         }
         ScrollView sv = new ScrollView(a);
         sv.addView(body);
@@ -598,8 +671,33 @@ final class Ui {
         dg[0] = sheet(title, b, false);
     }
 
+    /** Thông báo ngắn: thanh trượt lên ở cuối màn (snackbar); đang mở bảng thì dùng Toast của hệ thống. */
     static void toast(String m) {
-        Toast.makeText(a, m, Toast.LENGTH_SHORT).show();
+        if (host == null || !SHEETS.isEmpty()) {
+            Toast.makeText(a, m, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final TextView t = text(m, 14, dark ? 0xff0b0e14 : 0xffffffff, false);
+        t.setBackground(shape(dark ? 0xffe6e9f0 : 0xff1e2433, 12));
+        t.setPadding(dp(16), dp(13), dp(16), dp(13));
+        t.setElevation(dp(6));
+        FrameLayout.LayoutParams l = new FrameLayout.LayoutParams(W, H, Gravity.BOTTOM);
+        l.setMargins(dp(12), 0, dp(12), dp(12));
+        host.addView(t, l);
+        t.setTranslationY(dp(80));
+        t.animate().translationY(0).setDuration(180).start();
+        t.postDelayed(new Runnable() {
+            public void run() {
+                t.animate().alpha(0).setDuration(200).withEndAction(new Runnable() {
+                    public void run() {
+                        ViewGroup p = (ViewGroup) t.getParent();
+                        if (p != null) {
+                            p.removeView(t);
+                        }
+                    }
+                }).start();
+            }
+        }, 2600);
     }
 
     interface ItemCb {

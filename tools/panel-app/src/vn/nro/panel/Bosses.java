@@ -34,7 +34,7 @@ final class Bosses extends Screen {
         }).setPadding(0, 0, 0, dp(12));
         lst = col();
         m.addView(lst);
-        lst.addView(empty("Đang tải..."));
+        lst.addView(skeleton(3));
         load();
         every(15000, this::load);
     }
@@ -56,7 +56,7 @@ final class Bosses extends Screen {
         boolean alive = b.optBoolean("alive");
         LinearLayout c = Ui.card();
         c.setPadding(0, dp(4), 0, alive ? dp(14) : dp(4));
-        c.setBackground(press(shape(S1, 24)));
+        c.setBackground(press(surface(S1, 16)));
         LinearLayout r = li(av(b.optInt("avatar", -1), "boss", 44), b.optString("name"), alive ? b.optString("map") : b.optString("state"),
                 tag(alive ? "có mặt" : b.optString("state"), alive ? 1 : 0), null);
         c.addView(r);
@@ -64,8 +64,12 @@ final class Bosses extends Screen {
             double hp = b.optDouble("hp"), max = b.optDouble("hpMax");
             LinearLayout hb = col();
             hb.setPadding(dp(16), 0, dp(16), 0);
-            hb.addView(meter(max > 0 ? (float) (hp * 100 / max) : 0, 0xffe8860c));
-            add(hb, text(sh(hp) + " / " + sh(max) + " HP", 12, SUB, false), 4);
+            float pct = max > 0 ? (float) (hp * 100 / max) : 0;
+            hb.addView(meter(pct, pct > 50 ? OK : pct > 20 ? WARN : BAD));
+            LinearLayout hr = Ui.row();
+            hr.addView(text(sh(hp) + " / " + sh(max) + " HP", 12, SUB, false), lp(0, H, 1));
+            hr.addView(text(Math.round(pct) + "%", 12, ON, true));
+            add(hb, hr, 6);
             c.addView(hb);
         }
         c.setOnClickListener(v -> sheet(b));
@@ -88,7 +92,7 @@ final class Bosses extends Screen {
         h.addView(t, tl);
         box.addView(h);
         LinearLayout c = col();
-        c.setBackground(shape(S2, 18));
+        c.setBackground(shape(S2, 12));
         c.setPadding(dp(14), dp(6), dp(14), dp(6));
         kv(c, "Vị trí", b.optString("map", "—"));
         kv(c, "HP", (alive ? fmt(b.optDouble("hp")) + " / " : "") + fmt(b.optDouble("hpMax")));
