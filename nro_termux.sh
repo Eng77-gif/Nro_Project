@@ -373,20 +373,21 @@ ram_val() {  # đọc + sửa giá trị lưu sai (vd "8000" thiếu đơn vị,
 # AI cho bot: Ollama chạy ngay trên điện thoại, dùng RAM của máy (không tính vào RAM server)
 ai_up() { pgrep -f "ollama serve" >/dev/null || (nohup ollama serve > "$DIR/ollama.log" 2>&1 &); for i in $(seq 1 20); do curl -s 127.0.0.1:11434/api/tags >/dev/null && return 0; sleep 1; done; return 1; }
 ai_menu() {
-    local free c m
-    free=$(awk '/MemAvailable/ {printf "%.1f", $2/1048576}' /proc/meminfo)
-    row "RAM trống" "${W}${free} GB${C0}"
+    local free m c
+    free=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)
+    row "RAM trống" "${W}$((free / 1024)).$(( free % 1024 * 10 / 1024 )) GB${C0}"
+    # model hợp RAM trống, chừa 500 MB cho server game (giống máy chủ chọn trong app)
+    if [ "$free" -ge 3500 ]; then m=qwen2.5:3b; elif [ "$free" -ge 2300 ]; then m=qwen2.5:1.5b; elif [ "$free" -ge 1400 ]; then m=qwen2.5:0.5b
+    else err "Máy quá yếu: cần ít nhất 1,4 GB RAM trống mới chạy được AI. Bot vẫn tự học như cũ."; return 1; fi
+    echo
+    warn "AI chạy ngay trên điện thoại, chiếm nhiều RAM và CPU khi đang nghĩ: server game có thể giật, lag, máy nóng và tốn pin."
+    echo "  Sẽ $(command -v ollama >/dev/null || printf 'cài Ollama, ')tải model ${W}$m${C0}. Mặc định AI vẫn tắt, bật trong app sau."
+    echo; printf "  ${GR}Đồng ý cài? (y = có, phím khác = huỷ):${C0} "; read -rsn1 c; echo "$c"
+    [[ $c == [yY] ]] || { echo "  Huỷ."; return; }
     command -v ollama >/dev/null || spin "Cài Ollama" pkg install -y ollama || { err "Không cài được Ollama (pkg install ollama)."; return 1; }
     spin "Bật Ollama" ai_up || { err "Ollama không chạy, xem $DIR/ollama.log"; return 1; }
-    echo "  ${GR}Đã có:${C0} $(ollama list 2>/dev/null | awk 'NR>1 {printf "%s ", $1}')"; echo
-    opt 1 "qwen2.5:0.5b ${GR}cần ~1 GB RAM trống${C0}"
-    opt 2 "qwen2.5:1.5b ${G}máy 6 GB RAM${C0}"
-    opt 3 "qwen2.5:3b   ${GR}máy 8 GB RAM trở lên${C0}"
-    opt 0 "Không tải"; echo
-    printf "  ${GR}Chọn:${C0} "; read -rsn1 c; echo "$c"
-    case $c in 1) m=qwen2.5:0.5b;; 2) m=qwen2.5:1.5b;; 3) m=qwen2.5:3b;; *) m=;; esac
-    [ -n "$m" ] && { ollama pull "$m" && ok "Đã tải $m."; }
-    echo "  Vào app: AI huấn luyện bot → AI thầy → Chọn model → Lưu. Server tự bật Ollama khi cần."
+    ollama list 2>/dev/null | awk 'NR>1 {print $1}' | grep -qx "$m" || { ollama pull "$m" || { err "Không tải được $m."; return 1; }; }
+    ok "Đã có $m. Vào app: AI huấn luyện bot → AI thầy → Chọn model $m → Lưu, rồi tích Bật AI thầy."
 }
 
 ram() {

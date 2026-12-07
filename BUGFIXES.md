@@ -3032,3 +3032,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Ứng dụng Android NRO Panel 11.0 + máy chủ: AI thầy, một model cài trên máy (Ollama / LM Studio) đọc kinh nghiệm bot tự học rồi dạy lại: chọn việc, chọn map, thứ tự chiêu đánh, lối lên đồ, chat thế giới bằng lời tự nhiên. Model tắt thì bot chơi như cũ.
 - Termux: cập nhật (nro → 5 → 3) không còn lỗi "local changes ... data/update_data/part" (file server tự ghi lại mỗi lần bật, giờ bỏ trước khi tải bản mới).
 - Ứng dụng Android NRO Panel 12.0 + máy chủ: chọn model AI thầy ngay trong app (xem RAM máy chủ, model đã cài, tải model mới có tiến độ); server tự bật Ollama; Termux có mục A cài AI chạy bằng RAM điện thoại.
+- Ứng dụng Android NRO Panel 13.0 + máy chủ: AI thầy luôn tắt khi mới cài; bật phải qua cảnh báo (RAM, model, mức nặng), đồng ý mới tự cài Ollama + model hợp RAM; máy dưới 1,4 GB RAM trống không cho bật. Termux mục A cũng hỏi trước khi cài.

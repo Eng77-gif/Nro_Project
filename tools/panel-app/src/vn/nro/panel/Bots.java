@@ -486,6 +486,14 @@ final class Bots extends Screen {
                 add(c, warnBox("Lỗi gần nhất", err), 8);
             }
             final CheckBox on = check(c, "Bật AI thầy dạy bot", k.optBoolean("enabled"));
+            final boolean wasOn = k.optBoolean("enabled");
+            on.setOnCheckedChangeListener((v, checked) -> {
+                if (!checked || wasOn) {
+                    return;
+                }
+                on.setChecked(false); // chỉ bật sau khi đồng ý cảnh báo, máy chủ cài xong mới bật
+                get("ai/check", r -> warnOn((JSONObject) r));
+            });
             final CheckBox ch = check(c, "Bot chat bằng AI (lỗi thì dùng câu mẫu)", k.optBoolean("chat"));
             final EditText url = field(c, "Địa chỉ model", k.optString("url"), "http://127.0.0.1:11434", TXT);
             final EditText md = field(c, "Tên model", k.optString("model"), "qwen2.5:3b", TXT);
@@ -536,6 +544,23 @@ final class Bots extends Screen {
                 }
                 add(m, pc, i > 0 ? 10 : 0);
             }
+        }
+
+        /** Cảnh báo trước khi bật: AI tốn RAM / CPU của máy chủ. Đồng ý thì máy chủ tự cài Ollama + model hợp RAM rồi bật. */
+        void warnOn(JSONObject r) {
+            String ram = String.format(VI, "RAM máy chủ %.1f GB, còn trống %.1f GB.", r.optLong("ramTotal") / 1024.0, r.optLong("ramFree") / 1024.0);
+            if (r.optBoolean("weak")) {
+                confirm("Máy quá yếu", ram + " Cần ít nhất 1,4 GB RAM trống mới chạy được AI. Bot vẫn tự học như cũ.", "Đã hiểu", false, () -> {
+                });
+                return;
+            }
+            final String model = r.optString("model");
+            String msg = ram + "\n\nAI thầy chạy model " + model + " ngay trên máy chủ, chiếm khoảng "
+                    + String.format(VI, "%.1f GB RAM", r.optLong("need") / 1024.0) + " và rất nhiều CPU khi đang nghĩ. Máy yếu có thể làm server game giật, lag."
+                    + "\n\nĐồng ý thì máy chủ tự " + (r.optBoolean("hasOllama") ? "" : r.optBoolean("termux") ? "cài Ollama (pkg install ollama), " : "cài Ollama (bộ cài ollama.com, cần root), ")
+                    + "tải model (" + String.format(VI, "%.1f GB", r.optLong("mb") / 1024.0) + ") rồi mới bật. Tắt lại bất cứ lúc nào.";
+            confirm("Bật AI thầy?", msg, "Đồng ý, cài", true,
+                    () -> act("ai/setup", Api.o("confirm", true, "model", model), "Đang cài, xem tiến độ ở mục AI thầy", x -> a.reload()));
         }
 
         /** Bảng chọn model: model đã cài trong Ollama (bấm để dùng) và model gợi ý theo RAM máy chủ (bấm để tải). */

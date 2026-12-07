@@ -126,6 +126,14 @@ public class PanelApi {
             }
             case "ai/test" -> nro.models.Bot.BotAI.test();
             case "ai/models" -> nro.models.Bot.BotAI.models();
+            case "ai/check" -> nro.models.Bot.BotAI.check();
+            case "ai/setup" -> { // đã đồng ý cảnh báo: cài Ollama + model rồi bật
+                if (!Boolean.TRUE.equals(b.get("confirm"))) {
+                    throw new IllegalArgumentException("Thiếu xác nhận");
+                }
+                nro.models.Bot.BotAI.setup(str(b.get("model")));
+                yield nro.models.Bot.BotAI.pull();
+            }
             case "ai/pull" -> {
                 nro.models.Bot.BotAI.pull(str(b.get("name")));
                 yield nro.models.Bot.BotAI.pull();

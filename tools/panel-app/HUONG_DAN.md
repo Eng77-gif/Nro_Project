@@ -26,6 +26,8 @@ Cập nhật: mỗi lần mở, app hỏi máy chủ đang kết nối có bản
 
 AI thầy (Thêm / Người chơi & bot / AI huấn luyện bot): dùng một model ngôn ngữ cài trên chính máy chủ (không gửi dữ liệu ra ngoài). Cứ vài phút (mặc định 15), máy chủ gửi cho model các số liệu bot đã tự học: điểm từng việc theo bậc sức mạnh, số lần chết, map tốt nhất, danh sách chiêu đánh. Model trả về lời khuyên cho từng bậc: việc nên làm nhiều hay ít, map nên đi / nên tránh, thứ tự chiêu đánh, tỉ lệ lối lên đồ (sức đánh / trâu / cân bằng). Bot cộng lời khuyên vào phần tự học, không bỏ phần tự học. Nếu bật **Bot chat bằng AI**, model viết lại câu chat thế giới và câu đáp người chơi (tối đa 90 ký tự, bỏ link). Model tắt hoặc lỗi thì bot chơi và chat bằng câu mẫu như cũ.
 
+AI thầy luôn tắt khi mới cài (VPS, máy tính hay Termux). Tích **Bật AI thầy** sẽ hiện cảnh báo: RAM máy chủ, model sẽ dùng (chọn theo RAM trống: qwen2.5 0.5b / 1.5b / 3b) và mức tốn RAM, CPU. Bấm **Đồng ý, cài** thì máy chủ mới tự cài Ollama nếu chưa có (Termux: `pkg install ollama`; Linux / VPS: bộ cài ollama.com, cần root, log ở `ollama_install.log`), tải model rồi bật. Máy còn dưới 1,4 GB RAM trống thì không cho bật.
+
 Model chạy bằng RAM của máy chủ, riêng với RAM của server game (Đổi RAM không ảnh hưởng):
 - Điện thoại chạy Termux: gõ `nro`, chọn **A** (AI cho bot). Script cài Ollama (`pkg install ollama`), bật lên và cho tải model hợp RAM (0.5b: ~1 GB trống, 1.5b: máy 6 GB, 3b: máy 8 GB).
 - Máy tính / VPS: cài Ollama từ ollama.com.

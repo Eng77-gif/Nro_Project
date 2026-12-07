@@ -464,6 +464,84 @@ public final class BotAI {
 
     /** Tải model về Ollama (chạy nền, xem tiến độ ở panel). */
     public static void pull(String name) {
+        pull(name, false);
+    }
+
+    /** Model hợp RAM trống (MB) của máy; null nếu máy quá yếu để chạy AI. */
+    static Object[] fit(long freeMb) {
+        Object[] best = null;
+        for (Object[] s : SUGGEST) { // qwen2.5 0.5b / 1.5b / 3b, chừa 500 MB cho server game và hệ thống
+            if (s[0].toString().startsWith("qwen2.5") && (int) s[2] <= 3000 && (int) s[2] + 500 <= freeMb) {
+                best = s;
+            }
+        }
+        return best;
+    }
+
+    /** Panel hỏi trước khi bật: RAM máy, model sẽ cài, máy có quá yếu không. Không chạy gì trên máy. */
+    public static Map<String, Object> check() {
+        Map<String, Object> m = new LinkedHashMap<>();
+        long[] r = ram();
+        m.put("ramTotal", r[0]);
+        m.put("ramFree", r[1]);
+        Object[] f = fit(r[1]);
+        m.put("weak", f == null);
+        if (f != null) {
+            m.put("model", f[0]);
+            m.put("mb", f[1]);
+            m.put("need", f[2]);
+        }
+        m.put("hasOllama", hasOllama());
+        m.put("termux", termux());
+        return m;
+    }
+
+    private static boolean termux() {
+        String p = System.getenv("PREFIX");
+        return p != null && p.contains("com.termux");
+    }
+
+    private static boolean hasOllama() {
+        for (String d : System.getenv().getOrDefault("PATH", "").split(java.io.File.pathSeparator)) {
+            if (new java.io.File(d, "ollama").canExecute() || new java.io.File(d, "ollama.exe").canExecute()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Người quản trị đã đồng ý cảnh báo: cài Ollama (nếu chưa có), tải model rồi mới bật AI thầy. */
+    public static void setup(String name) {
+        if (fit(ram()[1]) == null) {
+            throw new IllegalArgumentException("Máy quá yếu (RAM trống dưới 1,4 GB), không bật AI thầy");
+        }
+        pull(name, true);
+    }
+
+    /** Cài Ollama: Termux dùng pkg, Linux dùng bộ cài chính thức của ollama.com (cần root / sudo). Chờ tối đa 15 phút. */
+    private static void installOllama() throws Exception {
+        if (hasOllama()) {
+            return;
+        }
+        String os = System.getProperty("os.name", "").toLowerCase();
+        if (os.contains("win") || os.contains("mac")) {
+            throw new IllegalStateException("tự cài Ollama chỉ hỗ trợ Linux / Termux, hãy cài từ ollama.com");
+        }
+        pullStatus = "Đang cài Ollama";
+        ProcessBuilder pb = termux() ? new ProcessBuilder("pkg", "install", "-y", "ollama")
+                : new ProcessBuilder("sh", "-c", "curl -fsSL https://ollama.com/install.sh | sh");
+        pb.redirectErrorStream(true).redirectOutput(new java.io.File("ollama_install.log"));
+        Process p = pb.start();
+        if (!p.waitFor(15, java.util.concurrent.TimeUnit.MINUTES)) {
+            p.destroyForcibly();
+            throw new IllegalStateException("cài Ollama quá 15 phút, xem ollama_install.log");
+        }
+        if (p.exitValue() != 0 || !hasOllama()) {
+            throw new IllegalStateException("không cài được Ollama, xem ollama_install.log");
+        }
+    }
+
+    private static void pull(String name, boolean enable) {
         if (name == null || !name.matches("[\\w.:/-]{1,80}")) {
             throw new IllegalArgumentException("Tên model không hợp lệ");
         }
@@ -479,6 +557,9 @@ public final class BotAI {
         POOL.execute(() -> {
             try {
                 String base = url.replaceAll("/+$", "");
+                if (enable) {
+                    installOllama();
+                }
                 try {
                     http1(base + "/api/tags", null, 3000);
                 } catch (java.net.ConnectException e) {
@@ -513,6 +594,10 @@ public final class BotAI {
                 pullPct = 100;
                 pullStatus = "Xong";
                 model = name; // tải xong thì dùng luôn
+                if (enable) {
+                    enabled = true;
+                    nextCoach = System.currentTimeMillis() + 60_000L;
+                }
                 save();
             } catch (Exception e) {
                 pullStatus = "Lỗi: " + e.getMessage();
@@ -583,6 +668,9 @@ public final class BotAI {
     public static void setAll(Map<String, Object> b) {
         for (String k : new String[]{"url", "model", "minutes", "enabled", "chat"}) {
             Object v = b.get(k);
+            if (k.equals("enabled") && !enabled && Boolean.parseBoolean(String.valueOf(v))) {
+                continue; // bật chỉ qua ai/setup (có cảnh báo), mặc định luôn tắt
+            }
             if (v != null) {
                 set(k, v instanceof Number n ? String.valueOf(n.intValue()) : String.valueOf(v));
             }
