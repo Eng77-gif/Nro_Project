@@ -671,6 +671,82 @@ final class Ui {
         dg[0] = sheet(title, b, false);
     }
 
+    interface Text {
+        void on(String s);
+    }
+
+    /** Hỏi một dòng chữ (vd gõ lại tên để xác nhận xoá). */
+    static void ask(String title, String msg, String hint, String ok, boolean bad, final Text fn) {
+        LinearLayout b = col();
+        if (msg != null) {
+            b.addView(text(msg, 15, SUB, false));
+        }
+        final EditText e = field(b, null, null, hint, TXT);
+        final Dialog[] dg = new Dialog[1];
+        btns(b, btn("Huỷ", null, OUT, new Runnable() {
+            public void run() {
+                dg[0].dismiss();
+            }
+        }), btn(ok, null, bad ? DANGER : FILL, new Runnable() {
+            public void run() {
+                String v = e.getText().toString().trim();
+                closeAll();
+                fn.on(v);
+            }
+        }));
+        dg[0] = sheet(title, b, false);
+    }
+
+    /** Ô chọn kiểu danh sách thả: bấm mở bảng chọn; khoá đang chọn nằm ở getTag(). */
+    static TextView select(ViewGroup p, String label, final String title, final String[][] opts, String sel, final Pick pick) {
+        if (label != null) {
+            add(p, text(label, 12.5f, SUB, true), 12);
+        }
+        final TextView t = text("", 15, ON, false);
+        t.setMinHeight(dp(48));
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setPadding(dp(14), dp(8), dp(12), dp(8));
+        t.setSingleLine();
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        GradientDrawable g = shape(S1, 12);
+        g.setStroke(dp(1), LINE);
+        t.setBackground(press(g));
+        Drawable d = a.getDrawable(res("down")).mutate();
+        d.setTint(SUB);
+        d.setBounds(0, 0, dp(18), dp(18));
+        t.setCompoundDrawables(null, null, d, null);
+        setSel(t, opts, sel);
+        t.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                LinearLayout b = list(S1);
+                final Dialog[] dg = new Dialog[1];
+                for (final String[] o : opts) {
+                    boolean on = o[0].equals(t.getTag());
+                    b.addView(li(null, o[1], null, on ? ic("check", PRI, 20) : null, new Runnable() {
+                        public void run() {
+                            dg[0].dismiss();
+                            setSel(t, opts, o[0]);
+                            pick.on(o[0]);
+                        }
+                    }));
+                }
+                dg[0] = sheet(title, b, opts.length > 8);
+            }
+        });
+        add(p, t, label != null ? 6 : 0);
+        return t;
+    }
+
+    static void setSel(TextView t, String[][] opts, String k) {
+        t.setTag(k);
+        t.setText(k);
+        for (String[] o : opts) {
+            if (o[0].equals(k)) {
+                t.setText(o[1]);
+            }
+        }
+    }
+
     /** Thông báo ngắn: thanh trượt lên ở cuối màn (snackbar); đang mở bảng thì dùng Toast của hệ thống. */
     static void toast(String m) {
         if (host == null || !SHEETS.isEmpty()) {

@@ -16,68 +16,39 @@ import org.json.JSONObject;
 import static vn.nro.panel.Ui.*;
 
 /** Người chơi: tìm, lọc, xem chi tiết và thao tác. */
-final class Players extends Screen {
-    static String q = "", state = ""; // giữ khi quay lại
-    int page, pages;
-    LinearLayout lst, more;
-    TextView count;
+final class Players extends Paged {
+    static final String[][] GENDER = {{"", "Mọi hành tinh"}, {"0", "Trái Đất"}, {"1", "Namếc"}, {"2", "Xayda"}};
 
     Players() {
-        super("players", "Người chơi", false);
+        super("players", "Người chơi", false, "players/page", "nhân vật", "Tên, tài khoản hoặc ID", "state", "", "kind", "human", "gender", "", "sort", "id_desc");
     }
 
     @Override
-    void build(LinearLayout m) {
-        final EditText[] qe = new EditText[1];
-        qe[0] = search(m, "Tên, tài khoản hoặc ID", () -> {
-            q = qe[0].getText().toString().trim();
-            load(1);
-        });
-        qe[0].setText(q);
-        chips(m, new String[][]{{"", "Tất cả"}, {"online", "Online"}, {"offline", "Offline"}, {"banned", "Đã khoá"}}, state, k -> {
-            state = k;
-            load(1);
-        });
-        count = sec(m, "");
-        lst = list(S1);
-        m.addView(lst);
-        more = col();
-        add(m, more, 12);
-        load(1);
+    void actions(LinearLayout bar) {
+        bar.addView(a.iconBtn("box", "Ai đang có vật phẩm?", () -> a.open(new People.Owners(""))));
     }
 
-    void load(final int p) {
-        if (p == 1) {
-            lst.removeAllViews();
-            lst.addView(skeleton(3));
+    @Override
+    void filters(LinearLayout m) {
+        chips(m, new String[][]{{"", "Tất cả"}, {"online", "Online"}, {"offline", "Offline"}, {"banned", "Đã khoá"}}, v("state"), k -> set("state", k));
+        LinearLayout[] c = two(m);
+        select(c[0], null, "Loại tài khoản", new String[][]{{"", "Người & bot"}, {"human", "Người chơi"}, {"bot", "Bot"}}, v("kind"), k -> set("kind", k));
+        select(c[1], null, "Hành tinh", GENDER, v("gender"), k -> set("gender", k));
+        ((LinearLayout.LayoutParams) ((View) c[0].getParent()).getLayoutParams()).topMargin = dp(10);
+        select(m, null, "Sắp xếp", new String[][]{{"id_desc", "ID mới nhất"}, {"id_asc", "ID cũ nhất"}, {"name_asc", "Tên A–Z"}, {"name_desc", "Tên Z–A"}}, v("sort"), k -> set("sort", k));
+        ((LinearLayout.LayoutParams) m.getChildAt(m.getChildCount() - 1).getLayoutParams()).topMargin = dp(10);
+    }
+
+    @Override
+    View item(JSONObject x) {
+        String st = x.optBoolean("online") ? "online" : "offline";
+        if (Player.flag(x, "ban")) {
+            st += " · khoá";
         }
-        Api.Ok ok = r -> {
-            JSONObject d = (JSONObject) r;
-            if (p == 1) {
-                lst.removeAllViews();
-            }
-            page = d.optInt("page", 1);
-            pages = d.optInt("totalPages", 1);
-            count.setText(fmt(d.optDouble("total")) + " nhân vật");
-            JSONArray rows = d.optJSONArray("rows");
-            for (int i = 0; rows != null && i < rows.length(); i++) {
-                JSONObject x = rows.getJSONObject(i);
-                lst.addView(Home.pRow(this, x, (x.optBoolean("online") ? "online · " : "") + "#" + x.optInt("id"), sh(x.optDouble("power")) + " SM"));
-            }
-            if (lst.getChildCount() == 0) {
-                lst.addView(empty("Không tìm thấy"));
-            }
-            more.removeAllViews();
-            if (page < pages) {
-                more.addView(btn("Tải thêm", null, TONAL, () -> load(page + 1)));
-            }
-        };
-        String path = "players/page?" + Api.q("q", q, "state", state, "kind", "human", "sort", "id_desc", "size", "30", "page", String.valueOf(p));
-        if (p == 1) {
-            get(path, lst, ok);
-        } else {
-            get(path, ok);
+        if (Player.flag(x, "botAccount")) {
+            st += " · bot";
         }
+        return Home.pRow(this, x, "#" + x.optInt("id") + " · " + st, sh(x.optDouble("power")) + " SM");
     }
 
     /** Chi tiết một nhân vật. */
@@ -118,6 +89,9 @@ final class Players extends Screen {
             if (admin) {
                 tags.addView(gap(tag("admin", 3)));
             }
+            if (flag(p, "botAccount")) {
+                tags.addView(gap(tag("bot", 4)));
+            }
             add(t, tags, 6);
             LinearLayout.LayoutParams tl = lp(0, H, 1);
             tl.leftMargin = dp(14);
@@ -134,7 +108,9 @@ final class Players extends Screen {
             LinearLayout c = card();
             kv(c, "Bản đồ", p.optString("map", "—"));
             kv(c, "Tổng nạp", fmt(p.optDouble("tongnap")));
-            kv(c, "Đăng nhập", p.optString("last_time_login", "—"));
+            kv(c, "Đăng nhập", People.date(p.optString("last_time_login")));
+            String ip = p.optString("ip", p.optString("ip_address"));
+            kv(c, "IP", ip.isEmpty() || "null".equals(ip) ? "—" : ip);
             add(m, c, 12);
 
             sec(m, "Thao tác");
@@ -150,6 +126,18 @@ final class Players extends Screen {
                     () -> act("account/update", Api.o("id", p.opt("account_id"), "ban", ban ? 0 : 1), null, x -> a.reload()))));
             b.add(tile("star", admin ? "Bỏ admin" : "Cấp admin", false, () -> confirm(admin ? "Bỏ quyền admin?" : "Cấp quyền admin?", "Tài khoản " + p.optString("username") + " của " + p.optString("name") + ".", "Đồng ý", false,
                     () -> act("account/update", Api.o("id", p.opt("account_id"), "is_admin", admin ? 0 : 1), null, x -> a.reload()))));
+            b.add(tile("power", "Chỉ số", false, this::stats));
+            b.add(tile("flag", "Nhiệm vụ", false, this::task));
+            b.add(tile("code", "Đổi tên", false, () -> ask("Đổi tên", null, p.optString("name"), "Đổi tên", false,
+                    v -> act("player/rename", Api.o("id", id, "name", v), "Đã đổi tên", x -> a.reload()))));
+            b.add(tile("trash", "Xoá nhân vật", true, () -> ask("Xoá nhân vật " + p.optString("name") + "?",
+                    "Không lấy lại được; tài khoản giữ lại, đăng nhập sẽ tạo nhân vật mới. Gõ XOA để xác nhận.", "XOA", "Xoá", true, v -> {
+                        if (!"XOA".equals(v)) {
+                            toast("Chưa gõ đúng XOA");
+                            return;
+                        }
+                        act("player/delete", Api.o("id", id, "confirm", "XOA"), "Đã xoá nhân vật", x -> a.onBackPressed());
+                    })));
             grid(m, 3, b.toArray(new View[0]));
 
             sec(m, "Đồ đạc");
@@ -255,9 +243,10 @@ final class Players extends Screen {
             final LinearLayout holder = col();
             b.addView(holder);
             final EditText qty = field(b, "Số lượng", "1", null, NUM);
+            final EditText ops = field(b, "Chỉ số thêm", null, "50:10; 77:15", TXT);
             final CheckBox so = check(b, "Kèm chỉ số mặc định của vật phẩm", true);
             final Dialog[] dg = new Dialog[1];
-            final LinearLayout ok = btn("Gửi", null, FILL, () -> act("player/give", Api.o("id", id, "itemId", pick[0].optInt("id"), "qty", Math.max(1, num(qty, 1)), "shopOptions", so.isChecked(), "options", new JSONArray()),
+            final LinearLayout ok = btn("Gửi", null, FILL, () -> act("player/give", Api.o("id", id, "itemId", pick[0].optInt("id"), "qty", Math.max(1, num(qty, 1)), "shopOptions", so.isChecked(), "options", parseOps(ops.getText().toString())),
                     "Đã gửi " + pick[0].optString("name"), x -> dg[0].dismiss()));
             enable(ok, false);
             final Runnable[] draw = new Runnable[1];
@@ -272,6 +261,89 @@ final class Players extends Screen {
             draw[0].run();
             btns(b, btn("Huỷ", null, OUT, () -> dg[0].dismiss()), ok);
             dg[0] = sheet("Gửi vật phẩm", b, false);
+        }
+
+        static final String[][] SF = {{"power", "Sức mạnh"}, {"tiemNang", "Tiềm năng"}, {"hpg", "HP gốc"}, {"mpg", "KI gốc"}, {"dameg", "Sức đánh gốc"},
+                {"defg", "Giáp gốc"}, {"critg", "Chí mạng gốc"}, {"stamina", "Thể lực"}, {"maxStamina", "Thể lực tối đa"}, {"limitPower", "Giới hạn sức mạnh"}};
+
+        void stats() {
+            LinearLayout b = col();
+            b.addView(text("Chỉ số gốc, chưa cộng đồ.", 14, SUB, false));
+            JSONObject st = p.optJSONObject("stats");
+            final EditText[] e = new EditText[SF.length];
+            for (int i = 0; i < SF.length; i += 2) {
+                LinearLayout[] c = two(b);
+                for (int k = 0; k < 2 && i + k < SF.length; k++) {
+                    e[i + k] = field(c[k], SF[i + k][1], st == null || !st.has(SF[i + k][0]) ? "" : st.optString(SF[i + k][0]), null, NUM);
+                }
+            }
+            final Dialog[] dg = new Dialog[1];
+            btns(b, btn("Huỷ", null, OUT, () -> dg[0].dismiss()), btn("Lưu chỉ số", null, FILL, () -> {
+                JSONObject o = Api.o("id", id);
+                for (int i = 0; i < SF.length; i++) {
+                    if (e[i].getText().length() > 0) {
+                        try {
+                            o.put(SF[i][0], num(e[i], 0));
+                        } catch (Exception ignored) {
+                        }
+                    }
+                }
+                act("player/stats", o, "Đã lưu chỉ số", x -> a.reload());
+            }));
+            dg[0] = sheet("Chỉ số nhân vật", b, true);
+        }
+
+        void task() {
+            final JSONObject tk = p.optJSONObject("task") != null ? p.optJSONObject("task") : new JSONObject();
+            get("tasks", r -> {
+                final JSONArray ts = (JSONArray) r;
+                final LinearLayout b = col();
+                String[][] tl = new String[ts.length()][];
+                for (int i = 0; i < ts.length(); i++) {
+                    JSONObject t = ts.getJSONObject(i);
+                    tl[i] = new String[]{t.optString("id"), t.optInt("id") + ". " + t.optString("name")};
+                }
+                final LinearLayout stepBox = col();
+                final TextView[] step = new TextView[1];
+                final Pick fill = k -> {
+                    stepBox.removeAllViews();
+                    JSONArray subs = new JSONArray();
+                    for (int i = 0; i < ts.length(); i++) {
+                        if (ts.optJSONObject(i).optString("id").equals(k)) {
+                            subs = ts.optJSONObject(i).optJSONArray("subs");
+                        }
+                    }
+                    String[][] sl = new String[subs.length()][];
+                    for (int i = 0; i < subs.length(); i++) {
+                        sl[i] = new String[]{String.valueOf(i), i + ". " + subs.optString(i)};
+                    }
+                    step[0] = select(stepBox, "Bước", "Bước", sl, k.equals(tk.optString("id")) ? tk.optString("index", "0") : "0", x -> {
+                    });
+                };
+                final TextView tid = select(b, "Nhiệm vụ", "Nhiệm vụ", tl, tk.optString("id", "0"), fill::on);
+                b.addView(stepBox);
+                fill.on(tk.optString("id", "0"));
+                final EditText cnt = field(b, "Đã làm", tk.optString("count", "0"), null, NUM);
+                final Dialog[] dg = new Dialog[1];
+                btns(b, btn("Huỷ", null, OUT, () -> dg[0].dismiss()), btn("Lưu nhiệm vụ", null, FILL, () -> act("player/task",
+                        Api.o("id", id, "taskId", Integer.parseInt((String) tid.getTag()), "index", Integer.parseInt((String) step[0].getTag()), "count", num(cnt, 0)), "Đã lưu nhiệm vụ", x -> a.reload())));
+                dg[0] = sheet("Nhiệm vụ", b, false);
+            });
+        }
+
+        /** "50:10; 77:15" -> [[50,10],[77,15]] như web. */
+        static JSONArray parseOps(String s) {
+            JSONArray out = new JSONArray();
+            for (String part : s.split("[;\\n]")) {
+                String[] kv = part.trim().split("[:,\\s]+");
+                if (kv.length >= 2) {
+                    try {
+                        out.put(new JSONArray().put(Long.parseLong(kv[0])).put(Long.parseLong(kv[1])));
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+            }
+            return out;
         }
 
         void tele() {

@@ -10,12 +10,13 @@ Kết nối:
 
 Các mục:
 - Máy chủ: tình trạng, thao tác nhanh, tài nguyên, top, người online.
-- Người chơi: tìm, lọc, chi tiết, cộng tiền, gửi đồ, dịch chuyển, kick, khoá, admin, xoá đồ.
+- Người chơi: tìm, lọc (trạng thái, người / bot, hành tinh, sắp xếp), chi tiết, cộng tiền, gửi đồ (kèm chỉ số thêm), dịch chuyển, kick, khoá, admin, xoá đồ, sửa chỉ số gốc, nhiệm vụ, đổi tên, xoá nhân vật.
 - Boss: đang có mặt / nghỉ, cho rời bản đồ, hồi sinh, xoá, gọi boss.
 - Sự kiện: bật / tắt / tự động, hẹn ngày, chốt top.
-- Thêm: thông báo và quà, giftcode, nhật ký console, nhật ký chat, bảo trì, đổi máy chủ.
+- Thêm / Người chơi & bot: tài khoản, trung tâm bot (danh sách, giao việc, quyền chung / riêng, tạo, lỗi), AI huấn luyện bot, bảng xếp hạng, bang hội (thành viên, chức vụ, cài đặt bang), đệ tử (chỉ số, kỹ năng), ai đang có vật phẩm.
+- Thêm / Vận hành: thông báo và quà, giftcode, nhật ký console, nhật ký chat, bảo trì, đổi máy chủ.
 
-Các mục khác dùng trên panel web. Giao diện theo sáng / tối của điện thoại.
+Các mục còn lại dùng trên panel web. Giao diện theo sáng / tối của điện thoại.
 
 Trang Tổng quan đo số người online, % RAM và tải CPU mỗi 5 giây khi đang mở, vẽ biểu đồ 10 phút gần nhất (máy chủ không lưu lịch sử, đóng app là mất).
 

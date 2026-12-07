@@ -27,19 +27,30 @@ final class More extends Screen {
 
     @Override
     void build(LinearLayout m) {
+        sec(m, "Người chơi & bot");
+        LinearLayout pl = list(S1);
+        pl.addView(li(lead("key"), "Tài khoản", "Mật khẩu, số dư, khoá, admin, xoá", chev(), () -> a.open(new People.Accounts())));
+        pl.addView(li(lead("bot"), "Trung tâm bot", "Danh sách, giao việc, quyền, tạo bot", chev(), () -> a.open(new Bots())));
+        pl.addView(li(lead("cpu"), "AI huấn luyện bot", "Điểm từng việc, tham số học", chev(), () -> a.open(new Bots.Ai())));
+        pl.addView(li(lead("trophy"), "Bảng xếp hạng", "Sức mạnh, nạp, sự kiện", chev(), () -> a.open(new People.Tops())));
+        pl.addView(li(lead("flag"), "Bang hội", "Thành viên, chức vụ, cài đặt bang", chev(), () -> a.open(new People.Clans())));
+        pl.addView(li(lead("paw"), "Đệ tử", "Chỉ số gốc, kỹ năng", chev(), () -> a.open(new People.Pets())));
+        pl.addView(li(lead("search"), "Ai đang có vật phẩm?", "Tìm trên người, hành trang, rương, đệ", chev(), () -> a.open(new People.Owners(""))));
+        m.addView(pl);
+        sec(m, "Vận hành");
         LinearLayout l = list(S1);
         l.addView(li(lead("bell"), "Thông báo & quà", "Thông báo, tặng quà người online, tỉ lệ EXP", chev(), () -> a.open(new Notify())));
         l.addView(li(lead("code"), "Giftcode", "Tạo, sửa, xoá mã quà", chev(), () -> a.open(new Giftcodes())));
         l.addView(li(lead("term"), "Nhật ký console", "Log máy chủ trực tiếp", chev(), () -> a.open(new Logs())));
         l.addView(li(lead("chat"), "Nhật ký chat", "Chat thế giới và thông báo", chev(), () -> a.open(new Chat())));
         l.addView(li(lead("tool"), "Bảo trì & lưu", "Lưu dữ liệu, bảo trì máy chủ", chev(), () -> a.open(new Maint())));
-        add(m, l, 6);
+        m.addView(l);
         sec(m, "Ứng dụng");
         LinearLayout u = list(S1);
         u.addView(li(lead("swap"), "Đổi máy chủ", MainActivity.host(), chev(), () -> a.showSetup(null)));
         u.addView(li(lead("logout", BADC, BAD), "Đăng xuất", null, null, () -> confirm("Đăng xuất?", "Bạn sẽ cần đăng nhập lại.", "Đăng xuất", true, a::logout)));
         m.addView(u);
-        add(m, text("Các mục khác (shop, vật phẩm, bản đồ...) dùng trên panel web.", 12.5f, SUB, false), 12).setPadding(dp(4), 0, dp(4), 0);
+        add(m, text("Các mục còn lại (shop, vật phẩm, bản đồ, cấu hình...) tạm dùng trên panel web.", 12.5f, SUB, false), 12).setPadding(dp(4), 0, dp(4), 0);
     }
 
     static void save(Screen s) {

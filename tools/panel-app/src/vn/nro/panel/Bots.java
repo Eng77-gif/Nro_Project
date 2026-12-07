@@ -1,0 +1,604 @@
+package vn.nro.panel;
+
+import android.app.Dialog;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.SeekBar;
+import android.widget.TextView;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import static vn.nro.panel.Ui.*;
+
+/** Trung tâm bot: danh sách, tổng quan, quyền chung, tạo bot, lỗi; chi tiết từng bot; AI huấn luyện. */
+final class Bots extends Screen {
+    static final String[] GENDER = {"Trái Đất", "Namếc", "Xayda"};
+    static String tab = "list", st = "", sort = "p", q = "";
+    JSONArray acc;
+    JSONObject errs;
+    LinearLayout body;
+
+    Bots() {
+        super("more", "Trung tâm bot", true);
+    }
+
+    @Override
+    String sub() {
+        return "Bot dùng tài khoản riêng của máy chủ";
+    }
+
+    @Override
+    void build(LinearLayout m) {
+        chips(m, new String[][]{{"list", "Bot"}, {"act", "Tổng quan"}, {"perm", "Quyền chung"}, {"new", "Tạo bot"}, {"err", "Lỗi"}}, tab, k -> {
+            tab = k;
+            draw();
+        });
+        body = col();
+        add(m, body, 12);
+        body.addView(skeleton(4));
+        get("bot/accounts", body, r -> {
+            acc = (JSONArray) r;
+            get("bots", body, d -> {
+                errs = (JSONObject) d;
+                draw();
+            });
+        });
+    }
+
+    void draw() {
+        if (acc == null) {
+            return;
+        }
+        body.removeAllViews();
+        switch (tab) {
+            case "act": overview(); break;
+            case "perm": perms(); break;
+            case "new": create(); break;
+            case "err": errors(); break;
+            default: listTab();
+        }
+    }
+
+    ArrayList<JSONObject> filtered() {
+        ArrayList<JSONObject> l = new ArrayList<JSONObject>();
+        String qq = q.toLowerCase();
+        for (int i = 0; i < acc.length(); i++) {
+            JSONObject a = acc.optJSONObject(i);
+            boolean okSt = st.isEmpty() || ("job".equals(st) ? !a.optString("job").isEmpty() && !a.isNull("job") : st.equals(a.optString("state")));
+            String hay = (a.optString("name") + " " + a.optString("map") + " " + a.optString("clan") + " " + a.optString("activity") + " " + a.optString("username")).toLowerCase();
+            if (okSt && (qq.isEmpty() || hay.contains(qq))) {
+                l.add(a);
+            }
+        }
+        Collections.sort(l, (x, y) -> "n".equals(sort) ? x.optString("name").compareToIgnoreCase(y.optString("name"))
+                : "t".equals(sort) ? Double.compare(task(y), task(x)) : Double.compare(y.optDouble("power", 0), x.optDouble("power", 0)));
+        return l;
+    }
+
+    static double task(JSONObject a) {
+        try {
+            return Double.parseDouble(a.optString("task").replaceAll("[^0-9.].*", ""));
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    static int stateColor(String s) {
+        return "Đang chơi".equals(s) ? 1 : "Chờ vào game".equals(s) ? 3 : 0;
+    }
+
+    void listTab() {
+        final EditText qe = search(body, "Tên, bản đồ, bang, hoạt động...", null);
+        qe.setText(q);
+        final LinearLayout lst = list(S1);
+        final TextView cnt = text("", 12.5f, SUB, true);
+        final Runnable fill = () -> {
+            lst.removeAllViews();
+            ArrayList<JSONObject> l = filtered();
+            cnt.setText(fmt(l.size()) + " / " + fmt(acc.length()) + " bot" + (l.size() > 300 ? " · hiện 300 đầu" : ""));
+            for (int i = 0; i < l.size() && i < 300; i++) {
+                final JSONObject b = l.get(i);
+                String s = b.optString("state") + (b.optString("job").isEmpty() || b.isNull("job") ? "" : " · giao việc") + " · " + b.optString("activity", "");
+                lst.addView(li(av(b.optInt("avatar", -1), "bot", 40), b.optString("name"), s, rt(sh(b.optDouble("power")) + " SM"), () -> a.open(new Bot(b))));
+            }
+            if (l.isEmpty()) {
+                lst.addView(empty("Không có bot phù hợp"));
+            }
+        };
+        onText(qe, () -> {
+            q = qe.getText().toString().trim();
+            fill.run();
+        });
+        chips(body, new String[][]{{"", "Tất cả"}, {"Đang chơi", "Đang chơi"}, {"Chờ vào game", "Chờ vào game"}, {"job", "Được giao việc"}, {"Đã tắt", "Đã tắt"}}, st, k -> {
+            st = k;
+            fill.run();
+        });
+        select(body, null, "Sắp xếp", new String[][]{{"p", "Sức mạnh cao"}, {"n", "Tên A–Z"}, {"t", "Nhiệm vụ cao"}}, sort, k -> {
+            sort = k;
+            fill.run();
+        });
+        ((LinearLayout.LayoutParams) body.getChildAt(body.getChildCount() - 1).getLayoutParams()).topMargin = dp(10);
+        btns(body, btn("Giao việc cho bot đang lọc", "bot", TONAL, this::bulkJob));
+        add(body, cnt, 16).setPadding(dp(4), 0, 0, 0);
+        add(body, lst, 8);
+        fill.run();
+    }
+
+    void bulkJob() {
+        final ArrayList<JSONObject> l = filtered();
+        if (l.isEmpty()) {
+            toast("Không có bot nào trong bộ lọc");
+            return;
+        }
+        get("bot/job?id=0", r -> {
+            JSONArray jobs = ((JSONObject) r).optJSONArray("jobs");
+            String[][] o = new String[jobs.length()][];
+            for (int i = 0; i < jobs.length(); i++) {
+                o[i] = new String[]{jobs.getJSONArray(i).optString(0), jobs.getJSONArray(i).optString(1)};
+            }
+            LinearLayout b = col();
+            b.addView(text(l.size() + " bot đang lọc. Bot làm đúng việc được giao, 0 phút = đến khi đổi.", 14, SUB, false));
+            final TextView job = select(b, "Việc", "Việc", o, o.length > 0 ? o[0][0] : "", k -> {
+            });
+            final EditText min = field(b, "Thời gian (phút)", null, "0", NUM);
+            final JSONArray ids = new JSONArray();
+            for (JSONObject x : l) {
+                ids.put(x.optInt("id"));
+            }
+            final Dialog[] dg = new Dialog[1];
+            btns(b, btn("Trả về tự do", null, OUT, () -> act("bot/jobs", Api.o("ids", ids, "job", "auto"), null, x -> {
+                dg[0].dismiss();
+                a.reload();
+            })), btn("Giao việc", null, FILL, () -> act("bot/jobs", Api.o("ids", ids, "job", job.getTag(), "minutes", num(min, 0)), null, x -> {
+                dg[0].dismiss();
+                a.reload();
+            })));
+            dg[0] = sheet("Giao việc", b, false);
+        });
+    }
+
+    void overview() {
+        int on = 0, wait = 0, off = 0;
+        double pw = 0;
+        java.util.HashSet<String> clans = new java.util.HashSet<String>();
+        final LinkedHashMap<String, Integer> ac = new LinkedHashMap<String, Integer>();
+        for (int i = 0; i < acc.length(); i++) {
+            JSONObject x = acc.optJSONObject(i);
+            String s = x.optString("state");
+            if ("Đang chơi".equals(s)) {
+                on++;
+                pw += x.optDouble("power", 0);
+                if (!x.optString("clan").isEmpty() && !x.isNull("clan")) {
+                    clans.add(x.optString("clan"));
+                }
+                String k = x.optString("activity").isEmpty() ? "Luyện tập" : x.optString("activity");
+                ac.put(k, ac.containsKey(k) ? ac.get(k) + 1 : 1);
+            } else if ("Chờ vào game".equals(s)) {
+                wait++;
+            } else if ("Đã tắt".equals(s)) {
+                off++;
+            }
+        }
+        grid(body, 2, stat("Tổng bot", fmt(acc.length()), null), stat("Đang chơi", fmt(on), null), stat("Chờ vào game", fmt(wait), null),
+                stat("Đã tắt", fmt(off), null), stat("Tổng sức mạnh", sh(pw), null), stat("Bang có bot", fmt(clans.size()), null));
+        sec(body, "Bot đang làm gì");
+        LinearLayout c = card();
+        ArrayList<Map.Entry<String, Integer>> e = new ArrayList<Map.Entry<String, Integer>>(ac.entrySet());
+        Collections.sort(e, (x, y) -> y.getValue() - x.getValue());
+        int mx = e.isEmpty() ? 1 : e.get(0).getValue();
+        for (Map.Entry<String, Integer> it : e) {
+            LinearLayout r = row();
+            r.addView(line(it.getKey(), 14, ON, false), lp(0, H, 1));
+            r.addView(line(String.valueOf(it.getValue()), 14, ON, true));
+            add(c, r, c.getChildCount() == 0 ? 0 : 10);
+            add(c, meter(100f * it.getValue() / mx, PRI), 4);
+        }
+        if (e.isEmpty()) {
+            c.addView(empty("Chưa có bot đang chơi"));
+        }
+        body.addView(c);
+        sec(body, "Điều khiển toàn bộ");
+        btns(body, btn("Bật tất cả", "power", TONAL, () -> act("bot/all", Api.o("on", 1), "Đã bật tất cả bot", r -> a.reload())),
+                btn("Tắt tất cả", null, OUT, () -> confirm("Tắt tất cả bot?", "Mọi bot rời game.", "Tắt", true, () -> act("bot/all", Api.o("on", 0), "Đã tắt tất cả bot", r -> a.reload()))));
+        btns(body, btn("Ai đang có vật phẩm?", "search", OUT, () -> a.open(new People.Owners("bot"))));
+        btns(body, btn("Xoá hết bot", "trash", DANGER, () -> ask("Xoá HẲN mọi bot?", "Xoá nhân vật, hành trang, không khôi phục được. Bang do bot làm chủ sẽ nhường cho người thật, không còn thì giải tán. Gõ XOA HET để xác nhận.",
+                "XOA HET", "Xoá hết", true, v -> {
+                    if (!"XOA HET".equals(v)) {
+                        toast("Chưa gõ đúng XOA HET");
+                        return;
+                    }
+                    act("bot/deleteall", Api.o("confirm", "XOA HET"), null, r -> a.reload());
+                })));
+    }
+
+    void perms() {
+        body.addView(text("Tắt việc nào thì bot không chọn việc đó nữa. Bấm một việc để sửa khung giờ (vd 20-23) và số bot tối đa.", 13, SUB, false));
+        final LinearLayout box = col();
+        add(body, box, 10);
+        box.addView(skeleton(4));
+        get("bot/perms", box, r -> permDraw(box, (JSONObject) r));
+    }
+
+    void permDraw(final LinearLayout box, JSONObject r) {
+        box.removeAllViews();
+        JSONArray pr = r.optJSONArray("presets");
+        if (pr != null && pr.length() > 0) {
+            String[][] o = new String[pr.length()][];
+            for (int i = 0; i < pr.length(); i++) {
+                o[i] = new String[]{pr.optString(i), pr.optString(i)};
+            }
+            add(box, text("Mẫu cài sẵn", 12.5f, SUB, true), 0);
+            chips(box, o, "", k -> confirm("Áp mẫu " + k + "?", "Áp cho cài đặt chung của toàn bộ bot.", "Áp mẫu", false,
+                    () -> act("bot/preset", Api.o("name", k), "Đã áp mẫu " + k, x -> permDraw(box, (JSONObject) x))));
+        }
+        LinearLayout L = list(S1);
+        JSONArray ps = r.optJSONArray("perms");
+        for (int i = 0; ps != null && i < ps.length(); i++) {
+            final JSONObject p = ps.optJSONObject(i);
+            final CheckBox cb = new CheckBox(a);
+            cb.setChecked(p.optBoolean("on"));
+            cb.setButtonTintList(android.content.res.ColorStateList.valueOf(PRI));
+            cb.setOnCheckedChangeListener((v, on) -> act("bot/perm", Api.o("k", p.optString("k"), "on", on ? 1 : 0), (on ? "Cho phép: " : "Đã tắt: ") + p.optString("name"), null));
+            String s = (p.optString("hours").isEmpty() ? "Cả ngày" : "Giờ " + p.optString("hours"))
+                    + (p.optBoolean("limitable") ? " · " + (p.optInt("limit") > 0 ? "tối đa " + p.optInt("limit") + " bot" : "không giới hạn") : "");
+            L.addView(li(null, p.optString("name"), s, cb, () -> {
+                LinearLayout b = col();
+                final EditText h = field(b, "Khung giờ", p.optString("hours"), "Cả ngày (vd 20-23)", TXT);
+                final EditText lim = p.optBoolean("limitable") ? field(b, "Tối đa bot cùng lúc", p.optInt("limit") > 0 ? p.optString("limit") : "", "Không giới hạn", NUM) : null;
+                People.form(p.optString("name"), b, "Lưu", () -> act("bot/permcfg", Api.o("k", p.optString("k"), "hours", h.getText().toString().trim(), "limit", lim == null ? 0 : num(lim, 0)),
+                        "Đã lưu khung giờ / giới hạn", x -> {
+                            closeAll();
+                            permDraw(box, (JSONObject) x);
+                        }));
+            }));
+        }
+        add(box, L, 12);
+        JSONArray cu = r.optJSONArray("custom");
+        if (cu != null && cu.length() > 0) {
+            add(box, text(cu.length() + " bot đang có quyền riêng, quyền riêng đè lên cài đặt chung.", 12.5f, SUB, false), 10);
+        }
+    }
+
+    void create() {
+        LinearLayout c = card();
+        final EditText nm = field(c, "Tên nhân vật", null, "Để trống: tên ngẫu nhiên", TXT);
+        final TextView g = select(c, "Hành tinh", "Hành tinh", new String[][]{{"-1", "Ngẫu nhiên"}, {"0", "Trái Đất"}, {"1", "Namếc"}, {"2", "Xayda"}}, "-1", k -> {
+        });
+        LinearLayout[] t = two(c);
+        final EditText pw = field(t[0], "Sức mạnh ban đầu", null, "0", NUM), tk = field(t[1], "Nhiệm vụ ban đầu", null, "0: từ đầu", NUM);
+        final EditText n = field(c, "Số lượng bot", "10", null, NUM);
+        add(c, text("Tạo nhiều bot sẽ dùng tên ngẫu nhiên. Bot vào game dần: 20 bot / 30 giây.", 12.5f, SUB, false), 10);
+        btns(c, btn("Tạo bot", "plus", FILL, () -> {
+            long cnt = Math.max(1, num(n, 1));
+            act("bot/create", Api.o("name", cnt > 1 ? "" : nm.getText().toString().trim(), "gender", Integer.parseInt((String) g.getTag()), "power", num(pw, 0), "task", num(tk, 0), "count", cnt),
+                    "Đã tạo bot, vào game dần (20 bot / 30 giây)", r -> a.reload());
+        }));
+        body.addView(c);
+    }
+
+    void errors() {
+        body.addView(text("Nhật ký lỗi: logs/bot.log", 13, SUB, false));
+        LinearLayout c = card();
+        JSONArray e = errs == null ? null : errs.optJSONArray("errors");
+        if (e == null || e.length() == 0) {
+            c.addView(empty("Không ghi nhận lỗi gần đây"));
+        } else {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < e.length(); i++) {
+                sb.append(i > 0 ? "\n" : "").append(e.optString(i));
+            }
+            TextView t = mono(sb, 11.5f, BAD);
+            t.setTextIsSelectable(true);
+            c.addView(t);
+        }
+        add(body, c, 10);
+    }
+
+    // ---------------------------------------------------------------- một bot
+
+    static final class Bot extends Screen {
+        final JSONObject b;
+        final int id;
+        LinearLayout jobBox, permBox;
+
+        Bot(JSONObject b) {
+            super("more", "Bot", true);
+            this.b = b;
+            id = b.optInt("id");
+        }
+
+        @Override
+        String sub() {
+            return b.optString("name");
+        }
+
+        @Override
+        void build(LinearLayout m) {
+            LinearLayout hd = card();
+            hd.setOrientation(LinearLayout.HORIZONTAL);
+            hd.setGravity(Gravity.CENTER_VERTICAL);
+            hd.addView(av(b.optInt("avatar", -1), "bot", 60));
+            LinearLayout t = col();
+            t.addView(line(b.optString("name"), 20, ON, true));
+            t.addView(line("#" + id + " · " + b.optString("username"), 13, SUB, false));
+            LinearLayout tags = row();
+            tags.addView(tag(b.optString("state"), stateColor(b.optString("state"))));
+            if (!b.optString("job").isEmpty() && !b.isNull("job")) {
+                tags.addView(Players.Player.gap(tag("giao: " + b.optString("job"), 3)));
+            }
+            add(t, tags, 6);
+            LinearLayout.LayoutParams tl = lp(0, H, 1);
+            tl.leftMargin = dp(14);
+            hd.addView(t, tl);
+            m.addView(hd);
+            add(m, text(b.optString("activity").isEmpty() ? "Chưa có hoạt động" : b.optString("activity"), 14, ON, false), 10).setPadding(dp(4), 0, dp(4), 0);
+            int g = b.optInt("gender", -1);
+            ((LinearLayout.LayoutParams) grid(m, 2, stat("Sức mạnh", sh(b.optDouble("power")), fmt(b.optDouble("power"))), stat("Nhiệm vụ", b.optString("task", "—"), null),
+                    stat("Vàng", b.isNull("gold") || !b.has("gold") ? "—" : sh(b.optDouble("gold")), null), stat("Hành tinh", g >= 0 && g < 3 ? GENDER[g] : "—", null)).getLayoutParams()).topMargin = dp(10);
+            LinearLayout c = card();
+            kv(c, "Bản đồ", b.optString("map").isEmpty() || b.isNull("map") ? "Chưa vào bản đồ" : b.optString("map"));
+            kv(c, "Bang", b.optString("clan").isEmpty() || b.isNull("clan") ? "Chưa có bang" : b.optString("clan"));
+            add(m, c, 12);
+            final boolean en = b.optBoolean("enabled");
+            btns(m, btn("Hành trang", null, TONAL, () -> a.open(new Players.Player(id))),
+                    btn(en ? "Tắt bot" : "Bật bot", "power", OUT, () -> act("bot/account", Api.o("id", id, "on", en ? 0 : 1), "Đã lưu", r -> a.onBackPressed())));
+            btns(m, btn("Xoá bot", "trash", DANGER, () -> confirm("Xoá bot?", "Xoá hẳn tài khoản bot này (nhân vật, hành trang).", "Xoá", true,
+                    () -> act("bot/delete", Api.o("id", id, "confirm", "XOA"), "Đã xoá", r -> a.onBackPressed()))));
+
+            sec(m, "Giao việc");
+            jobBox = col();
+            m.addView(jobBox);
+            jobBox.addView(skeleton(2));
+            get("bot/job?id=" + id, jobBox, r -> jobDraw((JSONObject) r));
+            sec(m, "Quyền riêng");
+            add(m, text("\"Theo chung\" dùng cài đặt chung của toàn bộ bot. Khung giờ và giới hạn vẫn theo cài đặt chung.", 13, SUB, false), 0);
+            permBox = col();
+            add(m, permBox, 8);
+            permBox.addView(skeleton(3));
+            get("bot/perms?id=" + id, permBox, r -> permDraw((JSONObject) r));
+        }
+
+        void jobDraw(JSONObject j) {
+            jobBox.removeAllViews();
+            JSONArray jobs = j.optJSONArray("jobs");
+            String[][] o = new String[jobs.length() + 1][];
+            o[0] = new String[]{"auto", "Tự do (bot tự chọn)"};
+            String nm = "Tự do";
+            for (int i = 0; i < jobs.length(); i++) {
+                o[i + 1] = new String[]{jobs.optJSONArray(i).optString(0), jobs.optJSONArray(i).optString(1)};
+                if (o[i + 1][0].equals(j.optString("job"))) {
+                    nm = o[i + 1][1];
+                }
+            }
+            String until = "";
+            if (j.optLong("until") > 0) {
+                java.util.Calendar c = java.util.Calendar.getInstance();
+                c.setTimeInMillis(j.optLong("until"));
+                until = String.format(VI, " (đến %02d:%02d)", c.get(java.util.Calendar.HOUR_OF_DAY), c.get(java.util.Calendar.MINUTE));
+            }
+            LinearLayout c = card();
+            c.addView(text((j.optBoolean("online") ? "Đang: " + j.optString("activity", "—") : "Bot chưa vào game") + "\nViệc giao: " + nm + until, 14, ON, false));
+            final TextView job = select(c, "Việc", "Việc", o, j.optString("job").isEmpty() ? "auto" : j.optString("job"), k -> {
+            });
+            final EditText min = field(c, "Trong (phút, 0 = đến khi đổi)", null, "0", NUM);
+            btns(c, btn("Trả về tự do", null, OUT, () -> act("bot/job", Api.o("id", id, "job", "auto"), "Bot về tự do", x -> jobDraw((JSONObject) x))),
+                    btn("Giao việc", null, FILL, () -> act("bot/job", Api.o("id", id, "job", job.getTag(), "minutes", num(min, 0)), "Đã giao việc, bot đổi việc trong vài giây", x -> jobDraw((JSONObject) x))));
+            add(c, text("Khởi động lại server thì bot về tự do.", 12.5f, SUB, false), 10);
+            jobBox.addView(c);
+            JSONArray once = j.optJSONArray("once");
+            if (once != null && once.length() > 0) {
+                add(jobBox, text("Làm ngay 1 lần", 12.5f, SUB, true), 12);
+                String[][] ob = new String[once.length()][];
+                for (int i = 0; i < once.length(); i++) {
+                    ob[i] = new String[]{once.optJSONArray(i).optString(0), once.optJSONArray(i).optString(1)};
+                }
+                chips(jobBox, ob, "", k -> act("bot/once", Api.o("id", id, "action", k), null, null));
+            }
+        }
+
+        void permDraw(JSONObject r) {
+            permBox.removeAllViews();
+            JSONArray pr = r.optJSONArray("presets");
+            String[][] o = new String[(pr == null ? 0 : pr.length()) + 1][];
+            for (int i = 0; pr != null && i < pr.length(); i++) {
+                o[i] = new String[]{pr.optString(i), pr.optString(i)};
+            }
+            o[o.length - 1] = new String[]{"\u0000reset", "Theo chung hết"};
+            chips(permBox, o, "", k -> {
+                if (k.equals("\u0000reset")) {
+                    act("bot/permreset", Api.o("id", id), "Bot này theo cài đặt chung", x -> permDraw((JSONObject) x));
+                } else {
+                    act("bot/preset", Api.o("id", id, "name", k), "Đã áp mẫu " + k, x -> permDraw((JSONObject) x));
+                }
+            });
+            LinearLayout L = list(S1);
+            JSONArray ps = r.optJSONArray("perms");
+            for (int i = 0; ps != null && i < ps.length(); i++) {
+                final JSONObject p = ps.optJSONObject(i);
+                final String[][] opt = {{"-1", "Theo chung (" + (p.optBoolean("on") ? "được" : "cấm") + ")"}, {"1", "Cho phép"}, {"0", "Cấm"}};
+                String cur = p.isNull("own") || !p.has("own") ? "-1" : p.optBoolean("own") ? "1" : "0";
+                int kind = "-1".equals(cur) ? 0 : "1".equals(cur) ? 1 : 2;
+                final String curF = cur;
+                L.addView(li(null, p.optString("name"), null, tag(opt[kind][1], kind), () -> {
+                    LinearLayout b = list(S1);
+                    final Dialog[] dg = new Dialog[1];
+                    for (final String[] x : opt) {
+                        b.addView(li(null, x[1], null, x[0].equals(curF) ? ic("check", PRI, 20) : null, () -> {
+                            dg[0].dismiss();
+                            act("bot/perm", Api.o("id", id, "k", p.optString("k"), "on", Integer.parseInt(x[0])), "Đã lưu", y -> permDraw((JSONObject) y));
+                        }));
+                    }
+                    dg[0] = sheet(p.optString("name"), b, false);
+                }));
+            }
+            add(permBox, L, 12);
+        }
+    }
+
+    // ---------------------------------------------------------------- AI
+
+    static final class Ai extends Screen {
+        JSONObject d;
+        String tier;
+
+        Ai() {
+            super("more", "AI huấn luyện bot", true);
+        }
+
+        @Override
+        String sub() {
+            return "Bộ não tự học của bot";
+        }
+
+        @Override
+        void build(final LinearLayout m) {
+            m.addView(skeleton(4));
+            get("ai", m, r -> {
+                d = (JSONObject) r;
+                m.removeAllViews();
+                draw(m);
+            });
+        }
+
+        void draw(LinearLayout m) {
+            final JSONArray table = d.optJSONArray("table"), recent = d.optJSONArray("recent"), actions = d.optJSONArray("actions");
+            double avg = 0;
+            for (int i = 0; i < recent.length(); i++) {
+                avg += recent.optJSONArray(i).optDouble(3);
+            }
+            avg = recent.length() > 0 ? avg / recent.length() : 0;
+            grid(m, 2, stat("Trạng thái", d.optBoolean("enabled") ? "Đang học" : "Đã tắt", null), stat("Lượt đã học", fmt(d.optDouble("episodes")), null),
+                    stat("Bậc đã gặp", String.valueOf(table.length()), null), stat("Thưởng TB gần đây", String.format(VI, "%.2f", avg), null));
+
+            sec(m, "Điều khiển");
+            LinearLayout c = card();
+            final CheckBox on = check(c, "Bật AI (tắt: bot chọn việc ngẫu nhiên)", d.optBoolean("enabled"));
+            final SeekBar[] sb = new SeekBar[2];
+            final double[] val = {d.optDouble("epsilon"), d.optDouble("alpha")};
+            String[] lb = {"Khám phá ε", "Tốc độ học α"};
+            final int[][] rg = {{0, 50}, {2, 80}};
+            for (int i = 0; i < 2; i++) {
+                final int k = i;
+                final TextView t = add(c, text("", 13.5f, ON, true), 12);
+                sb[i] = new SeekBar(a);
+                sb[i].setMax(rg[i][1] - rg[i][0]);
+                sb[i].setProgress((int) Math.round(val[i] * 100) - rg[i][0]);
+                sb[i].setProgressTintList(android.content.res.ColorStateList.valueOf(PRI));
+                sb[i].setThumbTintList(android.content.res.ColorStateList.valueOf(PRI));
+                final String name = lb[i];
+                t.setText(String.format(VI, "%s: %.2f", name, val[i]));
+                sb[i].setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                    public void onProgressChanged(SeekBar s, int p, boolean u) {
+                        val[k] = (p + rg[k][0]) / 100.0;
+                        t.setText(String.format(VI, "%s: %.2f", name, val[k]));
+                    }
+
+                    public void onStartTrackingTouch(SeekBar s) {
+                    }
+
+                    public void onStopTrackingTouch(SeekBar s) {
+                    }
+                });
+                add(c, sb[i], 4);
+            }
+            add(c, text("ε: phần số lần thử ngẫu nhiên (nên 0,02 - 0,1). α: mức tin kết quả mới (cao: đổi nhanh, dễ dao động).", 12.5f, SUB, false), 10);
+            btns(c, btn("Học lại", null, DANGER, () -> confirm("Học lại từ đầu?", "Xoá hết kinh nghiệm AI đã học.", "Xoá", true,
+                    () -> act("ai/reset", new JSONObject(), "Đã xoá, AI học lại từ đầu", r -> a.reload()))),
+                    btn("Lưu", null, FILL, () -> act("ai/set", Api.o("enabled", on.isChecked(), "epsilon", val[0], "alpha", val[1]), "Đã lưu", r -> a.reload())));
+            m.addView(c);
+
+            sec(m, "Phần thưởng gần đây");
+            LinearLayout rc = card();
+            if (recent.length() == 0) {
+                rc.addView(empty("Chưa có lượt nào (mỗi lượt cần bot làm 1 việc ít nhất 1 phút)"));
+            } else {
+                double mx = 1e-9;
+                for (int i = 0; i < recent.length(); i++) {
+                    mx = Math.max(mx, Math.abs(recent.optJSONArray(i).optDouble(3)));
+                }
+                LinearLayout bars = row();
+                bars.setGravity(Gravity.BOTTOM);
+                for (int i = 0; i < recent.length(); i++) {
+                    double v = recent.optJSONArray(i).optDouble(3);
+                    View bar = new View(a);
+                    bar.setBackground(shape(v > 0 ? OK : BAD, 2));
+                    LinearLayout.LayoutParams l = lp(0, Math.max(dp(3), (int) (dp(100) * Math.abs(v) / mx)), 1);
+                    l.leftMargin = dp(1);
+                    bars.addView(bar, l);
+                }
+                rc.addView(bars, new LinearLayout.LayoutParams(W, dp(100)));
+                add(rc, text("Mỗi cột 1 lượt; xanh có lời, đỏ chết nhiều / không được gì.", 12.5f, SUB, false), 8);
+            }
+            m.addView(rc);
+
+            sec(m, "Bậc sức mạnh");
+            LinearLayout L = list(S1);
+            for (int i = 0; i < table.length(); i++) {
+                final JSONObject r = table.optJSONObject(i);
+                JSONArray n = r.optJSONArray("n");
+                long tot = 0;
+                for (int k = 0; n != null && k < n.length(); k++) {
+                    tot += n.optLong(k);
+                }
+                L.addView(li(lead("cpu"), r.optString("tier"), fmt(tot) + " lượt · chọn: " + actions.optString(r.optInt("best"), "—"), chev(), () -> tier(r)));
+            }
+            if (table.length() == 0) {
+                L.addView(empty("Chưa có bậc nào"));
+            }
+            m.addView(L);
+            add(m, text("Mỗi lần bot đổi việc, AI chấm điểm việc vừa làm: sức mạnh tăng, vàng và ngọc kiếm được mỗi phút, mỗi lần chết bị trừ điểm. Bot chọn việc bằng UCB; bậc mới mượn kinh nghiệm bậc kề bên.",
+                    12.5f, SUB, false), 12);
+        }
+
+        void tier(JSONObject r) {
+            JSONArray actions = d.optJSONArray("actions"), q = r.optJSONArray("q"), n = r.optJSONArray("n");
+            LinearLayout b = col();
+            b.addView(text("Điểm trung bình (số lượt). Đánh dấu: việc AI đang chọn cho bậc này.", 13, SUB, false));
+            double m = 1e-9;
+            for (int i = 0; i < actions.length(); i++) {
+                if (n.optLong(i) > 0) {
+                    m = Math.max(m, Math.abs(q.optDouble(i)));
+                }
+            }
+            LinearLayout c = card();
+            for (int i = 0; i < actions.length(); i++) {
+                LinearLayout h = row();
+                h.addView(line(actions.optString(i), 14, ON, i == r.optInt("best")), lp(0, H, 1));
+                if (i == r.optInt("best")) {
+                    h.addView(tag("đang chọn", 3));
+                }
+                add(c, h, i == 0 ? 0 : 12);
+                if (n.optLong(i) > 0) {
+                    add(c, text(String.format(VI, "%.2f · %d lượt", q.optDouble(i), n.optLong(i)), 12.5f, SUB, false), 2);
+                    add(c, meter((float) (100 * Math.abs(q.optDouble(i)) / m), q.optDouble(i) >= 0 ? OK : BAD), 4);
+                } else {
+                    add(c, text("chưa thử", 12.5f, SUB, false), 2);
+                }
+            }
+            add(b, c, 10);
+            add(b, text("Map luyện tập tốt nhất", 12.5f, SUB, true), 14);
+            LinearLayout mp = list(S2);
+            JSONArray maps = d.optJSONArray("maps");
+            for (int i = 0; maps != null && i < maps.length(); i++) {
+                JSONObject x = maps.optJSONObject(i);
+                if (x.optString("tier").equals(r.optString("tier"))) {
+                    mp.addView(li(lead("map"), x.optString("map"), "điểm " + x.optString("score") + " · " + x.optString("n") + " lượt", null, null));
+                }
+            }
+            if (mp.getChildCount() == 0) {
+                mp.addView(empty("Chưa có map nào cho bậc này"));
+            }
+            add(b, mp, 6);
+            sheet(r.optString("tier"), b, true);
+        }
+    }
+}
