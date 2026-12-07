@@ -608,7 +608,7 @@ public class ClanService {
                 Service.gI().sendThongBao(player, "Tên bang hội không được quá 30 ký tự");
                 return;
             }
-            FlagBag flagBag = FlagBagService.gI().getFlagBag(imgId);
+            FlagBag flagBag = FlagBagService.gI().getFlagForClan(imgId); // chỉ biểu tượng có trong bảng chọn
             if (flagBag != null) {
                 if (flagBag.gold > 0) {
                     if (player.inventory.gold >= flagBag.gold) {
@@ -823,7 +823,7 @@ public class ClanService {
         Clan clan = player.clan;
         if (clan != null && clan.isLeader(player) && imgId != clan.imgId) {
             //sub money
-            FlagBag flagBag = FlagBagService.gI().getFlagBag(imgId);
+            FlagBag flagBag = FlagBagService.gI().getFlagForClan(imgId); // chỉ biểu tượng có trong bảng chọn
 
             if (flagBag != null) {
                 if (flagBag.gold > 0) {
