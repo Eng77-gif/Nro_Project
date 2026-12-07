@@ -2,11 +2,10 @@ package nro.models.npc_list;
 
 import nro.models.clan.Clan;
 import nro.models.clan.ClanMember;
-import nro.models.consts.ConstMob;
 import nro.models.consts.ConstNpc;
 import nro.models.map.Zone;
-import nro.models.mob.Mob;
-import nro.models.mob_bigboss.GauTuongCuop;
+import nro.models.boss.bang_hoi.ClanBoss;
+import nro.models.clan.ClanConfig;
 import nro.models.npc.Npc;
 import nro.models.player.Player;
 import nro.models.server.Client;
@@ -31,21 +30,44 @@ public class GiuMaDauBo extends Npc {
     public void openBaseMenu(Player player) {
         if (canOpenNpc(player)) {
             this.createOtherMenu(player, ConstNpc.BASE_MENU, "Ngươi đang muốn tìm mảnh vỡ và mảnh hồn bông tai Porata trong truyền thuyết, ta sẽ đưa ngươi đến đó ?",
-                    "Khiêu chiến\nBoss", "Điểm danh\n+" + nro.models.clan.ClanConfig.checkin + " Capsule\nBang", "OK", "Cửa Hàng\nBang hội", "Đóng");
+                    "Khiêu chiến\nBoss", "Điểm danh\n+" + ClanConfig.checkin + " Capsule\nBang", "OK", "Cửa Hàng\nBang hội", "Đóng");
         }
     }
 
     private static final int MENU_BOSS = 9531;
 
-    /** Thông tin khiêu chiến boss bang như Dũng Phạm; số liệu lấy từ Panel > Bang hội > Cài đặt bang hội. */
+    /** Lần gọi boss tiếp theo của bang hôm nay (0 = lần 1). */
+    private static int usesToday(Clan clan) {
+        long today = java.time.LocalDate.now().toEpochDay();
+        if (clan.bossDay != today) { // shortcut: lượt trong ngày chỉ giữ trong bộ nhớ, khởi động lại server thì tính lại từ đầu
+            clan.bossDay = today;
+            clan.bossUses = 0;
+        }
+        return clan.bossUses;
+    }
+
+    /** Thông tin boss bang như bản chính thức; số liệu lấy từ Panel > Bang hội > Cài đặt bang hội. */
     private void openBossInfo(Player player) {
-        String say = "Thời gian khiêu chiến Boss là " + nro.models.clan.ClanConfig.bossMinutes + " phút."
-                + "\nTop 5 đánh boss +" + nro.models.clan.ClanConfig.bossTop5 + " Capsule Bang"
-                + "\nTop 10 đánh boss +" + nro.models.clan.ClanConfig.bossTop10 + " Capsule Bang"
-                + "\nTop 11 trở lên +" + nro.models.clan.ClanConfig.bossRest + " Capsule Bang"
-                + "\nNgười đánh Boss cuối cùng thưởng thêm " + nro.models.clan.ClanConfig.bossLast + " Capsule Bang"
-                + "\nMở cửa vào ngày " + nro.models.clan.ClanConfig.dayNames() + " hàng tuần.";
-        this.createOtherMenu(player, MENU_BOSS, say, "Miễn phí", "Đóng");
+        StringBuilder say = new StringBuilder("Mỗi ngày Bang hội sẽ được gọi boss " + ClanConfig.bossPerDay + " lần, chỉ bang chủ mới có thể gọi.");
+        for (int i = 0; i < ClanConfig.bosses.length; i++) {
+            ClanConfig.BossCfg c = ClanConfig.bosses[i];
+            say.append("\nLần ").append(i + 1).append(": ").append(c.name).append(" (").append(Util.numberToMoney(c.hp)).append(" HP) - ")
+                    .append(c.gem > 0 ? Util.numberToMoney(c.gem) + " ngọc" : "miễn phí");
+        }
+        say.append("\nThời gian ").append(ClanConfig.bossMinutes).append(" phút, hết giờ boss sẽ bỏ đi.")
+                .append("\nMở vào ").append(ClanConfig.dayNames()).append(" hàng tuần.")
+                .append("\nPhần thưởng: đồ đặc biệt, cải trang của boss, ").append(ClanConfig.bossClanExp).append(" điểm bang hội, Capsule bang (top 5 +")
+                .append(ClanConfig.bossTop5).append(", top 10 +").append(ClanConfig.bossTop10).append(", còn lại +").append(ClanConfig.bossRest)
+                .append(", đánh cuối +").append(ClanConfig.bossLast).append(").");
+        String btn = "Đã hết lượt";
+        if (player.clan != null) {
+            int uses = usesToday(player.clan);
+            if (uses < ClanConfig.bossPerDay) {
+                ClanConfig.BossCfg c = ClanConfig.boss(uses);
+                btn = "Gọi boss\nlần " + (uses + 1) + "\n" + (c.gem > 0 ? Util.numberToMoney(c.gem) + " ngọc" : "Miễn phí");
+            }
+        }
+        this.createOtherMenu(player, MENU_BOSS, say.toString(), btn, "Đóng");
     }
 
     @Override
@@ -66,19 +88,19 @@ public class GiuMaDauBo extends Npc {
                         Service.gI().sendThongBao(player, "Bạn đã nhận Capsule Bang hôm nay rồi.");
                     } else {
                         player.lastClanCheckIn = System.currentTimeMillis();
-                        player.clan.capsuleClan += nro.models.clan.ClanConfig.checkin;
+                        player.clan.capsuleClan += ClanConfig.checkin;
 
                         for (ClanMember cm : player.clan.getMembers()) {
                             if (cm.id == player.id) {
-                                cm.memberPoint += nro.models.clan.ClanConfig.checkin;
-                                cm.clanPoint += nro.models.clan.ClanConfig.checkin;
+                                cm.memberPoint += ClanConfig.checkin;
+                                cm.clanPoint += ClanConfig.checkin;
                                 break;
                             }
                         }
                         player.event.luotNhanCapsuleBang = 0;
                         JSONArray checkNhanQuaData = new JSONArray();
                         checkNhanQuaData.add(0);
-                        Service.gI().sendThongBao(player, "Bạn đã điểm danh và nhận được " + nro.models.clan.ClanConfig.checkin + " Capsule Bang.");
+                        Service.gI().sendThongBao(player, "Bạn đã điểm danh và nhận được " + ClanConfig.checkin + " Capsule Bang.");
                         for (ClanMember cm : player.clan.getMembers()) {
                             Player pl = Client.gI().getPlayer(cm.id);
                             if (pl != null) {
@@ -117,56 +139,51 @@ public class GiuMaDauBo extends Npc {
             return;
         }
         if (!clan.isLeader(player)) {
-            Service.gI().sendThongBao(player, "Chỉ bang chủ mới có quyền khiêu chiến Boss!");
+            Service.gI().sendThongBao(player, "Chỉ bang chủ mới có quyền gọi Boss!");
             return;
         }
-        if (!nro.models.clan.ClanConfig.bossOpenToday()) {
-            Service.gI().sendThongBao(player, "Chỉ mở cửa vào ngày " + nro.models.clan.ClanConfig.dayNames() + " hàng tuần.");
+        if (!ClanConfig.bossOpenToday()) {
+            Service.gI().sendThongBao(player, "Chỉ mở vào " + ClanConfig.dayNames() + " hàng tuần.");
             return;
         }
-        for (Mob m : zone.mobs) {
-            if (m instanceof GauTuongCuop && !m.isDie()) {
-                Service.gI().sendThongBao(player, "Boss đang xuất hiện ở khu này rồi!");
+        ClanBoss live = clan.clanBoss;
+        if (live != null && live.alive()) {
+            Service.gI().sendThongBao(player, "Boss của bang đang xuất hiện, hãy hạ nó trước!");
+            return;
+        }
+        for (Player b : zone.getBossesCopy()) {
+            if (b instanceof ClanBoss cb && cb.alive()) {
+                Service.gI().sendThongBao(player, "Khu này đang có boss bang khác, hãy đổi khu!");
                 return;
             }
         }
-        long today = java.time.LocalDate.now().toEpochDay();
-        if (clan.bossDay != today) { // shortcut: lượt trong ngày chỉ giữ trong bộ nhớ, khởi động lại server thì tính lại từ đầu
-            clan.bossDay = today;
-            clan.bossUses = 0;
-        }
-        if (clan.bossUses >= nro.models.clan.ClanConfig.bossPerDay) {
-            Service.gI().sendThongBao(player, "Hôm nay bang đã hết lượt khiêu chiến Boss miễn phí.");
+        int uses = usesToday(clan);
+        if (uses >= ClanConfig.bossPerDay) {
+            Service.gI().sendThongBao(player, "Hôm nay bang đã gọi boss đủ " + ClanConfig.bossPerDay + " lần.");
             return;
         }
         long membersInZone = clan.membersInGame.stream()
                 .filter(p -> p.zone != null && p.zone.equals(zone))
                 .count();
-        int need = nro.models.clan.ClanConfig.bossMinMembers;
+        int need = ClanConfig.bossMinMembers;
         if (membersInZone < need) {
             Service.gI().sendThongBao(player, "Cần ít nhất " + need + " thành viên bang hội ở khu này!");
             return;
         }
-        clan.bossUses++;
-        Mob mobBase = new Mob();
-        mobBase.tempId = ConstMob.GAU_TUONG_CUOP;
-        mobBase.level = 1;
-        mobBase.id = zone.mobs.stream().mapToInt(m -> m.id).max().orElse(-1) + 1; // id riêng, không trùng quái sẵn có trong khu (client đánh quái theo id)
-        mobBase.location = new nro.models.player.Location();
-        mobBase.location.x = player.location.x + Util.nextInt(-30, 30);
-        mobBase.location.y = player.location.y;
-        mobBase.zone = zone;
-        mobBase.point.setHpFull((int) Math.min(Integer.MAX_VALUE, nro.models.clan.ClanConfig.bossHp));
-        mobBase.point.sethp(mobBase.point.getHpFull());
-        mobBase.pDame = (byte) 50;
-        mobBase.pTiemNang = 0;
-        mobBase.setTiemNang();
-        GauTuongCuop gauTuong = new GauTuongCuop(mobBase);
-        gauTuong.summoned = true;
-        zone.mobs.add(gauTuong);
-        for (Player p : zone.getPlayers()) {
-            Service.gI().loadMob(p, gauTuong);
+        int gem = ClanConfig.boss(uses).gem;
+        if (player.inventory.gem < gem) {
+            Service.gI().sendThongBao(player, "Bạn không đủ ngọc, cần " + Util.numberToMoney(gem) + " ngọc.");
+            return;
         }
-        Service.gI().sendThongBao(player, "Gấu Tướng Cướp đã xuất hiện! Có " + nro.models.clan.ClanConfig.bossMinutes + " phút để hạ nó.");
+        try {
+            new ClanBoss(zone, clan, uses + 1, player.location.x + Util.nextInt(-60, 60)); // tự vào khu qua OtherBossManager
+        } catch (Exception e) {
+            Service.gI().sendThongBao(player, "Không gọi được boss, thử lại sau.");
+            return;
+        }
+        player.inventory.gem -= gem;
+        Service.gI().sendMoney(player);
+        clan.bossUses = uses + 1;
+        Service.gI().sendThongBao(player, ClanConfig.boss(uses).name + " đã xuất hiện! Có " + ClanConfig.bossMinutes + " phút để hạ nó.");
     }
 }

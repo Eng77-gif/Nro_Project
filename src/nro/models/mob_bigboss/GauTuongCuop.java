@@ -17,11 +17,8 @@ public class GauTuongCuop extends Mob {
 
     private long lastAttackTime;
     private final Map<Player, Long> damageMap = new HashMap<>();
-    private final long endTime = System.currentTimeMillis() + nro.models.clan.ClanConfig.bossMinutes * 60_000L;
     private Player lastHitter;
-    private boolean expired, finished;
-    /** Bang chủ gọi ở Giu-ma Đầu Bò: có giới hạn giờ, chết / hết giờ thì gỡ khỏi khu. */
-    public boolean summoned;
+    private boolean finished;
 
     public GauTuongCuop(Mob mob) {
         super(mob);
@@ -33,15 +30,6 @@ public class GauTuongCuop extends Mob {
     @Override
     public void update() {
         if (!this.isDie()) {
-            if (summoned && System.currentTimeMillis() > endTime) { // hết giờ khiêu chiến: boss bỏ đi, không có thưởng
-                expired = true;
-                this.point.sethp(0);
-                for (Player p : this.zone.getPlayers()) {
-                    Service.gI().sendThongBao(p, "Hết giờ khiêu chiến, Gấu Tướng Cướp đã bỏ đi!");
-                }
-                this.setDie();
-                return;
-            }
             this.attack();
         }
     }
@@ -140,25 +128,19 @@ public class GauTuongCuop extends Mob {
                 }
             }
 
-            if (!expired) {
-                rewardContributors();
-            }
-
+            rewardRank(damageMap, lastHitter);
             damageMap.clear();
-            if (summoned) {
-                this.zone.mobs.remove(this);
-            }
         }
 
         super.setDie();
     }
 
     public int getDameAttack() {
-        return (int) Math.min(Integer.MAX_VALUE, nro.models.clan.ClanConfig.bossDame);
+        return 19_999_999;
     }
 
     /** Thưởng như Dũng Phạm: xếp hạng theo sát thương, top 1-5 / 6-10 / 11 trở lên, người đánh cuối thêm thưởng. Capsule vào bang của người đó. */
-    private void rewardContributors() {
+    public static void rewardRank(Map<Player, Long> damageMap, Player lastHitter) {
         if (damageMap.isEmpty()) {
             return;
         }

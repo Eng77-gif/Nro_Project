@@ -50,6 +50,7 @@ public class Clan {
     /** Khiêu chiến boss bang (Giu-ma Đầu Bò): ngày (epochDay) và số lượt đã dùng trong ngày đó. */
     public long bossDay;
     public int bossUses;
+    public volatile nro.models.boss.bang_hoi.ClanBoss clanBoss; // boss bang đang đánh (Giu-ma Đầu Bò)
 
     public long lastTimeOpenDoanhTrai;
     public boolean haveGoneDoanhTrai;
