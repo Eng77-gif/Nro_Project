@@ -270,6 +270,38 @@ body{background:radial-gradient(ellipse at 90% 0%,color-mix(in srgb,var(--acc2) 
 .be .grid{grid-template-columns:1fr 1fr}.be .grid>label:has(textarea){grid-column:1/-1}
 .be>.box{scroll-margin-top:118px}
 }
+
+/* ứng dụng Android */
+html.app #top,html.app #nav{display:none!important}
+html.app #app{display:block}
+html.app #appbar{position:sticky;top:0;z-index:46;display:flex;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 8px 8px;background:var(--panel);border-bottom:1px solid var(--line)}
+html.app .ab-title{flex:1;min-width:0;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:4px}
+html.app .ab-btn{min-height:44px;min-width:44px;padding:0;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:50%;color:var(--text)}
+html.app .ab-btn:active{background:var(--panel2)}html.app .ab-btn svg{width:22px;height:22px}
+html.app .ab-btn[aria-label="Quay lại"] svg{transform:scaleX(-1)}
+html.app .ab-logo{width:36px;height:36px;border-radius:11px;background:var(--grad);display:flex;align-items:center;justify-content:center;font-size:7px;color:#5a2d00;margin-left:6px}
+html.app #subtabs{position:sticky;top:calc(60px + env(safe-area-inset-top));z-index:44;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:10px 12px;background:var(--bg)}
+html.app #subtabs::-webkit-scrollbar{display:none}html.app #subtabs a{flex:none;padding:10px 16px;font-size:14px}
+html.app #tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--panel);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+html.app #tabbar a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;color:var(--mute);text-decoration:none;font-size:11px;border-radius:12px}
+html.app #tabbar a i{display:flex;height:24px;align-items:center}html.app #tabbar a.on{color:var(--acc);background:var(--panel2)}
+html.app body{padding-bottom:calc(72px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+html.app main{padding:14px 12px 24px}
+html.app input,html.app select,html.app textarea{font-size:16px;min-height:44px}html.app button{min-height:44px}
+.ah-hero{border-radius:20px;padding:22px 20px;background:var(--grad);color:#2b1600;margin-bottom:12px}
+.ah-hero small{font-size:11px;letter-spacing:1.5px;font-weight:700;opacity:.75}.ah-hero h2{margin:4px 0 6px;font-size:26px!important;color:#2b1600}
+.ah-hero p{margin:0;font-size:14px;display:flex;align-items:center;gap:6px}.ah-hero .dot{width:8px;height:8px;border-radius:50%;background:#167753;display:inline-block}
+.ah-search{width:100%;display:flex;align-items:center;gap:10px;justify-content:flex-start;min-height:50px;border-radius:14px;background:var(--panel);border:1px solid var(--line);color:var(--mute);font-size:15px;padding:0 16px}
+.ah-search svg{width:20px;height:20px}
+.ah-g{color:var(--mute);font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin:20px 4px 8px}
+.ah-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ah-tile{display:flex;flex-direction:column;gap:10px;padding:14px;min-height:104px;border-radius:16px;background:var(--panel);border:1px solid var(--line);color:var(--text);text-decoration:none}
+.ah-tile:active{transform:scale(.98);background:var(--panel2)}.ah-tile i{font-style:normal}.ah-tile i img,.ah-tile i svg{width:32px;height:32px}
+.ah-tile b{display:block;font-size:15px}.ah-tile small{display:block;color:var(--mute);font-size:11.5px;line-height:1.35;margin-top:3px}
+.ah-pins{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}.ah-pins a{flex:none;display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--text);text-decoration:none;font-size:14px}
+.ah-pins i svg,.ah-pins i img{width:20px;height:20px}
+.ah-foot{display:grid;gap:10px}.ah-foot button{width:100%;min-height:48px}
+@media(min-width:700px){.ah-grid{grid-template-columns:repeat(3,1fr)}}
 </style>
 <style>.nro-art{width:1.45em;height:1.45em;vertical-align:middle;object-fit:contain;flex:none}#nav a i,#tabbar a i{display:inline-flex;align-items:center;justify-content:center}#nav a i .nro-art,#tabbar a i .nro-art{width:26px;height:26px;max-width:none}#nav a i:has(.nro-art){min-width:26px}</style></head>
 <body>
@@ -368,15 +400,15 @@ function buildNav(){if(innerWidth<760)$('#nav').classList.add('hide');let h='<h1
 /* thanh dưới cho điện thoại: 4 trang hay dùng + "Thêm" mở lưới tất cả trang */
 const TABS=[['dash','📊','Tổng quan'],['players','👤','Người chơi'],['items','🎒','Vật phẩm'],['events','🎉','Sự kiện']];
 function tabList(){const pins=getPins().filter(k=>PAGES.some(x=>x[0]===k)).slice(0,3);const def=TABS.filter(t=>!pins.includes(t[0]));return [...pins.map(k=>[k,'',pageName(k)]),...def].slice(0,3)}
-function buildTabbar(){$('#tabbar').innerHTML='<a href="#" onclick="openPalette();return false"><i>'+uiIcon('search')+'</i>Tìm</a>'+tabList().map(t=>`<a href="#${t[0]}" data-t="${t[0]}"><i>${uiIcon(t[0])}</i>${t[2]}</a>`).join('')+'<a href="#" id="more" onclick="$(\'#nav\').classList.toggle(\'hide\');markTab();return false"><i>'+uiIcon('menu')+'</i>Thêm</a>';
+function buildTabbar(){if(APP)return appBar((location.hash||'#home').slice(1));$('#tabbar').innerHTML='<a href="#" onclick="openPalette();return false"><i>'+uiIcon('search')+'</i>Tìm</a>'+tabList().map(t=>`<a href="#${t[0]}" data-t="${t[0]}"><i>${uiIcon(t[0])}</i>${t[2]}</a>`).join('')+'<a href="#" id="more" onclick="$(\'#nav\').classList.toggle(\'hide\');markTab();return false"><i>'+uiIcon('menu')+'</i>Thêm</a>';
   $('#tabbar').querySelectorAll('a[data-t]').forEach(a=>a.addEventListener('click',()=>$('#nav').classList.add('hide')));markTab()}
-function markTab(){const p=(location.hash||'#dash').slice(1),navOpen=!$('#nav').classList.contains('hide');
+function markTab(){if(APP)return;const p=(location.hash||'#dash').slice(1),navOpen=!$('#nav').classList.contains('hide');
   document.querySelectorAll('#tabbar a').forEach(a=>a.classList.toggle('on',a.id==='more'?navOpen:!navOpen&&a.dataset.t===p));const mo=document.getElementById('more');if(mo&&!navOpen&&!tabList().some(t=>t[0]===p))mo.classList.add('on')}
 const PAGE_DESC={notify:'Gửi thông báo toàn server và tặng quà cho người chơi.',maint:'Bảo trì, lưu dữ liệu và khởi động lại máy chủ.',logs:'Nhật ký console của máy chủ, tự làm mới.',chatlog:'Chat thế giới và thông báo server đã ghi lại.',audit:'Lịch sử thao tác trên panel.',config:'Các cấu hình trong Config.properties.',bots:'Tài khoản bot, trạng thái và việc đang làm.',ai:'Bộ não tự học chọn việc cho bot.',accounts:'Tài khoản đăng nhập, số dư và quyền admin.',tops:'Bảng xếp hạng sức mạnh, sự kiện và nạp.',clans:'Danh sách bang hội trên máy chủ.',items:'Mẫu vật phẩm, chỉ số mặc định và mô tả.',giftcode:'Tạo, sửa và xoá giftcode.',shop:'Cửa hàng của các NPC.',kygui:'Vật phẩm đang ký gửi.',badges:'Danh hiệu, hiệu ứng và chỉ số.',radar:'Thẻ radar: số mảnh, aura và chỉ số từng cấp.',fx:'Hiệu ứng và aura trong data.',looks:'Đeo lưng và thú cưỡi, kiểm tra hình.',admin:'Lệnh admin dùng trong game.',maps:'Bản đồ, NPC và người đang có mặt.',events:'Sự kiện theo mùa: bật / tắt, lịch, giả lập ngày.',evshop:'Đổi quà sự kiện.',eventtops:'Đua top sự kiện và phần thưởng.',bossrw:'Phần thưởng khi hạ boss.',webposts:'Bài diễn đàn và phiếu tố cáo / báo lỗi / góp ý từ trang web người chơi.',webtopup:'Yêu cầu nạp chuyển khoản và thẻ cào từ trang web người chơi.',pets:'Đệ tử của các tài khoản: loại đệ, hành tinh, sức mạnh, chỉ số gốc, chiêu và đồ đang mặc.',nrsd:'Kết quả các trận Ngọc Rồng Sao Đen và Giải Ngọc Rồng Sao Đen Đặc Biệt.',mobs:'Mẫu quái trên máy chủ.',db:'Xem và sửa trực tiếp bảng dữ liệu.',health:'Dò lỗi dữ liệu: icon, part, chỉ số...',napthe:'Lịch sử nạp thẻ.',sql:'Chạy câu lệnh SQL.'};
 /* trang còn dùng tiêu đề <h2> kiểu cũ: đổi thành khối tiêu đề V4 (nhóm, tên, mô tả, biểu tượng) như trang Người chơi */
 function decorateHead(p){const m=$('#main');const h=m&&m.firstElementChild;if(!h||h.tagName!=='H2')return;let g='';for(const x of PAGES){if(x[0]==='g')g=x[1];else if(x[0]===p)break}
   const d=document.createElement('div');d.className='people-heading';d.innerHTML=`<div><div class="eyebrow">${esc(g.toUpperCase())}</div><h2>${h.innerHTML}</h2>${PAGE_DESC[p]?`<p>${esc(PAGE_DESC[p])}</p>`:''}</div><span class="heading-icon">${uiIcon(p)}</span>`;h.replaceWith(d);addPinBtn(p)}
-function pageName(p){const x=PAGES.find(x=>x[0]===p);return x?x[1]:'Tổng quan'}
+function pageName(p){if(p==='home')return 'Trang chủ';const x=PAGES.find(x=>x[0]===p);return x?x[1]:'Tổng quan'}
 async function refreshTop(){try{const [s,v]=await Promise.all([api('stats'),api('server')]);
   $('#top').innerHTML=`<button id="menu" aria-label="Mở menu" onclick="$('#nav').classList.toggle('hide')">${uiIcon('menu')}</button><div class="top-heading">Không gian quản trị <span>/</span> <b>${esc(s.server)}</b></div><span id="ptitle">${esc(pageName((location.hash||'#dash').slice(1)))}</span><span class="sp"></span><button class="qs-btn" onclick="openPalette()" title="Tìm nhanh mục, người chơi, vật phẩm (Ctrl+K)">🔍<span class="qs-label"> Tìm nhanh</span><kbd>Ctrl K</kbd></button><span class="pill"><span class="dot"></span>${fmt(s.online)} online</span><span class="pill top-event">${uiIcon('event')} ${v.event?esc(v.event):'Chưa có sự kiện'}</span><span class="pill top-signature" title="Chữ ký máy chủ">${esc(v.signature)}</span><button class="top-theme" aria-label="Đổi giao diện sáng / tối" title="Đổi sáng / tối" onclick="toggleTheme()">${uiIcon('moon')}</button><span class="top-avatar" aria-label="Panel quản trị" title="Java ${esc(v.java)} · data v${esc(v.vsData)} · item v${esc(v.vsItem)}">AD</span>`;
   window._online=(window._online||[]).concat([{t:Date.now(),n:s.online}]).slice(-120);drawChart()}catch(e){}}
@@ -391,7 +423,7 @@ let logTimer=null;
 function beNav(){if(innerWidth>760)return;const be=document.querySelector('#main .be');if(!be)return;const bx=[...be.children].filter(x=>x.classList.contains('box'));if(bx.length<2)return;
   let nav=be.previousElementSibling;if(!nav||!nav.classList.contains('be-nav')){nav=document.createElement('div');nav.className='be-nav';be.before(nav)}
   const lb=bx.map((b,i)=>{const h=b.querySelector('h4'),t=h?h.textContent.split(' — ')[0].trim():'';return t?t.charAt(0)+t.slice(1).toLowerCase():['Danh sách','Chi tiết','Sửa'][i]}),key=lb.join('|');
-  nav.style.top=(($('#top')||{}).offsetHeight||0)+'px';if(nav.dataset.k===key)return;nav.dataset.k=key;
+  nav.style.top=(APP?((document.getElementById('appbar')||{}).offsetHeight||0)+((document.getElementById('subtabs')||{}).offsetHeight||0):(($('#top')||{}).offsetHeight||0))+'px';if(nav.dataset.k===key)return;nav.dataset.k=key;
   nav.innerHTML=lb.map((t,i)=>`<button type="button" data-bx="${i}">${esc(t)}</button>`).join('');
   nav.querySelectorAll('[data-bx]').forEach(b=>b.onclick=()=>{const x=[...be.children].filter(y=>y.classList.contains('box'))[+b.dataset.bx];if(x)x.scrollIntoView({behavior:'smooth'})});beNavOn()}
 function beNavOn(){const nav=document.querySelector('#main .be-nav'),be=document.querySelector('#main .be');if(!nav||!be)return;const bx=[...be.children].filter(x=>x.classList.contains('box')),y=nav.getBoundingClientRect().bottom+20;
@@ -403,7 +435,7 @@ function beNavOn(){const nav=document.querySelector('#main .be-nav'),be=document
   if(i===0&&e.target.closest('.bl button'))go(1);else if(i===1&&e.target.closest('.shg button')&&bx[2])go(2)})}
 async function route(){
   clearInterval(logTimer);routeGen++;IE.length=0;const p=(location.hash||'#dash').slice(1);
-  document.querySelectorAll('nav a[data-p]').forEach(a=>a.classList.toggle('on',a.dataset.hub?a.dataset.hub.split(' ').includes(p):a.dataset.p===p));drawSubtabs(p);
+  document.querySelectorAll('nav a[data-p]').forEach(a=>a.classList.toggle('on',a.dataset.hub?a.dataset.hub.split(' ').includes(p):a.dataset.p===p));drawSubtabs(p);appBar(p);
   $('#nav').classList.toggle('hide',innerWidth<760||$('#nav').classList.contains('hide'));markTab();const pt=document.getElementById('ptitle');if(pt)pt.textContent=pageName(p);scrollTo(0,0);
   const f=window['page_'+p]||page_dash;$('#main').innerHTML='<div class="mute">Đang tải…</div>';
   try{await f();decorateHead(p)}catch(e){if(!e.stale)$('#main').innerHTML=`<div class="card">${esc(e.message)}</div>`}}
@@ -2226,6 +2258,27 @@ function brRight(){const x=BR.sel;if(!x){$('#brr').innerHTML='<h4>DÒNG ĐANG CH
   const reload=async()=>{BRW=await api('bossrewards');const b=$('#r1')?$('#r1').value.trim():'';if(BR.k==='b:'&&b)BR.k='b:'+b;brList();brOpen(BR.k)};
   $('#rs').onclick=()=>act(()=>api('bossreward/save',{id:x.id,tier:+$('#r0').value,boss:$('#r1').value,item_id:+$('#r2').value,qty_min:+$('#r3').value,qty_max:+$('#r4').value,rate:+$('#r5').value,hsd_days:$('#r6').value,perm_rate:+$('#r7').value})).then(r=>{if(r){if(x.id)BR.sel={...x,id:x.id};else BR.sel=null;reload().then(()=>{if(BR.sel)BR.sel={...BRW.rows.find(y=>y.id===x.id)};brRight()})}});
   if($('#rdel'))$('#rdel').onclick=()=>{if(confirm('Xóa dòng thưởng này?'))act(()=>api('bossreward/delete',{id:x.id})).then(()=>{BR.sel=null;reload()})};$('#rcan').onclick=()=>{BR.sel=null;brRight()}}
+
+/* ---------- ứng dụng Android (APK NRO Panel: user agent có NROPanelApp, hoặc mở ?app) ----------
+   giao diện riêng: thanh ứng dụng có nút quay lại, trang chủ dạng lưới mục lớn, thẻ con cuộn ngang, thanh dưới cố định */
+const APP=/NROPanelApp/.test(navigator.userAgent)||new URLSearchParams(location.search).has('app');
+if(APP){document.documentElement.classList.add('app');if(!location.hash)history.replaceState(null,'','#home')}
+const APP_TABS=[['home','Trang chủ'],['players','Người chơi'],['@search','Tìm'],['events','Sự kiện'],['maint','Hệ thống']];
+function appBar(p){if(!APP)return;let b=document.getElementById('appbar');
+  if(!b){b=document.createElement('header');b.id='appbar';document.getElementById('app').prepend(b)}
+  const home=p==='home';
+  b.innerHTML=`${home?'<span class="ab-logo"><span>★★★★</span></span>':`<button class="ab-btn" aria-label="Quay lại" onclick="appBack()">${uiIcon('arrow')}</button>`}<b class="ab-title">${esc(home?'NRO Panel':pageName(p))}</b><button class="ab-btn" aria-label="Tải lại" onclick="route()">${uiIcon('refresh')}</button><button class="ab-btn" aria-label="Đổi sáng / tối" onclick="toggleTheme()">${uiIcon('moon')}</button>`;
+  $('#tabbar').innerHTML=APP_TABS.map(([k,l])=>k==='@search'?`<a href="#" onclick="openPalette();return false"><i>${uiIcon('search')}</i>${l}</a>`:`<a href="#${k}" class="${(k==='home'?home:(hubOf(k)||[0,[k]])[1].includes(p))?'on':''}"><i>${uiIcon(k==='home'?'dash':k)}</i>${l}</a>`).join('')}
+function appBack(){if(history.length>1)history.back();else location.hash='#home'}
+async function page_home(){
+  let s={},v={};try{[s,v]=await Promise.all([api('stats'),api('server')])}catch(e){}
+  const pins=getPins().filter(k=>PAGES.some(x=>x[0]===k));let h=`<section class="ah-hero"><div><small>MÁY CHỦ</small><h2>${esc(s.server||'NRO')}</h2><p><span class="dot"></span>${fmt(s.online||0)} người online${v.event?' · '+esc(v.event):''}</p></div></section>`;
+  h+=`<button class="ah-search" onclick="openPalette()">${uiIcon('search')}<span>Tìm mục, người chơi, vật phẩm…</span></button>`;
+  if(pins.length)h+=`<div class="ah-g">Đã ghim</div><div class="ah-pins">${pins.map(k=>`<a href="#${k}"><i>${uiIcon(k)}</i>${esc(pageName(k))}</a>`).join('')}</div>`;
+  for(const x of HUBS){if(x[0]==='g'){h+=`<div class="ah-g">${esc(x[1])}</div>`;continue}
+    const k=x[1][0];h+=`<a class="ah-tile" href="#${k}"><i>${uiIcon(k)}</i><span><b>${esc(x[0])}</b>${x[1].length>1?`<small>${esc(x[1].map(pageName).join(' · '))}</small>`:''}</span></a>`}
+  h+=`<div class="ah-g">Tài khoản</div><div class="ah-foot">${window.NROApp?'<button onclick="NROApp.changeServer()">Đổi máy chủ</button>':''}<button class="d" onclick="logout()">Đăng xuất</button></div>`;
+  $('#main').innerHTML=`<div class="ah">${h.replace(/(<div class="ah-g">[^<]*<\/div>)((?:<a class="ah-tile"[\s\S]*?<\/a>)+)/g,'$1<div class="ah-grid">$2</div>')}</div>`}
 
 /* ---------- khởi động ---------- */
 api('me').then(()=>{$('#app').hidden=false;buildNav();route()}).catch(()=>{});
