@@ -15,7 +15,6 @@ import nro.models.player.Player;
 import nro.models.services.InventoryService;
 import nro.models.services.ItemService;
 import nro.models.services.Service;
-import nro.models.services_func.Trade;
 import nro.models.shop.ItemShop;
 import nro.models.shop.Shop;
 import nro.models.shop.ShopService;
@@ -24,7 +23,7 @@ import nro.models.utils.Util;
 
 /**
  * Panchy ở Lãnh địa Bang Hội (như Dũng Phạm): cửa hàng Biểu tượng + Bùa bang trả bằng capsule bang của mình,
- * rương bang hội chung (cất / lấy, mở thêm ô bằng ngọc + capsule bang).
+ * mở rộng rương bang hội (Rương đồ ở Lãnh địa Bang Hội chỉ chứa biểu tượng bang, mở thêm ô bằng ngọc + capsule bang).
  */
 public class Panchy extends Npc {
 
@@ -68,8 +67,8 @@ public class Panchy extends Npc {
             this.createOtherMenu(player, ConstNpc.IGNORE_MENU, "Cậu cần vào bang hội mới mua được đồ ở chỗ tôi.", "Đóng");
             return;
         }
-        this.createOtherMenu(player, ConstNpc.BASE_MENU, "Xin chào! Cậu muốn mua gì?\nCậu đang có " + Util.numberToMoney(cm.memberPoint) + " Capsule Bang.",
-                "Cửa hàng", "Rương\nbang hội", "Cất đồ\nvào rương", "Mở thêm\nô rương", "Đóng");
+        this.createOtherMenu(player, ConstNpc.BASE_MENU, "Chào cưng, tôi là Panchy\nTôi có thể giúp gì cho cưng?",
+                "Cửa hàng\nBiểu tượng\nbang", "Cửa hàng\nBùa\nbang", "Mở rộng\nrương\nbang hội", "OK");
     }
 
     @Override
@@ -87,10 +86,9 @@ public class Panchy extends Npc {
             return;
         }
         switch (select) {
-            case 0 -> openShop(player);
-            case 1 -> openBox(player);
-            case 2 -> openPut(player);
-            case 3 -> {
+            case 0 -> openShop(player, false);
+            case 1 -> openShop(player, true);
+            case 2 -> {
                 ClanBox box = ClanBox.of(player.clan);
                 if (box == null) {
                     Service.gI().sendThongBao(player, "Rương bang đang lỗi, thử lại sau.");
@@ -114,15 +112,20 @@ public class Panchy extends Npc {
         return is;
     }
 
-    public static void openShop(Player player) {
+    public static void openShop(Player player, boolean charm) {
         Shop shop = new Shop();
         shop.id = -1;
         shop.tagName = SHOP;
-        TabShop flags = new TabShop();
-        flags.shop = shop;
-        flags.name = "Biểu\ntượng";
-        for (int[] f : FLAGS) {
-            flags.itemShops.add(item(flags, f[0], f[1]));
+        if (!charm) {
+            TabShop flags = new TabShop();
+            flags.shop = shop;
+            flags.name = "Biểu\ntượng";
+            for (int[] f : FLAGS) {
+                flags.itemShops.add(item(flags, f[0], f[1]));
+            }
+            shop.tabShops.add(flags);
+            ShopService.gI().openCustomSpecShop(player, shop);
+            return;
         }
         TabShop charms = new TabShop();
         charms.shop = shop;
@@ -135,7 +138,6 @@ public class Panchy extends Npc {
             }
             charms.itemShops.add(is);
         }
-        shop.tabShops.add(flags);
         shop.tabShops.add(charms);
         ShopService.gI().openCustomSpecShop(player, shop);
     }
@@ -181,7 +183,7 @@ public class Panchy extends Npc {
         if (charm >= 0) {
             player.charms.addTimeCharms(charm, 60);
             Service.gI().sendThongBao(player, "Đã dùng " + ItemService.gI().getTemplate(tempId).name + " 1 giờ.");
-            openShop(player);
+            openShop(player, true);
         } else {
             InventoryService.gI().addItemBag(player, ItemService.gI().createNewItem((short) tempId));
             InventoryService.gI().sendItemBags(player);
@@ -190,14 +192,14 @@ public class Panchy extends Npc {
         player.clan.update();
     }
 
-    private static void openBox(Player player) {
+    public static void openBox(Player player) {
         ClanBox box = ClanBox.of(player.clan);
         if (box == null) {
             Service.gI().sendThongBao(player, "Rương bang đang lỗi, thử lại sau.");
             return;
         }
         if (box.items.isEmpty()) {
-            Service.gI().sendThongBao(player, "Rương bang hội đang trống (" + box.slots(player.clan) + " ô). Chọn Cất đồ vào rương để cất.");
+            Service.gI().sendThongBao(player, "Rương bang hội đang trống (" + box.slots(player.clan) + " ô). Chọn Cất biểu tượng để cất.");
             return;
         }
         synchronized (box) {
@@ -205,12 +207,20 @@ public class Panchy extends Npc {
         }
     }
 
+    /** Rương bang chỉ chứa biểu tượng bang (các món bán ở Panchy). */
     private static boolean canPut(Item it) {
-        return it != null && it.isNotNullItem() && it.template.id != 570 && !Trade.isItemCannotTran(it)
-                && it.itemOptions.stream().noneMatch(o -> o.optionTemplate.id == 232); // đồ có lượt giao dịch: không cho qua rương
+        if (it == null || !it.isNotNullItem()) {
+            return false;
+        }
+        for (int[] f : FLAGS) {
+            if (f[0] == it.template.id) {
+                return true;
+            }
+        }
+        return false;
     }
 
-    private static void openPut(Player player) {
+    public static void openPut(Player player) {
         List<Item> list = new ArrayList<>();
         for (Item it : player.inventory.itemsBag) {
             if (canPut(it)) {
@@ -218,11 +228,11 @@ public class Panchy extends Npc {
             }
         }
         if (list.isEmpty()) {
-            Service.gI().sendThongBao(player, "Hành trang không có đồ nào cất được (đồ không giao dịch được thì không cất vào rương bang).");
+            Service.gI().sendThongBao(player, "Hành trang không có biểu tượng bang nào để cất.");
             return;
         }
         PUT.put(player.id, list);
-        ShopService.gI().openItemBox(player, BOX_PUT, list, "Cất vào\nrương bang", "Hành trang");
+        ShopService.gI().openItemBox(player, BOX_PUT, list, "Cất biểu\ntượng bang", "Hành trang");
     }
 
     /** Giao diện rương: type 0 = nhận (lấy ra / cất vào món index), 2 = nhận hết; xoá không cho. */
@@ -280,7 +290,7 @@ public class Panchy extends Npc {
         String name = it.template.name; // removeItemBag xoá template của món trong hành trang
         synchronized (box) {
             if (box.items.size() >= box.slots(player.clan)) {
-                Service.gI().sendThongBao(player, "Rương bang đã đầy (" + box.slots(player.clan) + " ô). Gặp Panchy để mở thêm ô.");
+                Service.gI().sendThongBao(player, "Rương bang đã đầy (" + box.slots(player.clan) + " ô). Gặp Panchy để mở rộng rương.");
                 return;
             }
             Item copy = ItemService.gI().createNewItem((short) it.template.id, it.quantity);
