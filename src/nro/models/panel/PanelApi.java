@@ -253,6 +253,8 @@ public class PanelApi {
             case "box/delete" -> boxDelete(b);
             case "nrsd/page" -> nrsdPage(q);
             case "pets/page" -> petsPage(q);
+            case "pet/get" -> petGet(lng(q.get("id")));
+            case "pet/save" -> petSave(b);
             case "web/posts/page" -> webPosts(q);
             case "web/post" -> webPost(intv(q.get("id")));
             case "web/post/reply" -> webReply(b);
@@ -1773,6 +1775,153 @@ public class PanelApi {
     }
 
     /** Đệ tử của các tài khoản: người đang online lấy dữ liệu trực tiếp, còn lại đọc cột pet trong database. */
+    private static Player petOwnerOnline(long pid) {
+        Player on = Client.gI().getPlayerByID((int) pid);
+        return on != null ? on : nro.models.Bot.BotWorld.gI().find(pid);
+    }
+
+    /** Chỉ số gốc + chiêu của đệ: ô 1-5 là ô gốc (đệ dùng theo ô), từ ô 6 là chiêu thêm kiểu boss. */
+    private Object petGet(long pid) throws Exception {
+        Map<String, Object> r = new LinkedHashMap<>();
+        List<int[]> sk = new ArrayList<>();
+        Player on = petOwnerOnline(pid);
+        if (on != null && on.pet != null) {
+            nro.models.player.NPoint n = on.pet.nPoint;
+            r.put("online", true);
+            r.put("type", (int) on.pet.typePet);
+            long[] v = {n.limitPower, n.power, n.tiemNang, n.stamina, n.maxStamina, n.hpg, n.mpg, n.dameg, n.defg, n.critg};
+            r.put("stats", v);
+            for (nro.models.skill.Skill k : new ArrayList<>(on.pet.playerSkill.skills)) {
+                sk.add(k == null || k.skillId == -1 || k.template == null ? new int[]{-1, 0} : new int[]{k.template.id, k.point});
+            }
+        } else {
+            List<Map<String, Object>> rs = rows("select pet from player where id=?", pid);
+            JsonArray a = rs.isEmpty() ? null : arr(str(rs.get(0).get("pet")));
+            if (a == null || a.size() < 4) {
+                throw new IllegalArgumentException("Nhân vật này chưa có đệ tử");
+            }
+            r.put("online", false);
+            r.put("type", arr(a.get(0).getAsString()).get(0).getAsInt());
+            JsonArray st = arr(a.get(1).getAsString());
+            long[] v = new long[10];
+            for (int i = 0; i < 10; i++) {
+                v[i] = st.get(i).getAsLong();
+            }
+            r.put("stats", v);
+            JsonArray sks = arr(a.get(3).getAsString());
+            for (int i = 0; sks != null && i < sks.size(); i++) {
+                JsonArray x = arr(sks.get(i).getAsString());
+                int id = x.get(0).getAsInt(), lv = x.get(1).getAsInt();
+                sk.add(id < 0 || lv <= 0 ? new int[]{-1, 0} : new int[]{id, lv});
+            }
+        }
+        r.put("skills", sk);
+        return r;
+    }
+
+    private static final String[] PET_STAT = {"limitPower", "power", "tiemNang", "stamina", "maxStamina", "hpg", "mpg", "dameg", "defg", "critg"};
+
+    private Object petSave(Map<String, Object> b) throws Exception {
+        long pid = lng(b.get("id"));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> st = (Map<String, Object>) b.getOrDefault("stats", Map.of());
+        long[] v = new long[10];
+        boolean[] has = new boolean[10];
+        for (int i = 0; i < 10; i++) {
+            Object x = st.get(PET_STAT[i]);
+            if (x != null && !String.valueOf(x).isBlank()) {
+                long n = Math.max(0, lng(x));
+                // giới hạn theo kiểu dữ liệu lúc nạp đệ (byte / short / int), tránh hỏng dữ liệu khi đăng nhập
+                n = switch (i) {
+                    case 0 -> Math.min(127, n);
+                    case 3, 4 -> Math.min(Short.MAX_VALUE, n);
+                    case 8 -> Math.min(Integer.MAX_VALUE, n);
+                    case 9 -> Math.min(127, n);
+                    case 5, 6, 7 -> Math.max(1, n);
+                    default -> n;
+                };
+                v[i] = n;
+                has[i] = true;
+            }
+        }
+        List<int[]> sk = null;
+        if (b.get("skills") instanceof List<?> l) {
+            sk = new ArrayList<>();
+            for (Object o : l) {
+                List<?> e = (List<?>) o;
+                int id = intv(e.get(0)), lv = e.size() > 1 ? intv(e.get(1)) : 1;
+                if (id < 0) {
+                    sk.add(new int[]{-1, 0});
+                    continue;
+                }
+                List<nro.models.skill.Skill> lvls = nro.models.utils.SkillUtil.findSkills(id);
+                if (lvls == null || lvls.isEmpty()) {
+                    throw new IllegalArgumentException("Không có kỹ năng mã " + id);
+                }
+                sk.add(new int[]{id, Math.max(1, Math.min(lvls.size(), lv))});
+            }
+            if (sk.size() > 30) {
+                throw new IllegalArgumentException("Tối đa 30 ô kỹ năng");
+            }
+        }
+        Player on = petOwnerOnline(pid);
+        if (on != null && on.pet != null) {
+            nro.models.player.Pet pet = on.pet;
+            nro.models.player.NPoint n = pet.nPoint;
+            if (has[0]) n.limitPower = (byte) v[0];
+            if (has[1]) n.power = v[1];
+            if (has[2]) n.tiemNang = v[2];
+            if (has[3]) n.stamina = (short) v[3];
+            if (has[4]) n.maxStamina = (short) v[4];
+            if (has[5]) n.hpg = v[5];
+            if (has[6]) n.mpg = v[6];
+            if (has[7]) n.dameg = v[7];
+            if (has[8]) n.defg = v[8];
+            if (has[9]) n.critg = (int) v[9];
+            if (sk != null) {
+                List<nro.models.skill.Skill> list = new ArrayList<>();
+                for (int[] e : sk) {
+                    nro.models.skill.Skill k = e[0] < 0 ? null : nro.models.utils.SkillUtil.createSkill(e[0], e[1]);
+                    list.add(k != null ? k : nro.models.utils.SkillUtil.createSkillLevel0(-1));
+                }
+                int min = pet.typePet == 3 || pet.typePet == 4 || list.size() > 4 ? 5 : 4;
+                while (list.size() < min) {
+                    list.add(nro.models.utils.SkillUtil.createSkillLevel0(-1));
+                }
+                pet.playerSkill.skills = list; // thay cả danh sách, luồng đệ đang duyệt danh sách cũ không bị lỗi
+            }
+            n.calPoint();
+            PlayerDAO.updatePlayer(on);
+            return Map.of("ok", true, "online", true, "note", "Đã lưu, đệ đang online nên áp dụng ngay");
+        }
+        List<Map<String, Object>> rs = rows("select pet from player where id=?", pid);
+        JsonArray a = rs.isEmpty() ? null : arr(str(rs.get(0).get("pet")));
+        if (a == null || a.size() < 4) {
+            throw new IllegalArgumentException("Nhân vật này chưa có đệ tử");
+        }
+        JsonArray stj = arr(a.get(1).getAsString());
+        for (int i = 0; i < 10; i++) {
+            if (has[i]) {
+                stj.set(i, new com.google.gson.JsonPrimitive(v[i]));
+            }
+        }
+        a.set(1, new com.google.gson.JsonPrimitive(stj.toString()));
+        if (sk != null) {
+            int type = arr(a.get(0).getAsString()).get(0).getAsInt();
+            int min = type == 3 || type == 4 || sk.size() > 4 ? 5 : 4;
+            while (sk.size() < min) {
+                sk.add(new int[]{-1, 0});
+            }
+            JsonArray sj = new JsonArray();
+            for (int[] e : sk) {
+                sj.add("[" + e[0] + "," + e[1] + ",0,0]");
+            }
+            a.set(3, new com.google.gson.JsonPrimitive(sj.toString()));
+        }
+        update("update player set pet=? where id=?", a.toString(), pid);
+        return Map.of("ok", true, "online", false, "note", "Đã lưu, áp dụng khi chủ đệ đăng nhập");
+    }
+
     private Object petsPage(Map<String, String> q) throws Exception {
         StringBuilder w = new StringBuilder("from player p where p.pet is not null and p.pet like '[%' and length(p.pet) > 10 and (p.name like ? escape '!' or p.id = ?)");
         List<Object> args = new ArrayList<>(List.of(like(q), idOf(q)));

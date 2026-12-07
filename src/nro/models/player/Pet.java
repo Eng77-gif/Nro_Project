@@ -352,7 +352,7 @@ public class Pet extends Player {
                         break;
 
                     case PROTECT:
-                        if (useSkill3() || useSkill4() || useSkill5()) {
+                        if (useExtraSkill() || useSkill3() || useSkill4() || useSkill5()) {
                             break;
                         }
 
@@ -448,7 +448,7 @@ public class Pet extends Player {
                         break;
 
                     case ATTACK:
-                        if (useSkill3() || useSkill4() || useSkill5()) {
+                        if (useExtraSkill() || useSkill3() || useSkill4() || useSkill5()) {
                             break;
                         }
 
@@ -661,6 +661,98 @@ public class Pet extends Player {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    private Player chargePl;
+    private Mob chargeMob;
+
+    /** Chiêu thêm kiểu boss (từ ô 6 trở đi, chỉnh ở trang Đệ tử của panel): đệ tự chọn chiêu đã hồi và đang có tác dụng,
+     *  như boss (khiên, biến khỉ, QCKK, laze, tự phát nổ, thôi miên, trói, dịch chuyển, chiêu đặc biệt...). */
+    private boolean useExtraSkill() {
+        try {
+            var ps = this.playerSkill;
+            if (ps.prepareQCKK || ps.prepareLaze || ps.prepareTuSat) {
+                return finishCharge();
+            }
+            if (ps.skills.size() <= 5 || !Util.isTrue(1, 3)) {
+                return false;
+            }
+            List<Skill> ready = new java.util.ArrayList<>();
+            for (int i = 5; i < ps.skills.size(); i++) {
+                Skill s = ps.skills.get(i);
+                if (s != null && s.skillId != -1 && s.template != null && (s.template.type == 1 || s.template.type == 3 || s.template.type == 4)
+                        && nro.models.boss.Boss.usefulNow(this, s, true) && Util.canDoWithTime(s.lastTimeUseThisSkill, s.coolDown - 50)) {
+                    ready.add(s);
+                }
+            }
+            if (ready.isEmpty()) {
+                return false;
+            }
+            Skill s = ready.get(Util.nextInt(0, ready.size() - 1));
+            int id = s.template.id;
+            boolean self = s.template.type == 3 || id == Skill.TU_SAT;
+            Player pl = findPlayerAttack();
+            Mob mob = pl == null ? findMobAttack() : null;
+            if (pl == null && mob == null && (!self || id == Skill.TU_SAT)) {
+                return false;
+            }
+            ps.skillSelect = s;
+            if (!SkillService.gI().canUseSkillWithMana(this)) {
+                return false;
+            }
+            if (!self || id == Skill.TU_SAT) {
+                int x = pl != null ? pl.location.x : mob.location.x, y = pl != null ? pl.location.y : mob.location.y;
+                int range = id == Skill.TU_SAT ? Skill.RANGE_ATTACK_CHIEU_DAM * 2
+                        : s.template.type == 4 ? 400
+                        : SkillUtil.isUseSkillDam(this) ? Skill.RANGE_ATTACK_CHIEU_DAM : Skill.RANGE_ATTACK_CHIEU_CHUONG;
+                if (Util.getDistance(this.location.x, this.location.y, x, y) > range) {
+                    PlayerService.gI().playerMove(this, x + Util.nextInt(-20, 20), y);
+                    return true;
+                }
+            }
+            SkillService.gI().useSkill(this, self ? null : pl, self ? null : mob, -1, null);
+            if (ps.prepareQCKK || ps.prepareLaze || ps.prepareTuSat) {
+                chargePl = pl;
+                chargeMob = mob;
+            }
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Đang gồng QCKK / laze / tự phát nổ: đứng gồng đủ thời gian rồi tung đúng chiêu đó, như boss. */
+    private boolean finishCharge() {
+        var ps = this.playerSkill;
+        int id;
+        long start;
+        int wait;
+        if (ps.prepareQCKK) {
+            id = Skill.QUA_CAU_KENH_KHI; start = ps.lastTimePrepareQCKK; wait = 4000;
+        } else if (ps.prepareLaze) {
+            id = Skill.MAKANKOSAPPO; start = ps.lastTimePrepareLaze; wait = 3000;
+        } else {
+            id = Skill.TU_SAT; start = ps.lastTimePrepareTuSat; wait = 2000;
+        }
+        if (!Util.canDoWithTime(start, wait)) {
+            return true;
+        }
+        Skill s = null;
+        for (Skill x : ps.skills) {
+            if (x != null && x.skillId != -1 && x.template != null && x.template.id == id) {
+                s = x;
+            }
+        }
+        Player pl = chargePl != null && !chargePl.isDie() && chargePl.zone == this.zone ? chargePl : null;
+        Mob mob = chargeMob != null && !chargeMob.isDie() ? chargeMob : null;
+        if (s != null && (id == Skill.TU_SAT || pl != null || mob != null)) {
+            ps.skillSelect = s;
+            SkillService.gI().useSkill(this, id == Skill.TU_SAT ? null : pl, id == Skill.TU_SAT ? null : mob, -1, null);
+        }
+        ps.prepareQCKK = ps.prepareLaze = ps.prepareTuSat = false; // mất mục tiêu / không tung được: huỷ gồng
+        chargePl = null;
+        chargeMob = null;
+        return true;
     }
 
     private boolean useSkill4() {

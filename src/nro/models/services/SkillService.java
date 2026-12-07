@@ -745,7 +745,7 @@ public class SkillService {
                         player.playerSkill.prepareTuSat = false;
                         return;
                     }
-                    if (player.isPet) { // boss đã gồng đủ 2 giây trong Boss.updateCharge, không chặn luồng
+                    if (player.isPet && !Util.canDoWithTime(player.playerSkill.lastTimePrepareTuSat, 1500)) { // boss / đệ dùng chiêu thêm đã gồng đủ thời gian thì không chặn luồng
                         try {
                             Thread.sleep(1500);
                         } catch (InterruptedException e) {
