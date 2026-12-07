@@ -23,7 +23,7 @@ javac -source 8 -target 8 -encoding UTF-8 -bootclasspath "$JAR" -d "$B/cls" $(fi
 cp "$B/base.apk" "$B/unsigned.apk"
 (cd "$B/dex" && zip -q -j ../unsigned.apk classes.dex)
 "$ZIPALIGN" -f -p 4 "$B/unsigned.apk" "$B/aligned.apk"
-"$APKSIGNER" sign --ks "$KEY" --ks-pass "pass:$PASS" --out "$OUT/NRO_Panel.apk" "$B/aligned.apk"
+"$APKSIGNER" sign --v4-signing-enabled false --ks "$KEY" --ks-pass "pass:$PASS" --out "$OUT/NRO_Panel.apk" "$B/aligned.apk"
 "$APKSIGNER" verify "$OUT/NRO_Panel.apk"
 rm -rf "$B"
 echo "Xong: $OUT/NRO_Panel.apk"

@@ -20,5 +20,5 @@ Trang chủ > Đổi máy chủ. Nếu không kết nối được, ứng dụng
 bash build.sh <khoá.p12> <mật khẩu> [thư mục ra]
 ```
 
-Cần JDK và Android SDK (build-tools, platforms/android-34), không cần Gradle. Không đưa khoá và file APK lên repo.
+Cần JDK và Android SDK (build-tools, platforms/android-34), không cần Gradle. Bản d8 trong build-tools 34 bị lỗi khi chạy với JDK 21: dùng d8 mới hơn (build-tools 35 trở lên, hoặc r8 mới) đặt trong PATH / build-tools. Không đưa khoá và file APK lên repo.
 Bản sau phải ký cùng khoá thì mới cài đè lên bản cũ được.
