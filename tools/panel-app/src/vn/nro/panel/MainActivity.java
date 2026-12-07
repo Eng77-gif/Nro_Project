@@ -212,7 +212,7 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(web);
-        web.loadUrl(server);
+        web.loadUrl(server + "app"); // giao diện riêng cho điện thoại (data/panel/app.html)
     }
 
     @Override

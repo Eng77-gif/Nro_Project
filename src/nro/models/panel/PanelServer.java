@@ -34,7 +34,7 @@ import nro.models.utils.Logger;
 /**
  * Panel web quản lý server (chạy chung tiến trình với server game, dùng HttpServer có sẵn của JDK).
  * Cấu hình trong Config.properties: panel.enable, panel.host, panel.port, panel.user, panel.pass.
- * Giao diện: data/panel/index.html. API: /api/... (JSON), ảnh icon: /icon/{iconId}.
+ * Giao diện: data/panel/index.html (ứng dụng Android: /app -> data/panel/app.html). API: /api/... (JSON), ảnh icon: /icon/{iconId}.
  */
 public class PanelServer {
 
@@ -218,9 +218,11 @@ public class PanelServer {
     // ------------------------------------------------------------------ tệp tĩnh
 
     private void serveStatic(HttpExchange ex) throws IOException {
-        File f = new File("data/panel/index.html");
+        String p = ex.getRequestURI().getPath();
+        String name = p.equals("/app") || p.startsWith("/app/") ? "app.html" : "index.html"; // /app: giao diện riêng của ứng dụng Android
+        File f = new File("data/panel/" + name);
         if (!f.exists()) {
-            sendText(ex, 404, "text/plain; charset=utf-8", "Thiếu data/panel/index.html".getBytes(StandardCharsets.UTF_8));
+            sendText(ex, 404, "text/plain; charset=utf-8", ("Thiếu data/panel/" + name).getBytes(StandardCharsets.UTF_8));
             return;
         }
         ex.getResponseHeaders().add("Cache-Control", "no-cache");
