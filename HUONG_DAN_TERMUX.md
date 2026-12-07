@@ -38,6 +38,9 @@ Android 11+ (không cần root, không cần máy tính): menu `nro` bấm **N**
 
 Android 10 trở xuống không cần bước này (chỉ cần wakelock + Pin: Không hạn chế).
 
+## AI cho bot (phím A)
+Menu `nro` bấm **A** (hoặc `nro ai`): cài Ollama (`pkg install ollama`), bật lên và cho tải model hợp RAM trống của điện thoại (0.5b cần ~1 GB, 1.5b máy 6 GB, 3b máy 8 GB). Model chạy bằng RAM của điện thoại, riêng với RAM server (phím 8). Sau đó vào app NRO Panel: AI huấn luyện bot → AI thầy → Chọn model → Lưu. Server tự bật Ollama khi cần. Máy ít RAM: Android có thể tắt Ollama khi thiếu bộ nhớ, bot vẫn chơi bình thường bằng phần tự học.
+
 ## Tự chạy khi bật máy
 Cài thêm app **Termux:Boot** (F-Droid), mở nó 1 lần. Script đã tự đăng ký, bật máy là server tự chạy.
 

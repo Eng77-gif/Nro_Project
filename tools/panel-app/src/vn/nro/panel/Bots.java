@@ -489,6 +489,12 @@ final class Bots extends Screen {
             final CheckBox ch = check(c, "Bot chat bằng AI (lỗi thì dùng câu mẫu)", k.optBoolean("chat"));
             final EditText url = field(c, "Địa chỉ model", k.optString("url"), "http://127.0.0.1:11434", TXT);
             final EditText md = field(c, "Tên model", k.optString("model"), "qwen2.5:3b", TXT);
+            add(c, btn("Chọn model", null, OUT, () -> get("ai/models", r -> models((JSONObject) r, md))), 8);
+            if (!k.optString("pullStatus").isEmpty()) {
+                int pct = k.optInt("pullPct");
+                kv(c, "Tải " + k.optString("pullName"), pct >= 0 && pct < 100 && !k.optString("pullStatus").startsWith("Lỗi")
+                        ? pct + "% (" + k.optString("pullStatus") + ")" : k.optString("pullStatus"));
+            }
             final EditText mi = field(c, "Dạy lại sau mỗi (phút)", String.valueOf(k.optInt("minutes")), "15", NUM);
             mi.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(3)});
             add(c, text("Ollama: để địa chỉ như trên. LM Studio / llama.cpp: địa chỉ kết thúc bằng /v1. Model tắt thì bot vẫn tự học như cũ.", 12.5f, SUB, false), 10);
@@ -530,6 +536,53 @@ final class Bots extends Screen {
                 }
                 add(m, pc, i > 0 ? 10 : 0);
             }
+        }
+
+        /** Bảng chọn model: model đã cài trong Ollama (bấm để dùng) và model gợi ý theo RAM máy chủ (bấm để tải). */
+        void models(JSONObject r, final EditText md) {
+            LinearLayout b = col();
+            final long free = r.optLong("ramFree"), tot = r.optLong("ramTotal");
+            add(b, text(String.format(VI, "RAM máy chủ: %.1f GB, còn trống %.1f GB. Model chạy bằng RAM này (cả trên điện thoại chạy Termux).", tot / 1024.0, free / 1024.0), 13, SUB, false), 0);
+            final Dialog[] dg = new Dialog[1];
+            if (!r.optBoolean("online")) {
+                add(b, warnBox("Chưa kết nối được Ollama", r.optString("error") + "\nTermux: gõ nro, chọn A để cài AI. Máy tính: cài Ollama từ ollama.com."), 10);
+            }
+            JSONArray in = r.optJSONArray("installed");
+            if (in != null && in.length() > 0) {
+                sec(b, "Đã cài");
+                LinearLayout l = list(S1);
+                for (int i = 0; i < in.length(); i++) {
+                    final String n = in.optJSONObject(i).optString("name");
+                    long mb = in.optJSONObject(i).optLong("mb");
+                    l.addView(li(null, n, mb > 0 ? String.format(VI, "%.1f GB", mb / 1024.0) : null,
+                            n.equals(md.getText().toString()) ? ic("check", PRI, 20) : null, () -> {
+                        md.setText(n);
+                        dg[0].dismiss();
+                        toast("Đã chọn " + n + ", bấm Lưu");
+                    }));
+                }
+                b.addView(l);
+            }
+            if (r.optBoolean("online")) {
+                sec(b, "Tải thêm");
+                LinearLayout l = list(S1);
+                JSONArray sg = r.optJSONArray("suggest");
+                for (int i = 0; i < sg.length(); i++) {
+                    final String n = sg.optJSONObject(i).optString("name");
+                    if (in != null && in.toString().contains("\"" + n + "\"")) {
+                        continue; // đã cài
+                    }
+                    long mb = sg.optJSONObject(i).optLong("mb"), need = sg.optJSONObject(i).optLong("need");
+                    boolean fit = free <= 0 || need <= free;
+                    l.addView(li(null, n, String.format(VI, "Tải %.1f GB · cần %.1f GB RAM", mb / 1024.0, need / 1024.0),
+                            tag(fit ? "Vừa máy" : "Nặng", fit ? 1 : 4), () -> {
+                        dg[0].dismiss();
+                        act("ai/pull", Api.o("name", n), "Đang tải " + n + ", tải xong tự dùng", x -> a.reload());
+                    }));
+                }
+                b.addView(l);
+            }
+            dg[0] = sheet("Chọn model", b, true);
         }
 
         private void names(LinearLayout p, String k, JSONArray v) {

@@ -39,3 +39,4 @@ __pycache__/
 /.capnhat_cache
 .Config.keep
 .termux_config
+ollama.log

@@ -370,6 +370,25 @@ ram_val() {  # đọc + sửa giá trị lưu sai (vd "8000" thiếu đơn vị,
     [ -n "$tot" ] && [ "$mb" -gt $((tot * 7 / 10)) ] && r=$((tot * 6 / 10))m
     echo "$r"
 }
+# AI cho bot: Ollama chạy ngay trên điện thoại, dùng RAM của máy (không tính vào RAM server)
+ai_up() { pgrep -f "ollama serve" >/dev/null || (nohup ollama serve > "$DIR/ollama.log" 2>&1 &); for i in $(seq 1 20); do curl -s 127.0.0.1:11434/api/tags >/dev/null && return 0; sleep 1; done; return 1; }
+ai_menu() {
+    local free c m
+    free=$(awk '/MemAvailable/ {printf "%.1f", $2/1048576}' /proc/meminfo)
+    row "RAM trống" "${W}${free} GB${C0}"
+    command -v ollama >/dev/null || spin "Cài Ollama" pkg install -y ollama || { err "Không cài được Ollama (pkg install ollama)."; return 1; }
+    spin "Bật Ollama" ai_up || { err "Ollama không chạy, xem $DIR/ollama.log"; return 1; }
+    echo "  ${GR}Đã có:${C0} $(ollama list 2>/dev/null | awk 'NR>1 {printf "%s ", $1}')"; echo
+    opt 1 "qwen2.5:0.5b ${GR}cần ~1 GB RAM trống${C0}"
+    opt 2 "qwen2.5:1.5b ${G}máy 6 GB RAM${C0}"
+    opt 3 "qwen2.5:3b   ${GR}máy 8 GB RAM trở lên${C0}"
+    opt 0 "Không tải"; echo
+    printf "  ${GR}Chọn:${C0} "; read -rsn1 c; echo "$c"
+    case $c in 1) m=qwen2.5:0.5b;; 2) m=qwen2.5:1.5b;; 3) m=qwen2.5:3b;; *) m=;; esac
+    [ -n "$m" ] && { ollama pull "$m" && ok "Đã tải $m."; }
+    echo "  Vào app: AI huấn luyện bot → AI thầy → Chọn model → Lưu. Server tự bật Ollama khi cần."
+}
+
 ram() {
     local tot=$(mem_total) c r
     row "RAM điện thoại " "${W}${tot:-?} MB${C0}"
@@ -688,7 +707,7 @@ menu() {
         two "$(mi 8 'Đổi RAM')" "$(mi 9 'Mật khẩu')"
         two "$(mi L 'Hết lag')" "$(mi N 'Chạy ngầm')"
         two "$(mi W 'Web nạp')" "$(mi O 'Mở ra ngoài')"
-        two "$(mi 0 'Thoát')" ""
+        two "$(mi A 'AI cho bot')" "$(mi 0 'Thoát')"
         printf "\n  ${LN}%s${C0}\n" "$(rep ─ $((IW + 2)))"
         printf "  ${GR}Chọn phím · tự làm mới sau 15 giây${C0} "; read -rsn1 -t 15 c || continue
         printf '\r\e[K'; echo
@@ -707,6 +726,7 @@ menu() {
             g|G) title "Dữ liệu GitHub"; gh_menu; pause ;;
             w|W) title "Web nạp qua Cloudflare"; web_menu; pause ;;
             o|O) title "Mở server cho người chơi ngoài"; game_menu; pause ;;
+            a|A) title "AI cho bot"; ai_menu; pause ;;
             0) printf '\e[H\e[2J\e[3J'; echo; hdr; echo; ok "Server vẫn chạy nền. Gõ ${B}nro${C0} để mở lại menu."; echo; exit 0 ;;
         esac
     done
@@ -715,5 +735,5 @@ menu() {
 case "$1" in
     setup) setup ;; start) start ;; stop) stop ;; restart) stop; start ;;
     log) view_log ;; update) update ;; backup) backup ;; restore) restore ;;
-    ram) ram ;; ip) ip_info ;; pass) set_pass ;; github) gh_menu ;; ngam) ngam ;; web) web_menu ;; mo) game_menu ;; tunnel) tunnel_start ;; start-menu) start; menu ;; *) menu ;;
+    ram) ram ;; ip) ip_info ;; pass) set_pass ;; github) gh_menu ;; ngam) ngam ;; web) web_menu ;; mo) game_menu ;; ai) ai_menu ;; tunnel) tunnel_start ;; start-menu) start; menu ;; *) menu ;;
 esac

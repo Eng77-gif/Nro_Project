@@ -316,14 +316,35 @@ public final class BotAI {
                 body.addProperty("format", "json");
             }
         }
-        HttpURLConnection c = (HttpURLConnection) new URL(base + (openai ? "/chat/completions" : "/api/chat")).openConnection();
+        String res = http(base + (openai ? "/chat/completions" : "/api/chat"), body.toString(), timeoutMs);
+        JsonObject r = new JsonParser().parse(res).getAsJsonObject();
+        JsonObject msg = openai ? r.getAsJsonArray("choices").get(0).getAsJsonObject().getAsJsonObject("message") : r.getAsJsonObject("message");
+        return msg.get("content").getAsString();
+    }
+
+    /** GET (body null) / POST JSON; Ollama trên máy này chưa chạy thì tự bật rồi thử lại 1 lần. */
+    static String http(String u, String body, int timeoutMs) throws Exception {
+        try {
+            return http1(u, body, timeoutMs);
+        } catch (java.net.ConnectException e) {
+            if (!serve()) {
+                throw new IllegalStateException("không kết nối được " + url + " (Ollama chưa chạy?)");
+            }
+            return http1(u, body, timeoutMs);
+        }
+    }
+
+    private static String http1(String u, String body, int timeoutMs) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
         c.setConnectTimeout(5000);
         c.setReadTimeout(timeoutMs);
-        c.setRequestMethod("POST");
-        c.setDoOutput(true);
-        c.setRequestProperty("Content-Type", "application/json");
-        try (OutputStream os = c.getOutputStream()) {
-            os.write(body.toString().getBytes(StandardCharsets.UTF_8));
+        if (body != null) {
+            c.setRequestMethod("POST");
+            c.setDoOutput(true);
+            c.setRequestProperty("Content-Type", "application/json");
+            try (OutputStream os = c.getOutputStream()) {
+                os.write(body.getBytes(StandardCharsets.UTF_8));
+            }
         }
         int code = c.getResponseCode();
         String res;
@@ -337,9 +358,166 @@ public final class BotAI {
         if (code >= 400) {
             throw new IllegalStateException("model trả lỗi " + code + ": " + clip(res, 160));
         }
-        JsonObject r = new JsonParser().parse(res).getAsJsonObject();
-        JsonObject msg = openai ? r.getAsJsonArray("choices").get(0).getAsJsonObject().getAsJsonObject("message") : r.getAsJsonObject("message");
-        return msg.get("content").getAsString();
+        return res;
+    }
+
+    private static volatile long lastServe;
+
+    /** Bật "ollama serve" nếu địa chỉ là máy này và có lệnh ollama (Termux: pkg install ollama). Chờ tối đa 15 giây. */
+    static synchronized boolean serve() {
+        String host = url.replaceFirst("^https?://", "").replaceFirst("[:/].*$", "");
+        if (!host.equals("127.0.0.1") && !host.equals("localhost") || url.endsWith("/v1") || System.currentTimeMillis() - lastServe < 60_000) {
+            return false;
+        }
+        lastServe = System.currentTimeMillis();
+        try {
+            ProcessBuilder pb = new ProcessBuilder("ollama", "serve");
+            pb.redirectErrorStream(true).redirectOutput(new java.io.File("ollama.log"));
+            pb.start();
+        } catch (Exception e) {
+            return false; // chưa cài ollama
+        }
+        for (int i = 0; i < 30; i++) {
+            try {
+                Thread.sleep(500);
+                http1(url.replaceAll("/+$", "") + "/api/tags", null, 3000);
+                Logger.success("Bot: đã bật Ollama\n");
+                return true;
+            } catch (Exception ignored) {
+            }
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ chọn / tải model
+    /** Model gợi ý: tên, dung lượng tải (MB), RAM cần khi chạy (MB). */
+    private static final Object[][] SUGGEST = {
+        {"qwen2.5:0.5b", 400, 900}, {"qwen2.5:1.5b", 990, 1800}, {"llama3.2:1b", 1300, 2000},
+        {"qwen2.5:3b", 1900, 3000}, {"llama3.2:3b", 2000, 3200}, {"qwen2.5:7b", 4700, 6000}};
+    private static volatile String pullName = "", pullStatus = "";
+    private static volatile int pullPct = -1;
+
+    /** RAM máy (MB): {tổng, còn trống}. Đọc /proc/meminfo (Linux, Android / Termux), không có thì hỏi JVM. */
+    static long[] ram() {
+        long tot = 0, av = 0;
+        try {
+            for (String l : java.nio.file.Files.readAllLines(java.nio.file.Paths.get("/proc/meminfo"))) {
+                if (l.startsWith("MemTotal:")) {
+                    tot = Long.parseLong(l.replaceAll("\\D", "")) / 1024;
+                } else if (l.startsWith("MemAvailable:")) {
+                    av = Long.parseLong(l.replaceAll("\\D", "")) / 1024;
+                }
+            }
+        } catch (Exception e) {
+            java.lang.management.OperatingSystemMXBean os = java.lang.management.ManagementFactory.getOperatingSystemMXBean();
+            if (os instanceof com.sun.management.OperatingSystemMXBean x) {
+                tot = x.getTotalMemorySize() / 1048576;
+                av = x.getFreeMemorySize() / 1048576;
+            }
+        }
+        return new long[]{tot, av};
+    }
+
+    public static Map<String, Object> models() {
+        Map<String, Object> m = new LinkedHashMap<>();
+        long[] r = ram();
+        m.put("ramTotal", r[0]);
+        m.put("ramFree", r[1]);
+        List<Map<String, Object>> inst = new ArrayList<>();
+        try {
+            String base = url.replaceAll("/+$", "");
+            boolean openai = base.endsWith("/v1");
+            JsonObject o = new JsonParser().parse(http(base + (openai ? "/models" : "/api/tags"), null, 8000)).getAsJsonObject();
+            for (JsonElement e : o.getAsJsonArray(openai ? "data" : "models")) {
+                JsonObject x = e.getAsJsonObject();
+                Map<String, Object> i = new LinkedHashMap<>();
+                i.put("name", x.get(openai ? "id" : "name").getAsString());
+                i.put("mb", x.has("size") ? x.get("size").getAsLong() / 1048576 : 0);
+                inst.add(i);
+            }
+            m.put("online", true);
+        } catch (Exception e) {
+            m.put("online", false);
+            m.put("error", e.getMessage());
+        }
+        m.put("installed", inst);
+        List<Map<String, Object>> sg = new ArrayList<>();
+        for (Object[] s : SUGGEST) {
+            Map<String, Object> i = new LinkedHashMap<>();
+            i.put("name", s[0]);
+            i.put("mb", s[1]);
+            i.put("need", s[2]);
+            sg.add(i);
+        }
+        m.put("suggest", sg);
+        m.putAll(pull());
+        return m;
+    }
+
+    public static Map<String, Object> pull() {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("pullName", pullName);
+        m.put("pullStatus", pullStatus);
+        m.put("pullPct", pullPct);
+        return m;
+    }
+
+    /** Tải model về Ollama (chạy nền, xem tiến độ ở panel). */
+    public static void pull(String name) {
+        if (name == null || !name.matches("[\\w.:/-]{1,80}")) {
+            throw new IllegalArgumentException("Tên model không hợp lệ");
+        }
+        if (url.replaceAll("/+$", "").endsWith("/v1")) {
+            throw new IllegalArgumentException("Tải model chỉ dùng được với Ollama");
+        }
+        if (!pullStatus.isEmpty() && pullPct >= 0 && pullPct < 100 && !pullStatus.startsWith("Lỗi")) {
+            throw new IllegalArgumentException("Đang tải " + pullName);
+        }
+        pullName = name;
+        pullStatus = "Bắt đầu tải";
+        pullPct = 0;
+        POOL.execute(() -> {
+            try {
+                String base = url.replaceAll("/+$", "");
+                try {
+                    http1(base + "/api/tags", null, 3000);
+                } catch (java.net.ConnectException e) {
+                    serve();
+                }
+                HttpURLConnection c = (HttpURLConnection) new URL(base + "/api/pull").openConnection();
+                c.setConnectTimeout(5000);
+                c.setReadTimeout(300_000);
+                c.setRequestMethod("POST");
+                c.setDoOutput(true);
+                c.setRequestProperty("Content-Type", "application/json");
+                try (OutputStream os = c.getOutputStream()) {
+                    os.write(("{\"name\":" + GSON.toJson(name) + ",\"stream\":true}").getBytes(StandardCharsets.UTF_8));
+                }
+                try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(
+                        c.getResponseCode() < 400 ? c.getInputStream() : c.getErrorStream(), StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = br.readLine()) != null) {
+                        JsonObject o = new JsonParser().parse(line).getAsJsonObject();
+                        if (o.has("error")) {
+                            throw new IllegalStateException(o.get("error").getAsString());
+                        }
+                        pullStatus = o.has("status") ? o.get("status").getAsString() : pullStatus;
+                        if (o.has("total") && o.has("completed") && o.get("total").getAsLong() > 0) {
+                            pullPct = (int) Math.min(99, o.get("completed").getAsLong() * 100 / o.get("total").getAsLong());
+                        }
+                    }
+                }
+                if (!"success".equals(pullStatus)) {
+                    throw new IllegalStateException(pullStatus);
+                }
+                pullPct = 100;
+                pullStatus = "Xong";
+                model = name; // tải xong thì dùng luôn
+                save();
+            } catch (Exception e) {
+                pullStatus = "Lỗi: " + e.getMessage();
+            }
+        });
     }
 
     // ------------------------------------------------------------------ lưu / nạp / panel
@@ -438,6 +616,7 @@ public final class BotAI {
         m.put("last", lastCoach);
         m.put("note", note);
         m.put("error", error);
+        m.putAll(pull());
         List<Map<String, Object>> rows = new ArrayList<>();
         for (int t = 0; t < T; t++) {
             if (bias[t] == null && skills[t] == null && style[t] == null && prefer[t] == null && avoid[t] == null) {

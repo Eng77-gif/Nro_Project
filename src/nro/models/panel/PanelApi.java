@@ -125,6 +125,11 @@ public class PanelApi {
                 yield nro.models.Bot.BotBrain.panel();
             }
             case "ai/test" -> nro.models.Bot.BotAI.test();
+            case "ai/models" -> nro.models.Bot.BotAI.models();
+            case "ai/pull" -> {
+                nro.models.Bot.BotAI.pull(str(b.get("name")));
+                yield nro.models.Bot.BotAI.pull();
+            }
             case "ai/reset" -> {
                 nro.models.Bot.BotBrain.reset();
                 yield nro.models.Bot.BotBrain.panel();
