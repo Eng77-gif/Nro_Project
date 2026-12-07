@@ -145,6 +145,7 @@ public class ConstNpc {
     public static final byte NOI_BANH = 66;
     public static final byte MR_POPO = 67;
     public static final byte PANCHY = 68;
+    public static final int PANCHY_BANG = 112; // Panchy ở Lãnh địa Bang Hội (mẫu 68 đã thành King Furry)
     public static final byte THO_DAI_CA = 69;
     public static final byte BARDOCK = 70;
     public static final byte TORIBOT = 74;

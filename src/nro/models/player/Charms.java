@@ -32,6 +32,16 @@ public class Charms {
     public long tdPhuSD;
     public long tdPhuTNSM;
 
+    /** Hết hạn lúc nào (ms) của bùa Trí Tuệ / Mạnh Mẽ / Da Trâu; bùa khác trả 0. */
+    public long time(int itemId) {
+        return switch (itemId) {
+            case 213 -> tdTriTue;
+            case 214 -> tdManhMe;
+            case 215 -> tdDaTrau;
+            default -> 0;
+        };
+    }
+
     public void addTimeCharms(int itemId, int min) {
         switch (itemId) {
             case 213:

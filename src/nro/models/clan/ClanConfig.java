@@ -19,6 +19,11 @@ public final class ClanConfig {
     /** Dr. Brief: capsule cần để nâng bang từ cấp i+1 lên i+2 (cấp 1..10). */
     public static volatile int[] upgrade = {100, 300, 500, 700, 900, 1100, 1300, 1500, 1700, 1900};
 
+    /** Panchy > Rương bang hội: số ô lúc đầu, giá mở thêm 1 ô (ngọc của người mở + capsule bang). */
+    public static volatile int boxBase = 5, boxGem = 100, boxCapsule = 1000;
+    /** Tối đa ô rương (giao diện rương chỉ hiện được dưới 128 món). */
+    public static final int BOX_MAX = 100;
+
     /** Giu-ma Đầu Bò: khiêu chiến boss bang. days: 1 = thứ 2 ... 7 = Chủ Nhật. */
     public static volatile int[] bossDays = {6, 7};
     public static volatile int bossMinutes = 30, bossMinMembers = 3, bossPerDay = 4;
@@ -112,6 +117,9 @@ public final class ClanConfig {
     public static Map<String, Object> get() {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("checkin", checkin);
+        m.put("boxBase", boxBase);
+        m.put("boxGem", boxGem);
+        m.put("boxCapsule", boxCapsule);
         List<Integer> up = new ArrayList<>();
         for (int x : upgrade) {
             up.add(x);
@@ -186,6 +194,7 @@ public final class ClanConfig {
     /** Kiểm tra rồi thay toàn bộ cấu hình; save = ghi DB. */
     public static synchronized void apply(Map<?, ?> b, boolean save) throws Exception {
         int ck = (int) num(b, "checkin", checkin, 0, 1000);
+        int bb = (int) num(b, "boxBase", boxBase, 0, BOX_MAX), bg = (int) num(b, "boxGem", boxGem, 0, 2_000_000_000), bc = (int) num(b, "boxCapsule", boxCapsule, 0, 2_000_000_000);
         int[] up = ints(b.get("upgrade"), upgrade, 10, 1, 100_000_000, "Capsule nâng cấp");
         int[] days = ints(b.get("bossDays"), bossDays, 0, 1, 7, "Ngày mở boss");
         days = java.util.Arrays.stream(days).distinct().sorted().toArray();
@@ -225,6 +234,9 @@ public final class ClanConfig {
             }
         }
         checkin = ck;
+        boxBase = bb;
+        boxGem = bg;
+        boxCapsule = bc;
         upgrade = up;
         bossDays = days;
         bossMinutes = min;

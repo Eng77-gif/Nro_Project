@@ -222,6 +222,8 @@ public class NpcFactory {
                     new DocNhan(mapId, status, cx, cy, tempId, avatar);
                 case ConstNpc.GIUMA_DAU_BO ->
                     new GiuMaDauBo(mapId, status, cx, cy, tempId, avatar);
+                case ConstNpc.PANCHY_BANG ->
+                    new nro.models.npc_list.Panchy(mapId, status, cx, cy, tempId, avatar);
                 case ConstNpc.TO_SU_KAIO ->
                     new ToSuKaio(mapId, status, cx, cy, tempId, avatar);
                 case ConstNpc.CHI_CHI ->

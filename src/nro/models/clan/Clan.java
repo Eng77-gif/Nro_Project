@@ -440,6 +440,7 @@ public class Clan {
             ps.setInt(1, id);
             ps.executeUpdate();
             ps.close();
+            ClanBox.drop(id); // mã bang có thể dùng lại: bang mới không được nhận rương của bang cũ
         } catch (Exception e) {
             Logger.logException(Clan.class, e, "Có lỗi khi delete clan");
         }

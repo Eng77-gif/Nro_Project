@@ -238,7 +238,7 @@ public class Trade {
         }
     }
 
-    private boolean isItemCannotTran(Item item) {
+    public static boolean isItemCannotTran(Item item) {
         for (Item.ItemOption io : item.itemOptions) {
             if (io.optionTemplate.id == 30 || io.optionTemplate.id == 232 && io.param <= 0) { // 232: hết lượt giao dịch
                 return true;
