@@ -487,7 +487,7 @@ public class QuyLaoKame extends Npc {
         }
     }
 
-    private static final int TRUNG_THU = 6; // season_event Trung Thu
+    private static final int TRUNG_THU = -1; // sự kiện Trung Thu đã xoá (Dot141); mã 6 giờ là Nâng cấp Sao Pha Lê 10 nên nút Quà Trung Thu hiện nhầm
     private final java.util.Map<Long, List<Integer>> actions = new java.util.concurrent.ConcurrentHashMap<>();
 
     private void handleBaseMenu(Player player, int select) {
