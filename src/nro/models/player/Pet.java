@@ -1195,7 +1195,7 @@ public class Pet extends Player {
     }
 
     /** Chiêu ở ô gốc có phải loại ô đó tự xử lý không; chiêu khác (admin gắn ở panel) đệ dùng trong useExtraSkill. */
-    private static boolean isNative(int idx, Skill s) {
+    public static boolean isNative(int idx, Skill s) {
         if (s == null || s.skillId == -1 || s.template == null) {
             return false;
         }

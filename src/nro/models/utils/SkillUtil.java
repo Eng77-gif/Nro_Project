@@ -174,6 +174,10 @@ public class SkillUtil {
     }
 
     public static boolean upSkillPet(List<Skill> skills, int index) {
+        // chiêu đặc biệt admin gắn ở panel (không đúng loại ô) không cho người chơi nâng bằng sách / điều ước
+        if (!nro.models.player.Pet.isNative(index, skills.get(index))) {
+            return false;
+        }
         int tempId = skills.get(index).template.id;
         int level = skills.get(index).point + 1;
         if (level > 7) {
@@ -191,7 +195,7 @@ public class SkillUtil {
             return false;
         }
         skill = new Skill(skill);
-        if (index == 1) {
+        if (index == 1 && (tempId == Skill.KAMEJOKO || tempId == Skill.MASENKO || tempId == Skill.ANTOMIC)) {
             skill.coolDown = 1000;
         }
         skills.set(index, skill);
