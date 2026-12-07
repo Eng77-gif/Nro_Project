@@ -11,7 +11,7 @@ Kết nối:
 Các mục:
 - Máy chủ: tình trạng, thao tác nhanh, tài nguyên, top, người online.
 - Người chơi: tìm, lọc (trạng thái, người / bot, hành tinh, sắp xếp), chi tiết, cộng tiền, gửi đồ (kèm chỉ số thêm), dịch chuyển, kick, khoá, admin, xoá đồ, sửa chỉ số gốc, nhiệm vụ, đổi tên, xoá nhân vật.
-- Boss: đang có mặt / nghỉ, cho rời bản đồ, hồi sinh, xoá, gọi boss. Sân khấu boss: chọn boss, xem nó diễn lần lượt từng chiêu lên mộc nhân (trang Sửa boss cũng diễn được).
+- Boss: đang có mặt / nghỉ, cho rời bản đồ, hồi sinh, xoá, gọi boss.
 - Sự kiện: bật / tắt / tự động, hẹn ngày, chốt top.
 - Thêm / Người chơi & bot: tài khoản, trung tâm bot (danh sách, giao việc, quyền chung / riêng, tạo, lỗi), AI huấn luyện bot, bảng xếp hạng, bang hội (thành viên, chức vụ, cài đặt bang), đệ tử (chỉ số, kỹ năng), ai đang có vật phẩm.
 - Thêm / Hệ thống & dữ liệu: nhật ký thao tác panel, cấu hình (Config.properties), kiểm tra dữ liệu, lệnh admin, sao lưu GitHub, database (xem / sửa / thêm / xoá dòng, xuất SQL / CSV), truy vấn SQL chỉ đọc.

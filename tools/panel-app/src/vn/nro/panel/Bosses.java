@@ -28,10 +28,6 @@ final class Bosses extends Screen {
 
     @Override
     void build(LinearLayout m) {
-        LinearLayout show = list(S1);
-        show.addView(li(lead("star"), "Sân khấu boss", "Xem từng boss diễn chiêu lên mộc nhân", chev(), () -> a.open(new BossShow())));
-        add(m, show, 0);
-        ((LinearLayout.LayoutParams) show.getLayoutParams()).bottomMargin = dp(12);
         chips(m, new String[][]{{"alive", "Đang có mặt"}, {"rest", "Đang nghỉ"}, {"panel", "Gọi từ panel"}, {"", "Tất cả"}}, state, k -> {
             state = k;
             load();
