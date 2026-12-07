@@ -1209,6 +1209,18 @@ public class Pet extends Player {
         };
     }
 
+    /** Đang chọn chiêu đặc biệt admin gắn ở ô gốc: không đòi KI (đệ spam chưởng nên KI hiếm khi đủ % chiêu này cần), chỉ tính hồi chiêu. */
+    public boolean isSpecialSelected() {
+        var sk = this.playerSkill.skills;
+        Skill sel = this.playerSkill.skillSelect;
+        for (int i = 0; i < Math.min(5, sk.size()); i++) {
+            if (sk.get(i) == sel) {
+                return sel.skillId != -1 && !isNative(i, sel);
+            }
+        }
+        return false;
+    }
+
     private Skill punch, emptySkill;
 
     /** Chiêu đánh thường cho ô 1 (gần) / ô 2 (xa): ô chứa chiêu không phải đánh thường thì ô 2 coi như trống, ô 1 dùng đấm gốc. */

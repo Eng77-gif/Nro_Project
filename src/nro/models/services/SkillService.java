@@ -1077,6 +1077,9 @@ public class SkillService {
     }
 
     public boolean canUseSkillWithMana(Player player) {
+        if (player instanceof nro.models.player.Pet pet && player.playerSkill.skillSelect != null && pet.isSpecialSelected()) {
+            return true;
+        }
         if (player.playerSkill.skillSelect != null) {
             if (player.playerSkill.skillSelect.template.id == Skill.KAIOKEN) {
                 long hpUse = player.nPoint.hpMax / 100 * 10;
