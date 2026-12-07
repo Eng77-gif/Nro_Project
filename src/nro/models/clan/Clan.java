@@ -47,6 +47,9 @@ public class Clan {
     public int level;
     public boolean active;
     public int capsuleClan;
+    /** Khiêu chiến boss bang (Giu-ma Đầu Bò): ngày (epochDay) và số lượt đã dùng trong ngày đó. */
+    public long bossDay;
+    public int bossUses;
 
     public long lastTimeOpenDoanhTrai;
     public boolean haveGoneDoanhTrai;

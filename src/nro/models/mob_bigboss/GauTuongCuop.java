@@ -17,6 +17,11 @@ public class GauTuongCuop extends Mob {
 
     private long lastAttackTime;
     private final Map<Player, Long> damageMap = new HashMap<>();
+    private final long endTime = System.currentTimeMillis() + nro.models.clan.ClanConfig.bossMinutes * 60_000L;
+    private Player lastHitter;
+    private boolean expired, finished;
+    /** Bang chủ gọi ở Giu-ma Đầu Bò: có giới hạn giờ, chết / hết giờ thì gỡ khỏi khu. */
+    public boolean summoned;
 
     public GauTuongCuop(Mob mob) {
         super(mob);
@@ -28,6 +33,15 @@ public class GauTuongCuop extends Mob {
     @Override
     public void update() {
         if (!this.isDie()) {
+            if (summoned && System.currentTimeMillis() > endTime) { // hết giờ khiêu chiến: boss bỏ đi, không có thưởng
+                expired = true;
+                this.point.sethp(0);
+                for (Player p : this.zone.getPlayers()) {
+                    Service.gI().sendThongBao(p, "Hết giờ khiêu chiến, Gấu Tướng Cướp đã bỏ đi!");
+                }
+                this.setDie();
+                return;
+            }
             this.attack();
         }
     }
@@ -98,8 +112,10 @@ public class GauTuongCuop extends Mob {
     public void injured(Player plAtt, long damage, boolean dieWhenHpFull) {
         damage = Math.max((long) (damage * 0.05), 1);
 
-        if (plAtt != null) {
-            damageMap.put(plAtt, damageMap.getOrDefault(plAtt, 0L) + damage);
+        Player credit = plAtt instanceof nro.models.player.Pet pet && pet.master != null ? pet.master : plAtt; // sát thương của đệ tính cho sư phụ
+        if (credit != null) {
+            damageMap.put(credit, damageMap.getOrDefault(credit, 0L) + damage);
+            lastHitter = credit;
         }
 
         super.injured(plAtt, damage, dieWhenHpFull);
@@ -107,7 +123,8 @@ public class GauTuongCuop extends Mob {
 
     @Override
     public void setDie() {
-        if (!this.isDie()) {
+        if (!finished) { // không dựa vào isDie(): bị đánh chết thì máu đã về 0 trước khi tới đây
+            finished = true;
             Message msg = null;
             try {
                 msg = new Message(-30);
@@ -123,83 +140,58 @@ public class GauTuongCuop extends Mob {
                 }
             }
 
-            rewardContributors();
+            if (!expired) {
+                rewardContributors();
+            }
 
             damageMap.clear();
+            if (summoned) {
+                this.zone.mobs.remove(this);
+            }
         }
 
         super.setDie();
     }
 
     public int getDameAttack() {
-        return 19_999_999;
+        return (int) Math.min(Integer.MAX_VALUE, nro.models.clan.ClanConfig.bossDame);
     }
 
+    /** Thưởng như Dũng Phạm: xếp hạng theo sát thương, top 1-5 / 6-10 / 11 trở lên, người đánh cuối thêm thưởng. Capsule vào bang của người đó. */
     private void rewardContributors() {
         if (damageMap.isEmpty()) {
             return;
         }
-
-        long totalDamage = damageMap.values().stream().mapToLong(Long::longValue).sum();
-        if (totalDamage == 0) {
-            return;
-        }
-
-        Map<Clan, Integer> clanCapsuleMap = new HashMap<>();
-        Map<Player, Integer> playerCapsuleMap = new HashMap<>();
-
-        int totalCapsule = 50;
-        int distributedCapsule = 0;
-
-        for (Map.Entry<Player, Long> entry : damageMap.entrySet()) {
-            Player player = entry.getKey();
-            long playerDamage = entry.getValue();
-
+        List<Map.Entry<Player, Long>> rank = new ArrayList<>(damageMap.entrySet());
+        rank.sort(Map.Entry.<Player, Long>comparingByValue(Collections.reverseOrder()));
+        for (int i = 0; i < rank.size(); i++) {
+            Player player = rank.get(i).getKey();
             if (player == null || player.clan == null) {
                 continue;
             }
-
-            double ratio = (double) playerDamage / totalDamage;
-            int capsules = (int) Math.floor(ratio * totalCapsule);
-
-            if (capsules <= 0) {
-                capsules = 1;
+            int capsule = i < 5 ? nro.models.clan.ClanConfig.bossTop5 : i < 10 ? nro.models.clan.ClanConfig.bossTop10 : nro.models.clan.ClanConfig.bossRest;
+            String note = "Top " + (i + 1) + " đánh boss: +" + capsule + " Capsule Bang";
+            if (player == lastHitter) {
+                capsule += nro.models.clan.ClanConfig.bossLast;
+                note += ", đánh cuối +" + nro.models.clan.ClanConfig.bossLast;
             }
-            playerCapsuleMap.put(player, capsules);
-            clanCapsuleMap.put(player.clan, clanCapsuleMap.getOrDefault(player.clan, 0) + capsules);
-            distributedCapsule += capsules;
-        }
-
-        if (distributedCapsule < totalCapsule) {
-            Player topPlayer = Collections.max(damageMap.entrySet(), Map.Entry.comparingByValue()).getKey();
-            if (topPlayer != null) {
-                int remain = totalCapsule - distributedCapsule;
-                playerCapsuleMap.put(topPlayer, playerCapsuleMap.get(topPlayer) + remain);
-                clanCapsuleMap.put(topPlayer.clan, clanCapsuleMap.get(topPlayer.clan) + remain);
-            }
-        }
-
-        for (Map.Entry<Player, Integer> entry : playerCapsuleMap.entrySet()) {
-            Player player = entry.getKey();
-            int capsuleReceived = entry.getValue();
-
-            player.lastClanCheckIn = System.currentTimeMillis();
-
-            for (ClanMember cm : player.clan.getMembers()) {
-                if (cm.id == player.id) {
-                    cm.memberPoint += capsuleReceived;
-                    cm.clanPoint += capsuleReceived;
-                    break;
-                }
-            }
-
-            Service.gI().sendThongBao(player, "Bạn nhận được " + capsuleReceived + " Capsule bang hội từ Gấu Tướng Cướp!");
-        }
-
-        for (Map.Entry<Clan, Integer> entry : clanCapsuleMap.entrySet()) {
-            Clan clan = entry.getKey();
-            clan.capsuleClan += entry.getValue();
+            give(player, capsule);
+            Service.gI().sendThongBao(player, note + "!");
         }
     }
 
+    private static void give(Player player, int capsule) {
+        if (capsule <= 0) {
+            return;
+        }
+        player.lastClanCheckIn = System.currentTimeMillis();
+        player.clan.capsuleClan += capsule;
+        for (ClanMember cm : player.clan.getMembers()) {
+            if (cm.id == player.id) {
+                cm.memberPoint += capsule;
+                cm.clanPoint += capsule;
+                break;
+            }
+        }
+    }
 }

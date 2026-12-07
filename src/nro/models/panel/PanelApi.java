@@ -412,6 +412,11 @@ public class PanelApi {
             case "clan/detail" -> PanelClan.detail(intv(q.get("id")));
             case "clan/edit" -> PanelClan.edit(b);
             case "clan/kick" -> PanelClan.kick(intv(b.get("id")), intv(b.get("member")));
+            case "clan/config" -> nro.models.clan.ClanConfig.get();
+            case "clan/config/save" -> {
+                nro.models.clan.ClanConfig.apply(b, true);
+                yield nro.models.clan.ClanConfig.get();
+            }
             case "clan/role" -> PanelClan.role(intv(b.get("id")), intv(b.get("member")), intv(b.get("role")));
             case "clan/dissolve" -> PanelClan.dissolve(intv(b.get("id")), str(b.get("confirm")));
             case "clans" -> rows("select id, NAME name, slogan, power_point, max_member, clan_point, LEVEL level, create_time from clan order by power_point desc limit 300");

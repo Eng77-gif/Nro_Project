@@ -1127,44 +1127,7 @@ public class ClanService {
     }
 
     public int capsule(Clan clan) {
-        if (clan != null) {
-            switch (clan.level) {
-                case 1 -> {
-                    return 100;
-                }
-                case 2 -> {
-                    return 300;
-                }
-                case 3 -> {
-                    return 500;
-                }
-                case 4 -> {
-                    return 700;
-                }
-                case 5 -> {
-                    return 900;
-                }
-                case 6 -> {
-                    return 1100;
-                }
-                case 7 -> {
-                    return 1300;
-                }
-                case 8 -> {
-                    return 1500;
-                }
-                case 9 -> {
-                    return 1700;
-                }
-                case 10 -> {
-                    return 1900;
-                }
-                case 11 -> {
-                    return 2100;
-                }
-            }
-        }
-        return 999999;
+        return clan != null ? nro.models.clan.ClanConfig.upgradeCost(clan.level) : 999999;
     }
 
 }
