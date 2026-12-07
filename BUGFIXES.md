@@ -3016,3 +3016,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Rương bang hội: số ô lúc đầu về 0 như bản gốc (vẫn +1 ô mỗi cấp bang từ cấp 3 theo Dr. Brief, cộng ô mua ở Panchy). Khoá panel đổi thành boxStart để bản lưu cũ 5 ô không còn tác dụng.
 - Giu-ma Đầu Bò > Khiêu chiến Boss: lời thoại và nút như bản gốc (thời gian 30 phút, top 5 / top 10 / top 11 trở lên / đánh cuối, ngày mở cửa; nút Miễn phí / giá ngọc lần kế tiếp).
 - Chọn biểu tượng bang (lập bang / đổi biểu tượng): bỏ các món sau Gậy phép (Gậy thần chết, Cánh dơi, Kiếm phát sáng, Búa Mjolnir, Búa Stormbreaker, Dao răng cưa, Cờ Hoa Đồng, Cờ Hoa sen); server chỉ nhận biểu tượng có trong bảng chọn.
+- Sao pha lê ánh kim (ước Rồng thần siêu cấp số 8): thêm dòng Không giao dịch và Ký gửi ngọc như bản gốc (ký gửi được ở cửa hàng ký gửi, không giao dịch trực tiếp).

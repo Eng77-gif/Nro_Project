@@ -223,6 +223,8 @@ public class RongThanSieuCap {
                 give(pl, ItemService.gI().createNewItem((short) Util.nextInt(2064, 2070))); // ngọc rồng xanh: chỉ số tung khi khảm
                 Item ak = ItemService.gI().createNewItem((short) SPL_ANH_KIM);
                 ak.itemOptions.add(new Item.ItemOption(100, Util.nextInt(10, 25))); // +% vàng từ quái
+                ak.itemOptions.add(new Item.ItemOption(30, 0)); // không giao dịch (như bản gốc)
+                ak.itemOptions.add(new Item.ItemOption(87, 0)); // ký gửi ngọc
                 give(pl, ak);
             }
             default -> {
