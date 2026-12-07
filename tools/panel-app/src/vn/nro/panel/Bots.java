@@ -507,7 +507,8 @@ final class Bots extends Screen {
             mi.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(3)});
             add(c, text("Ollama: để địa chỉ như trên. LM Studio / llama.cpp: địa chỉ kết thúc bằng /v1. Model tắt thì bot vẫn tự học như cũ.", 12.5f, SUB, false), 10);
             final Api.Ok reload = r -> a.reload();
-            btns(c, btn("Thử", null, TONAL, () -> act("ai/test", new JSONObject(), null, null)),
+            btns(c, btn("Thử", null, TONAL, () -> act("ai/coach", body(on, ch, url, md, mi, false), "Đang thử...", // lưu ô nhập trước: thử đúng model đang ghi
+                    x -> act("ai/test", new JSONObject(), null, null))),
                     btn("Dạy ngay", null, TONAL, () -> act("ai/coach", body(on, ch, url, md, mi, true), "Đang hỏi model, xem lại sau ít phút", reload)),
                     btn("Lưu", null, FILL, () -> act("ai/coach", body(on, ch, url, md, mi, false), "Đã lưu", reload)));
             m.addView(c);
@@ -583,7 +584,7 @@ final class Bots extends Screen {
                             n.equals(md.getText().toString()) ? ic("check", PRI, 20) : null, () -> {
                         md.setText(n);
                         dg[0].dismiss();
-                        toast("Đã chọn " + n + ", bấm Lưu");
+                        act("ai/coach", Api.o("model", n), "Đã chọn " + n, null);
                     }));
                 }
                 b.addView(l);

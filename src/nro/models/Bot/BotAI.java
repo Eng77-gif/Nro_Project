@@ -356,6 +356,9 @@ public final class BotAI {
             res = bo.toString(StandardCharsets.UTF_8);
         }
         if (code >= 400) {
+            if (code == 404 && res.contains("not found")) {
+                throw new IllegalStateException("máy chủ chưa có model " + model + ", bấm Chọn model để tải hoặc chọn model đã cài");
+            }
             throw new IllegalStateException("model trả lỗi " + code + ": " + clip(res, 160));
         }
         return res;
