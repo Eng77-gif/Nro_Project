@@ -448,7 +448,7 @@ slim() {
 
 update() {
     local was=0; running && was=1 && stop
-    conf_save; git checkout -- Config.properties 2>/dev/null
+    conf_save; git checkout -- Config.properties data/update_data/part 2>/dev/null # part: server ghi lại mỗi lần bật
     slim
     spin "Tải bản mới từ GitHub" git pull --ff-only || warn "Không cập nhật được (mạng hoặc file sửa tay bị trùng)."
     chmod +x "$DIR/nro_termux.sh"
@@ -527,7 +527,7 @@ gh_menu() {
            printf "  ${Y}Ghi đè dữ liệu máy này? Bấm ${B}y${C0}${Y}:${C0} "; read -rsn1 k; echo
            [ "$k" = y ] || { echo "  Huỷ."; return; }
            local was=0; running && was=1 && stop
-           conf_save; git checkout -- Config.properties 2>/dev/null
+           conf_save; git checkout -- Config.properties data/update_data/part 2>/dev/null # part: server ghi lại mỗi lần bật
            spin "Tải bản mới từ GitHub" git pull --ff-only
            config_db
            [ -f sql/team2026.sql.enc ] || { err "GitHub chưa có sql/team2026.sql.enc."; return; }

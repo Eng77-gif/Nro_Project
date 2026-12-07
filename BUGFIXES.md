@@ -3030,3 +3030,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Ứng dụng Android NRO Panel 9.0: giao diện riêng màu cam (sân khấu xem trước kiểu cảnh game), Sân khấu boss (boss diễn từng chiêu lên mộc nhân, trang Sửa boss cũng diễn được), danh hiệu Nước anh bao / Thánh ở dơ: báo rõ máy chủ thiếu hiệu ứng 216 / 229 (không có ảnh và dữ liệu nên không hiện cả trong game), cập nhật ngay trong app (máy chủ phát bản mới ở /app/panel.apk).
 - Ứng dụng Android NRO Panel 10.0: bỏ Sân khấu boss (cả phần diễn chiêu ở trang Sửa boss).
 - Ứng dụng Android NRO Panel 11.0 + máy chủ: AI thầy, một model cài trên máy (Ollama / LM Studio) đọc kinh nghiệm bot tự học rồi dạy lại: chọn việc, chọn map, thứ tự chiêu đánh, lối lên đồ, chat thế giới bằng lời tự nhiên. Model tắt thì bot chơi như cũ.
+- Termux: cập nhật (nro → 5 → 3) không còn lỗi "local changes ... data/update_data/part" (file server tự ghi lại mỗi lần bật, giờ bỏ trước khi tải bản mới).
