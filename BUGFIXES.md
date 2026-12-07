@@ -3036,3 +3036,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Ứng dụng Android NRO Panel 14.0: AI thầy chọn model là lưu luôn, nút Thử lưu ô nhập trước khi thử (trước đó thử model cũ, báo "model not found"); máy chủ báo rõ khi chưa tải model.
 - Ứng dụng Android NRO Panel 15.0 + máy chủ: lịch sử AI thầy (dạy bot, chat, lỗi, cài model, bật / tắt; lọc theo loại, giữ 30 ngày), thông báo về điện thoại có bật / tắt riêng, ô Bật AI / Chat AI có hiệu lực ngay.
 - Máy chủ: AI thầy không còn lỗi "Huấn luyện: Read timed out" trên máy yếu: nhận trả lời từng phần (chờ tới 15 phút khi model còn viết), số liệu gửi model gọn hơn, giới hạn độ dài trả lời, đang dạy thì bot chat câu mẫu.
+- Ứng dụng Android NRO Panel 15.1: sửa văng app trên Android 14 khi bật Thông báo AI thầy (thiếu quyền ACCESS_NETWORK_STATE cho việc chạy nền cần mạng); app văng thì lần mở sau hiện lỗi và chép sẵn để gửi.

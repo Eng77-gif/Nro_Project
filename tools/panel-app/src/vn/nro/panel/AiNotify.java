@@ -37,8 +37,13 @@ public final class AiNotify extends JobService {
             js.cancel(JOB);
             return;
         }
-        js.schedule(new JobInfo.Builder(JOB, new ComponentName(c, AiNotify.class))
-                .setPeriodic(15 * 60_000L).setPersisted(false).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
+        try { // Android 14: hẹn việc cần mạng phải có quyền ACCESS_NETWORK_STATE (đã khai trong manifest)
+            js.schedule(new JobInfo.Builder(JOB, new ComponentName(c, AiNotify.class))
+                    .setPeriodic(15 * 60_000L).setPersisted(false).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
+        } catch (RuntimeException e) {
+            p.edit().putBoolean("ai_notify", false).apply();
+            Ui.toast("Điện thoại không cho chạy nền: " + e.getMessage());
+        }
     }
 
     static boolean on(Context c) {

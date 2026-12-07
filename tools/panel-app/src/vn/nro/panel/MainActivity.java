@@ -50,6 +50,15 @@ public class MainActivity extends Activity {
         Ui.init(this);
         Api.app = this;
         prefs = getSharedPreferences("panel", MODE_PRIVATE);
+        final Thread.UncaughtExceptionHandler def = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((t, e) -> { // app văng: lưu lỗi, lần mở sau hiện cho admin chụp gửi
+            java.io.StringWriter w = new java.io.StringWriter();
+            e.printStackTrace(new java.io.PrintWriter(w));
+            prefs.edit().putString("crash", "Bản " + version(this) + ", Android " + Build.VERSION.RELEASE + "\n" + w).commit();
+            if (def != null) {
+                def.uncaughtException(t, e);
+            }
+        });
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(S1);
         if (!dark) {
@@ -379,6 +388,14 @@ public class MainActivity extends Activity {
 
     void show(Screen s) {
         Update.check(this, false);
+        String crash = prefs.getString("crash", null);
+        if (crash != null) {
+            prefs.edit().remove("crash").apply();
+            ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("lỗi", crash));
+            Ui.confirm("Lần trước app bị văng", "Đã chép lỗi vào bộ nhớ tạm, dán gửi cho người sửa app:\n\n"
+                    + (crash.length() > 1200 ? crash.substring(0, 1200) + "..." : crash), "Đã hiểu", false, () -> {
+            });
+        }
         if (cur != null) {
             cur.alive = false;
         }
