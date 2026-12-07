@@ -589,8 +589,12 @@ final class Bots extends Screen {
                         name = k[1];
                     }
                 }
-                h.addView(li(null, e.optString("text"), Sys.Backup.time(e.optLong("t")) + " · " + name, tag(name,
-                        kind.equals("loi") ? 2 : kind.equals("day") ? 3 : kind.equals("cai") || kind.equals("bat") ? 1 : 0), null));
+                LinearLayout row = li(null, e.optString("text"), Sys.Backup.time(e.optLong("t")) + " · " + name, tag(name,
+                        kind.equals("loi") ? 2 : kind.equals("day") ? 3 : kind.equals("cai") || kind.equals("bat") ? 1 : 0), null);
+                TextView title = (TextView) ((LinearLayout) row.getChildAt(0)).getChildAt(0);
+                title.setSingleLine(false); // lời khuyên / câu chat dài: hiện đủ
+                title.setMaxLines(6);
+                h.addView(row);
             }
         }
 
