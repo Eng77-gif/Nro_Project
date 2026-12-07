@@ -2996,3 +2996,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Panel Ký gửi chuyển sang bố cục xưởng: danh sách món có lọc trạng thái | vật phẩm, giá, tab, chỉ số (API trả thêm tab/itemOption/isUpTop) | người bán + các món khác của họ.
 - Panel Vật phẩm, Đệ tử, Tài khoản chuyển sang bố cục xưởng: Vật phẩm sửa chỉ số mặc định ngay ở cột giữa + tra mã chỉ số bên phải; Đệ tử xem chỉ số, chiêu, đồ dạng ô + sư phụ; Tài khoản xem thông tin, nhân vật + sửa/xoá ở cột phải.
 - Panel Bảng xếp hạng, Nạp qua web, Nạp thẻ, Nhật ký chat, Nhật ký thao tác chuyển sang bố cục xưởng (thêm hàm dùng chung beHead/beCards/blInit/blLocal cho danh sách trái có lọc + chuyển trang).
+- Panel Bot, Boss, Thông báo chuyển sang bố cục xưởng: Bot chọn bên trái, thông tin + giao việc + quyền riêng ở giữa (không còn hộp thoại), tổng quan/quyền chung/tạo bot/lỗi bên phải; Boss xem HP + thao tác ở giữa, gọi boss bên phải; Thông báo chọn việc bên trái, soạn ở giữa, gần đây bên phải.
