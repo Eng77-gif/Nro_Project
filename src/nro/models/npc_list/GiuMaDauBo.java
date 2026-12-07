@@ -47,26 +47,21 @@ public class GiuMaDauBo extends Npc {
 
     /** Thông tin boss bang như bản chính thức; số liệu lấy từ Panel > Bang hội > Cài đặt bang hội. */
     private void openBossInfo(Player player) {
-        StringBuilder say = new StringBuilder("Mỗi ngày Bang hội sẽ được gọi boss " + ClanConfig.bossPerDay + " lần, chỉ bang chủ mới có thể gọi.");
-        for (int i = 0; i < ClanConfig.bosses.length; i++) {
-            ClanConfig.BossCfg c = ClanConfig.bosses[i];
-            say.append("\nLần ").append(i + 1).append(": ").append(c.name).append(" (").append(Util.numberToMoney(c.hp)).append(" HP) - ")
-                    .append(c.gem > 0 ? Util.numberToMoney(c.gem) + " ngọc" : "miễn phí");
-        }
-        say.append("\nThời gian ").append(ClanConfig.bossMinutes).append(" phút, hết giờ boss sẽ bỏ đi.")
-                .append("\nMở vào ").append(ClanConfig.dayNames()).append(" hàng tuần.")
-                .append("\nPhần thưởng: đồ đặc biệt, cải trang của boss").append(ClanConfig.bossCtDays > 0 ? " (hạn " + ClanConfig.bossCtDays + " ngày)" : "").append(", ").append(ClanConfig.bossClanExp).append(" điểm bang hội, Capsule bang (top 5 +")
-                .append(ClanConfig.bossTop5).append(", top 10 +").append(ClanConfig.bossTop10).append(", còn lại +").append(ClanConfig.bossRest)
-                .append(", đánh cuối +").append(ClanConfig.bossLast).append(").");
+        String say = "Thời gian khiêu chiến Boss là " + ClanConfig.bossMinutes + " phút."
+                + "\nTop 5 đánh boss +" + ClanConfig.bossTop5 + " Capsule Bang"
+                + "\nTop 10 đánh boss +" + ClanConfig.bossTop10 + " Capsule Bang"
+                + "\nTop 11 trở lên +" + ClanConfig.bossRest + " Capsule Bang"
+                + "\nNgười đánh Boss cuối cùng thưởng thêm " + ClanConfig.bossLast + " Capsule Bang"
+                + "\nMở cửa vào ngày " + ClanConfig.dayNames() + " hàng tuần.";
         String btn = "Đã hết lượt";
         if (player.clan != null) {
             int uses = usesToday(player.clan);
             if (uses < ClanConfig.bossPerDay) {
                 ClanConfig.BossCfg c = ClanConfig.boss(uses);
-                btn = "Gọi boss\nlần " + (uses + 1) + "\n" + (c.gem > 0 ? Util.numberToMoney(c.gem) + " ngọc" : "Miễn phí");
+                btn = c.gem > 0 ? Util.numberToMoney(c.gem) + " ngọc" : "Miễn phí";
             }
         }
-        this.createOtherMenu(player, MENU_BOSS, say.toString(), btn, "Đóng");
+        this.createOtherMenu(player, MENU_BOSS, say, btn, "Đóng");
     }
 
     @Override
