@@ -121,7 +121,7 @@ public final class BotAI {
                 String user = heard != null
                         ? "Người chơi " + heardFrom + " vừa nói: \"" + clip(heard, 150) + "\". Đáp lại họ. Ý gợi ý: " + fallback
                         : "Nói 1 câu theo ý này nhưng bằng lời của bạn: " + fallback;
-                out = clean(ask(sys, user, false, 25_000));
+                out = clean(ask(sys, user, false, 120_000)); // chạy nền, máy yếu cần lâu
             } catch (Exception e) {
                 error = "Chat: " + e.getMessage();
                 log("loi", error);
@@ -184,7 +184,53 @@ public final class BotAI {
             + " 'styles' là các lối lên đồ: 0 sức đánh, 1 trâu / HP, 2 cân bằng."
             + " Trả về đúng JSON: {\"tiers\":[{\"tier\":<số bậc 0-11>,\"actions\":[6 số từ -3 đến 3, dương là nên làm nhiều hơn],"
             + "\"prefer_maps\":[mapId],\"avoid_maps\":[mapId],\"skills\":[id chiêu theo thứ tự ưu tiên],\"style\":[3 tỉ lệ dame, trâu, cân bằng]}],"
-            + "\"note\":\"1-2 câu tiếng Việt giải thích\"}. Chỉ khuyên khi số liệu đủ (n lớn); hành động chết nhiều thì cho số âm. Không bịa mapId.";
+            + "\"note\":\"1-2 câu tiếng Việt giải thích\"}. Chỉ khuyên khi số liệu đủ (n lớn); hành động chết nhiều thì cho số âm. Không bịa mapId."
+            + " Tối đa 4 bậc quan trọng nhất. Chỉ viết JSON theo mẫu trên, KHÔNG chép lại số liệu (không có khoá table, maps, deaths, skills).";
+
+    /** Khuôn JSON ép model nhỏ viết đúng mẫu (Ollama structured outputs); Ollama cũ không hiểu thì dùng "json". */
+    private static final String COACH_SCHEMA = "{\"type\":\"object\",\"properties\":{\"tiers\":{\"type\":\"array\",\"maxItems\":4,\"items\":{\"type\":\"object\","
+            + "\"properties\":{\"tier\":{\"type\":\"integer\"},\"actions\":{\"type\":\"array\",\"items\":{\"type\":\"number\"}},"
+            + "\"prefer_maps\":{\"type\":\"array\",\"items\":{\"type\":\"integer\"}},\"avoid_maps\":{\"type\":\"array\",\"items\":{\"type\":\"integer\"}},"
+            + "\"skills\":{\"type\":\"array\",\"items\":{\"type\":\"integer\"}},\"style\":{\"type\":\"array\",\"items\":{\"type\":\"number\"}}},"
+            + "\"required\":[\"tier\",\"actions\"]}},\"note\":{\"type\":\"string\"}},\"required\":[\"tiers\",\"note\"]}";
+
+    /** JSON bị cắt giữa chừng (model hết lượt viết): giữ tới giá trị trọn vẹn cuối cùng rồi đóng ngoặc. */
+    static String repair(String s) {
+        java.util.ArrayDeque<Character> st = new java.util.ArrayDeque<>();
+        int cut = -1;
+        String closers = "";
+        boolean str = false, esc = false;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (str) {
+                if (esc) {
+                    esc = false;
+                } else if (c == '\\') {
+                    esc = true;
+                } else if (c == '"') {
+                    str = false;
+                }
+                continue;
+            }
+            if (c == '"') {
+                str = true;
+            } else if (c == '{' || c == '[') {
+                st.push(c);
+            } else if ((c == '}' || c == ']') && !st.isEmpty()) {
+                st.pop();
+                cut = i + 1;
+                StringBuilder b = new StringBuilder();
+                for (char o : st) {
+                    b.append(o == '{' ? '}' : ']');
+                }
+                closers = b.toString();
+                if (st.isEmpty()) {
+                    return s.substring(0, cut);
+                }
+            }
+        }
+        return cut < 0 ? s : s.substring(0, cut) + closers;
+    }
 
     static void coach() throws Exception {
         Map<String, Object> p = BotBrain.panel();
@@ -235,11 +281,11 @@ public final class BotAI {
     /** Đọc chính sách từ model: kiểm tra, ép trong khoảng, bỏ số lạ. Lỗi thì giữ chính sách cũ. */
     static void apply(String raw) {
         String s = raw.replaceAll("<think>[\\s\\S]*?</think>", "");
-        int i = s.indexOf('{'), j = s.lastIndexOf('}');
-        if (i < 0 || j < i) {
+        int i = s.indexOf('{');
+        if (i < 0) {
             throw new IllegalArgumentException("model không trả JSON");
         }
-        JsonObject o = new JsonParser().parse(s.substring(i, j + 1)).getAsJsonObject();
+        JsonObject o = new JsonParser().parse(repair(s.substring(i))).getAsJsonObject();
         double[][] nb = new double[T][], ns = new double[T][];
         int[][] nk = new int[T][];
         Set<Integer>[] np = newSets(), nv = newSets();
@@ -266,6 +312,13 @@ public final class BotAI {
             if (sum > 0) {
                 ns[tier] = new double[]{w[0] / sum, w[1] / sum, w[2] / sum};
             }
+        }
+        boolean any = false;
+        for (int t = 0; t < T; t++) {
+            any |= nb[t] != null || nk[t] != null || ns[t] != null || np[t] != null && !np[t].isEmpty() || nv[t] != null && !nv[t].isEmpty();
+        }
+        if (!any) {
+            throw new IllegalArgumentException("model không đưa lời khuyên nào dùng được, giữ lời khuyên cũ");
         }
         bias = nb;
         prefer = np;
@@ -335,14 +388,23 @@ public final class BotAI {
         } else {
             JsonObject opt = new JsonObject();
             opt.addProperty("temperature", json ? 0.3 : 0.9);
-            opt.addProperty("num_predict", json ? 700 : 80); // máy yếu: giới hạn độ dài trả lời
-            if (json) {
-                opt.addProperty("num_ctx", 4096); // đủ chỗ cho bản số liệu, không bị cắt
-                body.addProperty("format", "json");
-            }
+            opt.addProperty("num_predict", json ? 1200 : 80); // máy yếu: giới hạn độ dài trả lời
             body.add("options", opt);
-            // nhận từng phần: model còn viết là còn chờ (tối đa 15 phút cho dạy bot), không hết giờ giữa chừng
-            return stream(base + "/api/chat", body.toString(), timeoutMs, json ? 15 * 60_000L : timeoutMs);
+            // nhận từng phần: model còn viết là còn chờ (dạy bot tối đa 15 phút, chat 2 phút), không hết giờ giữa chừng
+            if (!json) {
+                return stream(base + "/api/chat", body.toString(), timeoutMs, timeoutMs);
+            }
+            opt.addProperty("num_ctx", 4096); // đủ chỗ cho bản số liệu, không bị cắt
+            body.add("format", new JsonParser().parse(COACH_SCHEMA));
+            try {
+                return stream(base + "/api/chat", body.toString(), timeoutMs, 15 * 60_000L);
+            } catch (IllegalStateException e) {
+                if (e.getMessage() == null || !e.getMessage().contains("format")) {
+                    throw e;
+                }
+                body.addProperty("format", "json"); // Ollama cũ chưa có khuôn JSON
+                return stream(base + "/api/chat", body.toString(), timeoutMs, 15 * 60_000L);
+            }
         }
         String res = http(base + "/chat/completions", body.toString(), timeoutMs);
         JsonObject r = new JsonParser().parse(res).getAsJsonObject();
@@ -396,7 +458,7 @@ public final class BotAI {
                 }
                 if (System.currentTimeMillis() > end) {
                     c.disconnect();
-                    throw new IllegalStateException("model trả lời quá " + totalMs / 60_000 + " phút, máy yếu: chọn model nhỏ hơn");
+                    throw new IllegalStateException("model trả lời quá " + (totalMs >= 60_000 ? totalMs / 60_000 + " phút" : totalMs / 1000 + " giây") + ", máy yếu: chọn model nhỏ hơn");
                 }
             }
         }

@@ -3037,3 +3037,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Ứng dụng Android NRO Panel 15.0 + máy chủ: lịch sử AI thầy (dạy bot, chat, lỗi, cài model, bật / tắt; lọc theo loại, giữ 30 ngày), thông báo về điện thoại có bật / tắt riêng, ô Bật AI / Chat AI có hiệu lực ngay.
 - Máy chủ: AI thầy không còn lỗi "Huấn luyện: Read timed out" trên máy yếu: nhận trả lời từng phần (chờ tới 15 phút khi model còn viết), số liệu gửi model gọn hơn, giới hạn độ dài trả lời, đang dạy thì bot chat câu mẫu.
 - Ứng dụng Android NRO Panel 15.1: sửa văng app trên Android 14 khi bật Thông báo AI thầy (thiếu quyền ACCESS_NETWORK_STATE cho việc chạy nền cần mạng); app văng thì lần mở sau hiện lỗi và chép sẵn để gửi.
+- Máy chủ: AI thầy với model nhỏ (qwen 1.5b trên điện thoại): ép trả đúng khuôn JSON (schema), cứu JSON bị cắt giữa chừng (lỗi EOFException ... $.maps), model không khuyên gì thì giữ lời khuyên cũ; chat chờ tới 2 phút (lỗi "quá 0 phút").
