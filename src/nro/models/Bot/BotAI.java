@@ -258,6 +258,7 @@ public final class BotAI {
         JsonArray tiers = new JsonArray();
         StringBuilder notes = new StringBuilder();
         Exception last = null;
+        int dataOnly = 0;
         for (Map<?, ?> r : rows.subList(0, Math.min(4, rows.size()))) {
             int t = (int) r.get("t");
             double[] q = (double[]) r.get("q");
@@ -278,8 +279,18 @@ public final class BotAI {
             }
             u.append("Map đã thử (mapId tên): ").append(mp.length() > 0 ? mp : "chưa có").append("\n");
             u.append("Chiêu đánh (id tên): ").append(skillTxt);
+            JsonObject o;
             try {
-                JsonObject o = new JsonParser().parse(repair(stripThink(ask(COACH_SYS, u.toString(), true, 300_000)))).getAsJsonObject();
+                if (last != null) {
+                    throw last; // model vừa chậm / lỗi ở bậc trước: các bậc sau dạy luôn theo số liệu, không chờ thêm
+                }
+                o = new JsonParser().parse(repair(stripThink(ask(COACH_SYS, u.toString(), true, 8 * 60_000)))).getAsJsonObject();
+            } catch (Exception e) {
+                last = e;
+                dataOnly++;
+                o = new JsonObject(); // model không giúp được: vẫn dạy bot theo số liệu thật
+            }
+            {
                 o.addProperty("tier", t);
                 o.add("actions", blend(o.get("actions"), q, n, dd));
                 for (String k : new String[]{"prefer_maps", "avoid_maps"}) { // model nhỏ hay bịa map: chỉ giữ map bot đã thử ở bậc này
@@ -298,21 +309,19 @@ public final class BotAI {
                 if (nt.length() >= 8) {
                     notes.append(notes.length() > 0 ? " " : "").append(BotBrain.tierName(t)).append(": ").append(clip(nt, 140));
                 }
-            } catch (Exception e) {
-                last = e; // bậc này lỗi: vẫn dạy các bậc khác
             }
-        }
-        if (tiers.size() == 0) {
-            throw last != null ? last : new IllegalStateException("model không trả lời");
         }
         JsonObject all = new JsonObject();
         all.add("tiers", tiers);
         all.addProperty("note", notes.toString());
         apply(all.toString());
         lastCoach = System.currentTimeMillis();
-        error = "";
+        error = last == null ? "" : "Huấn luyện: " + last.getMessage();
         save();
-        log("day", "Dạy " + tiers.size() + " bậc sức mạnh" + (note.isEmpty() ? "" : ". " + note));
+        if (last != null) {
+            log("loi", error + " (" + dataOnly + " bậc dạy theo số liệu, bot vẫn học)");
+        }
+        log("day", "Dạy " + tiers.size() + " bậc sức mạnh" + (dataOnly > 0 ? " (" + dataOnly + " bậc theo số liệu)" : "") + (note.isEmpty() ? "" : ". " + note));
         Logger.success("Bot: AI thầy cập nhật chính sách" + (note.isEmpty() ? "" : ": " + note) + "\n");
     }
 
@@ -456,22 +465,22 @@ public final class BotAI {
         } else {
             JsonObject opt = new JsonObject();
             opt.addProperty("temperature", json ? 0.3 : 0.9);
-            opt.addProperty("num_predict", json ? 1200 : 80); // máy yếu: giới hạn độ dài trả lời
+            opt.addProperty("num_predict", json ? 320 : 80); // máy yếu: giới hạn độ dài trả lời
             body.add("options", opt);
-            // nhận từng phần: model còn viết là còn chờ (dạy bot tối đa 15 phút, chat 2 phút), không hết giờ giữa chừng
+            // nhận từng phần: model còn viết là còn chờ (dạy bot tối đa 8 phút mỗi bậc, chat 2 phút), không hết giờ giữa chừng
             if (!json) {
                 return stream(base + "/api/chat", body.toString(), timeoutMs, timeoutMs);
             }
-            opt.addProperty("num_ctx", 4096); // đủ chỗ cho bản số liệu, không bị cắt
+            opt.addProperty("num_ctx", 2048); // số liệu 1 bậc + trả lời vừa đủ; nhỏ hơn thì điện thoại chạy nhanh, ít RAM
             body.add("format", new JsonParser().parse(COACH_SCHEMA));
             try {
-                return stream(base + "/api/chat", body.toString(), timeoutMs, 15 * 60_000L);
+                return stream(base + "/api/chat", body.toString(), timeoutMs, timeoutMs);
             } catch (IllegalStateException e) {
                 if (e.getMessage() == null || !e.getMessage().contains("format")) {
                     throw e;
                 }
                 body.addProperty("format", "json"); // Ollama cũ chưa có khuôn JSON
-                return stream(base + "/api/chat", body.toString(), timeoutMs, 15 * 60_000L);
+                return stream(base + "/api/chat", body.toString(), timeoutMs, timeoutMs);
             }
         }
         String res = http(base + "/chat/completions", body.toString(), timeoutMs);
