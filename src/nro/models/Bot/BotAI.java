@@ -107,7 +107,7 @@ public final class BotAI {
 
     /** Nói 1 câu thế giới: AI viết (chạy nền); model bận / lỗi / chưa bật thì nói câu mẫu. */
     static void say(Bot b, String heardFrom, String heard, String fallback) {
-        if (!enabled || !chat || !CHAT_BUSY.compareAndSet(false, true)) {
+        if (!enabled || !chat || COACH_BUSY.get() || !CHAT_BUSY.compareAndSet(false, true)) { // đang dạy bot: nhường CPU, nói câu mẫu
             nro.models.services.ChatGlobalService.gI().chat(b, fallback);
             return;
         }
@@ -190,7 +190,21 @@ public final class BotAI {
         Map<String, Object> p = BotBrain.panel();
         Map<String, Object> rep = new LinkedHashMap<>();
         rep.put("actions", BotBrain.ACTIONS);
-        rep.put("table", p.get("table"));
+        List<Map<String, Object>> tb = new ArrayList<>(); // gọn: bỏ số lẻ dài, ít chữ hơn cho model nhỏ đọc nhanh
+        for (Object o : (List<?>) p.get("table")) {
+            Map<?, ?> r = (Map<?, ?>) o;
+            double[] q = ((double[]) r.get("q")).clone();
+            for (int i = 0; i < q.length; i++) {
+                q[i] = Math.round(q[i] * 10) / 10.0;
+            }
+            Map<String, Object> x = new LinkedHashMap<>();
+            x.put("t", r.get("t"));
+            x.put("tier", r.get("tier"));
+            x.put("q", q);
+            x.put("n", r.get("n"));
+            tb.add(x);
+        }
+        rep.put("table", tb);
         rep.put("deaths", BotBrain.deaths());
         rep.put("maps", p.get("maps"));
         Map<String, Object> sk = new LinkedHashMap<>();
@@ -205,7 +219,7 @@ public final class BotAI {
         }
         rep.put("skills", sk);
         rep.put("styles", new String[]{"0 sức đánh", "1 trâu", "2 cân bằng"});
-        String raw = ask(COACH_SYS, GSON.toJson(rep), true, 180_000);
+        String raw = ask(COACH_SYS, GSON.toJson(rep), true, 300_000);
         apply(raw);
         lastCoach = System.currentTimeMillis();
         error = "";
@@ -315,21 +329,91 @@ public final class BotAI {
             msgs.add(x);
         }
         body.add("messages", msgs);
-        body.addProperty("stream", false);
+        body.addProperty("stream", !openai);
         if (openai) {
             body.addProperty("temperature", json ? 0.3 : 0.9);
         } else {
             JsonObject opt = new JsonObject();
             opt.addProperty("temperature", json ? 0.3 : 0.9);
-            body.add("options", opt);
+            opt.addProperty("num_predict", json ? 700 : 80); // máy yếu: giới hạn độ dài trả lời
             if (json) {
+                opt.addProperty("num_ctx", 4096); // đủ chỗ cho bản số liệu, không bị cắt
                 body.addProperty("format", "json");
             }
+            body.add("options", opt);
+            // nhận từng phần: model còn viết là còn chờ (tối đa 15 phút cho dạy bot), không hết giờ giữa chừng
+            return stream(base + "/api/chat", body.toString(), timeoutMs, json ? 15 * 60_000L : timeoutMs);
         }
-        String res = http(base + (openai ? "/chat/completions" : "/api/chat"), body.toString(), timeoutMs);
+        String res = http(base + "/chat/completions", body.toString(), timeoutMs);
         JsonObject r = new JsonParser().parse(res).getAsJsonObject();
         JsonObject msg = openai ? r.getAsJsonArray("choices").get(0).getAsJsonObject().getAsJsonObject("message") : r.getAsJsonObject("message");
         return msg.get("content").getAsString();
+    }
+
+    /** Ollama trả từng dòng JSON {message:{content}, done}: ghép lại. idleMs: chờ tối đa giữa 2 phần; totalMs: tổng thời gian. */
+    static String stream(String u, String body, int idleMs, long totalMs) throws Exception {
+        try {
+            return stream1(u, body, idleMs, totalMs);
+        } catch (java.net.ConnectException e) {
+            if (!serve()) {
+                throw new IllegalStateException("không kết nối được " + url + " (Ollama chưa chạy?)");
+            }
+            return stream1(u, body, idleMs, totalMs);
+        }
+    }
+
+    private static String stream1(String u, String body, int idleMs, long totalMs) throws Exception {
+        long end = System.currentTimeMillis() + totalMs;
+        HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
+        c.setConnectTimeout(5000);
+        c.setReadTimeout(idleMs);
+        c.setRequestMethod("POST");
+        c.setDoOutput(true);
+        c.setRequestProperty("Content-Type", "application/json");
+        try (OutputStream os = c.getOutputStream()) {
+            os.write(body.getBytes(StandardCharsets.UTF_8));
+        }
+        int code = c.getResponseCode();
+        if (code >= 400) {
+            http1err(c, code);
+        }
+        StringBuilder sb = new StringBuilder();
+        try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                if (line.isBlank()) {
+                    continue;
+                }
+                JsonObject o = new JsonParser().parse(line).getAsJsonObject();
+                if (o.has("error")) {
+                    throw new IllegalStateException(o.get("error").getAsString());
+                }
+                if (o.has("message")) {
+                    sb.append(o.getAsJsonObject("message").get("content").getAsString());
+                }
+                if (o.has("done") && o.get("done").getAsBoolean()) {
+                    break;
+                }
+                if (System.currentTimeMillis() > end) {
+                    c.disconnect();
+                    throw new IllegalStateException("model trả lời quá " + totalMs / 60_000 + " phút, máy yếu: chọn model nhỏ hơn");
+                }
+            }
+        }
+        return sb.toString();
+    }
+
+    private static void http1err(HttpURLConnection c, int code) throws Exception {
+        String res = "";
+        try (InputStream is = c.getErrorStream()) {
+            if (is != null) {
+                res = new String(is.readAllBytes(), StandardCharsets.UTF_8);
+            }
+        }
+        if (code == 404 && res.contains("not found")) {
+            throw new IllegalStateException("máy chủ chưa có model " + model + ", bấm Chọn model để tải hoặc chọn model đã cài");
+        }
+        throw new IllegalStateException("model trả lỗi " + code + ": " + clip(res, 160));
     }
 
     /** GET (body null) / POST JSON; Ollama trên máy này chưa chạy thì tự bật rồi thử lại 1 lần. */
