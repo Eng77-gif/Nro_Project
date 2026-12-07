@@ -372,7 +372,7 @@ public class Pet extends Player {
 
                             int disToPlayer = Util.getDistance(this, playerAttack);
                             if (disToPlayer <= ARANGE_ATT_SKILL1) {
-                                this.playerSkill.skillSelect = getSkill(1);
+                                this.playerSkill.skillSelect = atkSkill(1);
                                 if (SkillService.gI().canUseSkillWithCooldown(this) && canAttack()) {
                                     if (SkillService.gI().canUseSkillWithMana(this)) {
                                         PlayerService.gI().playerMove(this, playerAttack.location.x + Util.nextInt(-60, 60), playerAttack.location.y);
@@ -382,7 +382,7 @@ public class Pet extends Player {
                                     }
                                 }
                             } else {
-                                this.playerSkill.skillSelect = getSkill(2);
+                                this.playerSkill.skillSelect = atkSkill(2);
                                 if (this.playerSkill.skillSelect.skillId != -1) {
                                     if (SkillService.gI().canUseSkillWithCooldown(this) && canAttack()) {
                                         if (SkillService.gI().canUseSkillWithMana(this)) {
@@ -392,7 +392,7 @@ public class Pet extends Player {
                                         }
                                     }
                                 } else {
-                                    this.playerSkill.skillSelect = getSkill(1);
+                                    this.playerSkill.skillSelect = atkSkill(1);
                                     if (SkillService.gI().canUseSkillWithCooldown(this) && canAttack()) {
                                         if (SkillService.gI().canUseSkillWithMana(this)) {
                                             PlayerService.gI().playerMove(this, playerAttack.location.x + Util.nextInt(-60, 60), playerAttack.location.y);
@@ -410,7 +410,7 @@ public class Pet extends Player {
                         if (mobAttack != null) {
                             int disToMob = Util.getDistance(this, mobAttack);
                             if (disToMob <= ARANGE_ATT_SKILL1) {
-                                this.playerSkill.skillSelect = getSkill(1);
+                                this.playerSkill.skillSelect = atkSkill(1);
                                 if (SkillService.gI().canUseSkillWithCooldown(this) && canAttack()) {
                                     if (SkillService.gI().canUseSkillWithMana(this)) {
                                         PlayerService.gI().playerMove(this, mobAttack.location.x + Util.nextInt(-60, 60), mobAttack.location.y);
@@ -420,7 +420,7 @@ public class Pet extends Player {
                                     }
                                 }
                             } else {
-                                this.playerSkill.skillSelect = getSkill(2);
+                                this.playerSkill.skillSelect = atkSkill(2);
                                 if (this.playerSkill.skillSelect.skillId != -1) {
                                     if (SkillService.gI().canUseSkillWithCooldown(this) && canAttack()) {
                                         if (SkillService.gI().canUseSkillWithMana(this)) {
@@ -430,7 +430,7 @@ public class Pet extends Player {
                                         }
                                     }
                                 } else {
-                                    this.playerSkill.skillSelect = getSkill(1);
+                                    this.playerSkill.skillSelect = atkSkill(1);
                                     if (SkillService.gI().canUseSkillWithCooldown(this) && canAttack()) {
                                         if (SkillService.gI().canUseSkillWithMana(this)) {
                                             PlayerService.gI().playerMove(this, mobAttack.location.x + Util.nextInt(-60, 60), mobAttack.location.y);
@@ -456,7 +456,7 @@ public class Pet extends Player {
                         if (playerAttack != null) {
                             int disToPlayer = Util.getDistance(this, playerAttack);
                             if (disToPlayer <= ARANGE_ATT_SKILL1) {
-                                this.playerSkill.skillSelect = getSkill(1);
+                                this.playerSkill.skillSelect = atkSkill(1);
                                 if (SkillService.gI().canUseSkillWithCooldown(this) && canAttack()) {
                                     if (SkillService.gI().canUseSkillWithMana(this)) {
                                         PlayerService.gI().playerMove(this, playerAttack.location.x + Util.nextInt(-60, 60), playerAttack.location.y);
@@ -469,7 +469,7 @@ public class Pet extends Player {
                                     }
                                 }
                             } else {
-                                this.playerSkill.skillSelect = getSkill(2);
+                                this.playerSkill.skillSelect = atkSkill(2);
                                 if (this.playerSkill.skillSelect.skillId != -1) {
                                     if (SkillService.gI().canUseSkillWithCooldown(this) && canAttack()) {
                                         if (SkillService.gI().canUseSkillWithMana(this)) {
@@ -479,7 +479,7 @@ public class Pet extends Player {
                                         }
                                     }
                                 } else {
-                                    this.playerSkill.skillSelect = getSkill(1);
+                                    this.playerSkill.skillSelect = atkSkill(1);
                                     if (SkillService.gI().canUseSkillWithCooldown(this) && canAttack()) {
                                         if (SkillService.gI().canUseSkillWithMana(this)) {
                                             PlayerService.gI().playerMove(this, playerAttack.location.x + Util.nextInt(-60, 60), playerAttack.location.y);
@@ -497,7 +497,7 @@ public class Pet extends Player {
                         if (mobAttack != null) {
                             int disToMob = Util.getDistance(this, mobAttack);
                             if (disToMob <= ARANGE_ATT_SKILL1) {
-                                this.playerSkill.skillSelect = getSkill(1);
+                                this.playerSkill.skillSelect = atkSkill(1);
                                 if (SkillService.gI().canUseSkillWithCooldown(this) && canAttack()) {
                                     if (SkillService.gI().canUseSkillWithMana(this)) {
                                         PlayerService.gI().playerMove(this, mobAttack.location.x + Util.nextInt(-20, 20), mobAttack.location.y);
@@ -507,14 +507,14 @@ public class Pet extends Player {
                                     }
                                 }
                             } else {
-                                this.playerSkill.skillSelect = getSkill(2);
+                                this.playerSkill.skillSelect = atkSkill(2);
                                 if (this.playerSkill.skillSelect.skillId != -1) {
                                     if (SkillService.gI().canUseSkillWithMana(this)) {
                                         PlayerService.gI().playerMove(this, mobAttack.location.x + Util.nextInt(-20, 20), mobAttack.location.y);
                                         SkillService.gI().useSkill(this, null, mobAttack, -1, null);
                                     }
                                 } else {
-                                    this.playerSkill.skillSelect = getSkill(1);
+                                    this.playerSkill.skillSelect = atkSkill(1);
                                     if (SkillService.gI().canUseSkillWithCooldown(this) && canAttack()) {
                                         if (SkillService.gI().canUseSkillWithMana(this)) {
                                             PlayerService.gI().playerMove(this, mobAttack.location.x + Util.nextInt(-20, 20), mobAttack.location.y);
@@ -666,7 +666,7 @@ public class Pet extends Player {
     private Player chargePl;
     private Mob chargeMob;
 
-    /** Chiêu thêm kiểu boss (từ ô 6 trở đi, chỉnh ở trang Đệ tử của panel): đệ tự chọn chiêu đã hồi và đang có tác dụng,
+    /** Chiêu admin gắn ở panel (ô gốc chứa chiêu khác loại ô đó, hoặc ô 6 trở đi): đệ tự chọn chiêu đã hồi và đang có tác dụng,
      *  như boss (khiên, biến khỉ, QCKK, laze, tự phát nổ, thôi miên, trói, dịch chuyển, chiêu đặc biệt...). */
     private boolean useExtraSkill() {
         try {
@@ -674,13 +674,13 @@ public class Pet extends Player {
             if (ps.prepareQCKK || ps.prepareLaze || ps.prepareTuSat) {
                 return finishCharge();
             }
-            if (ps.skills.size() <= 5 || !Util.isTrue(1, 3)) {
+            if (!Util.isTrue(1, 3)) {
                 return false;
             }
             List<Skill> ready = new java.util.ArrayList<>();
-            for (int i = 5; i < ps.skills.size(); i++) {
+            for (int i = 0; i < ps.skills.size(); i++) {
                 Skill s = ps.skills.get(i);
-                if (s != null && s.skillId != -1 && s.template != null && (s.template.type == 1 || s.template.type == 3 || s.template.type == 4)
+                if (s != null && s.skillId != -1 && !isNative(i, s) && s.template != null && (s.template.type == 1 || s.template.type == 3 || s.template.type == 4)
                         && nro.models.boss.Boss.usefulNow(this, s, true) && Util.canDoWithTime(s.lastTimeUseThisSkill, s.coolDown - 50)) {
                     ready.add(s);
                 }
@@ -745,6 +745,10 @@ public class Pet extends Player {
         }
         Player pl = chargePl != null && !chargePl.isDie() && chargePl.zone == this.zone ? chargePl : null;
         Mob mob = chargeMob != null && !chargeMob.isDie() ? chargeMob : null;
+        if (pl == null && mob == null) {
+            pl = findPlayerAttack();
+            mob = pl == null ? findMobAttack() : null;
+        }
         if (s != null && (id == Skill.TU_SAT || pl != null || mob != null)) {
             ps.skillSelect = s;
             SkillService.gI().useSkill(this, id == Skill.TU_SAT ? null : pl, id == Skill.TU_SAT ? null : mob, -1, null);
@@ -1061,27 +1065,27 @@ public class Pet extends Player {
 
     private void updatePower() {
         if (this.playerSkill != null) {
-            switch (this.playerSkill.getSizeSkill()) {
-                case 1:
-                    if (this.nPoint.power >= 150000000) {
-                        openSkill2();
+            // mở ô gốc kế tiếp còn trống theo thứ tự; không đếm chiêu thêm, không đè chiêu admin đã gắn ở panel
+            var sk = this.playerSkill.skills;
+            int next = 1;
+            while (next < 5 && next < sk.size() && sk.get(next).skillId != -1) {
+                next++;
+            }
+            if (next < 5) {
+                switch (next) {
+                    case 1 -> {
+                        if (this.nPoint.power >= 150000000) openSkill2();
                     }
-                    break;
-                case 2:
-                    if (this.nPoint.power >= 1500000000) {
-                        openSkill3();
+                    case 2 -> {
+                        if (this.nPoint.power >= 1500000000) openSkill3();
                     }
-                    break;
-                case 3:
-                    if (this.nPoint.power >= 20000000000L) {
-                        openSkill4();
+                    case 3 -> {
+                        if (this.nPoint.power >= 20000000000L) openSkill4();
                     }
-                    break;
-                case 4:
-                    if ((this.typePet == 2 || this.typePet == 3 || this.typePet == 4) && this.nPoint.power >= 60000000000L) {
-                        openSkill5();
+                    case 4 -> {
+                        if ((this.typePet == 2 || this.typePet == 3 || this.typePet == 4) && this.nPoint.power >= 60000000000L) openSkill5();
                     }
-                    break;
+                }
             }
         }
     }
@@ -1184,6 +1188,43 @@ public class Pet extends Player {
         if (skill != null) {
             this.playerSkill.skills.set(4, skill);
         }
+    }
+
+    private static boolean charged(int id) {
+        return id == Skill.QUA_CAU_KENH_KHI || id == Skill.MAKANKOSAPPO || id == Skill.TU_SAT;
+    }
+
+    /** Chiêu ở ô gốc có phải loại ô đó tự xử lý không; chiêu khác (admin gắn ở panel) đệ dùng kiểu boss trong useExtraSkill. */
+    private static boolean isNative(int idx, Skill s) {
+        if (s == null || s.skillId == -1 || s.template == null) {
+            return false;
+        }
+        int id = s.template.id;
+        return switch (idx) {
+            case 0, 1 -> s.template.type == 1 && !charged(id);
+            case 2 -> id == Skill.THAI_DUONG_HA_SAN || id == Skill.TAI_TAO_NANG_LUONG || id == Skill.KAIOKEN;
+            case 3 -> id == Skill.BIEN_KHI || id == Skill.KHIEN_NANG_LUONG || id == Skill.DE_TRUNG;
+            case 4 -> id == Skill.SUPER_KAME || id == Skill.LIEN_HOAN_CHUONG || id == Skill.MA_PHONG_BA;
+            default -> false;
+        };
+    }
+
+    private Skill punch, emptySkill;
+
+    /** Chiêu đánh thường cho ô 1 (gần) / ô 2 (xa): ô chứa chiêu không phải đánh thường thì ô 2 coi như trống, ô 1 dùng đấm gốc. */
+    private Skill atkSkill(int slot) {
+        var sk = this.playerSkill.skills;
+        Skill s = sk.size() >= slot ? sk.get(slot - 1) : null;
+        if (isNative(slot - 1, s)) {
+            return s;
+        }
+        if (slot == 2) {
+            return emptySkill != null ? emptySkill : (emptySkill = SkillUtil.createSkillLevel0(-1));
+        }
+        if (punch == null) {
+            punch = SkillUtil.createSkill(Math.max(0, Math.min(2, (int) this.gender)) * 2, 1);
+        }
+        return punch;
     }
 
     private Skill getSkill(int indexSkill) {
