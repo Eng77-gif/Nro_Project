@@ -330,7 +330,8 @@ final class Sys {
         @Override
         View item(final JSONObject x) {
             String l = x.optString("level");
-            View v = li(null, x.optString("msg"), x.optString("kind"), tag(l, "lỗi".equals(l) ? 2 : "ok".equals(l) ? 1 : 4), null);
+            final int it = x.optInt("item", -1);
+            View v = li(null, x.optString("msg"), x.optString("kind"), tag(l, "lỗi".equals(l) ? 2 : "ok".equals(l) ? 1 : 4), it >= 0 && !x.optString("item").isEmpty() ? () -> a.open(new Content.Item(it)) : null);
             ((TextView) ((LinearLayout) ((LinearLayout) v).getChildAt(0)).getChildAt(0)).setSingleLine(false);
             return v;
         }

@@ -37,6 +37,14 @@ final class More extends Screen {
         pl.addView(li(lead("paw"), "Đệ tử", "Chỉ số gốc, kỹ năng", chev(), () -> a.open(new People.Pets())));
         pl.addView(li(lead("search"), "Ai đang có vật phẩm?", "Tìm trên người, hành trang, rương, đệ", chev(), () -> a.open(new People.Owners(""))));
         m.addView(pl);
+        sec(m, "Nội dung game");
+        LinearLayout ct = list(S1);
+        ct.addView(li(lead("box"), "Vật phẩm", "Thông tin, chỉ số mặc định, mã chỉ số", chev(), () -> a.open(new Content.Items())));
+        ct.addView(li(lead("gift"), "Hộp quà", "Quà, tỉ lệ, hạn dùng, bảo hiểm, mở thử", chev(), () -> a.open(new Content.Boxes())));
+        ct.addView(li(lead("store"), "Cửa hàng", "Giá, loại tiền, bán / ẩn từng món", chev(), () -> a.open(new Content.Shops())));
+        ct.addView(li(lead("swap"), "Ký gửi", "Chợ người chơi", chev(), () -> a.open(new Content.Kygui())));
+        ct.addView(li(lead("star"), "Đập đồ", "Tỉ lệ pha lê, nâng cấp, Porata, chạy thử", chev(), () -> a.open(new Content.Combine())));
+        m.addView(ct);
         sec(m, "Hệ thống & dữ liệu");
         LinearLayout sy = list(S1);
         sy.addView(li(lead("shield"), "Nhật ký thao tác panel", "300 thao tác gần nhất", chev(), () -> a.open(new Sys.Audit())));
@@ -66,7 +74,7 @@ final class More extends Screen {
         u.addView(li(lead("swap"), "Đổi máy chủ", MainActivity.host(), chev(), () -> a.showSetup(null)));
         u.addView(li(lead("logout", BADC, BAD), "Đăng xuất", null, null, () -> confirm("Đăng xuất?", "Bạn sẽ cần đăng nhập lại.", "Đăng xuất", true, a::logout)));
         m.addView(u);
-        add(m, text("Các mục còn lại (shop, vật phẩm, bản đồ, cấu hình...) tạm dùng trên panel web.", 12.5f, SUB, false), 12).setPadding(dp(4), 0, dp(4), 0);
+        add(m, text("Các mục còn lại (bản đồ, quái...) tạm dùng trên panel web.", 12.5f, SUB, false), 12).setPadding(dp(4), 0, dp(4), 0);
     }
 
     static void save(Screen s) {
