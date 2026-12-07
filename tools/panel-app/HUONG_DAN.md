@@ -1,18 +1,21 @@
 # NRO Panel cho Android
 
-Ứng dụng mở panel quản trị của máy chủ trong WebView. Panel nhận ra ứng dụng qua user agent
-`NROPanelApp` và dùng giao diện riêng cho điện thoại.
+Ứng dụng quản trị máy chủ NRO viết riêng cho Android (Java, giao diện tự vẽ, không dùng WebView).
+Ứng dụng gọi thẳng API JSON của panel trên máy chủ game (`/api/...`, mặc định cổng 8088).
 
-Giao diện có:
-- thanh ứng dụng với nút quay lại;
-- trang chủ dạng lưới mục lớn;
-- thẻ con cuộn ngang;
-- thanh dưới: Trang chủ, Người chơi, Tìm, Sự kiện, Hệ thống.
+Kết nối:
+- Điện thoại và máy chủ cùng mạng Wi-Fi: bấm **Tìm trong mạng Wi-Fi**. App dò cổng 8088 trong dải mạng /24 của điện thoại.
+- Hoặc nhập địa chỉ, ví dụ `192.168.1.10` (tự thêm cổng 8088) hoặc `160.191.243.165:8088`.
+- Đăng nhập bằng tài khoản panel (panel.user / panel.pass trong Config.properties). Phiên được nhớ 12 giờ.
 
-Xem thử trên trình duyệt: thêm `?app` vào địa chỉ panel.
+Các mục:
+- Máy chủ: tình trạng, thao tác nhanh, tài nguyên, top, người online.
+- Người chơi: tìm, lọc, chi tiết, cộng tiền, gửi đồ, dịch chuyển, kick, khoá, admin, xoá đồ.
+- Boss: đang có mặt / nghỉ, cho rời bản đồ, hồi sinh, xoá, gọi boss.
+- Sự kiện: bật / tắt / tự động, hẹn ngày, chốt top.
+- Thêm: thông báo và quà, giftcode, nhật ký console, nhật ký chat, bảo trì, đổi máy chủ.
 
-Lần đầu mở ứng dụng, nhập địa chỉ panel, ví dụ `160.191.243.165:8088`. Muốn đổi máy chủ:
-Trang chủ > Đổi máy chủ. Nếu không kết nối được, ứng dụng tự quay về màn nhập địa chỉ.
+Các mục khác dùng trên panel web. Giao diện theo sáng / tối của điện thoại.
 
 ## Đóng gói
 

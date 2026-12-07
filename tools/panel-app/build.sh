@@ -18,7 +18,7 @@ AAPT2=$(tool aapt2); D8=$(tool d8); ZIPALIGN=$(tool zipalign); APKSIGNER=$(tool 
 B="$OUT/build"; rm -rf "$B"; mkdir -p "$B/cls" "$B/dex"
 "$AAPT2" compile --dir res -o "$B/res.zip"
 "$AAPT2" link -I "$JAR" --manifest AndroidManifest.xml -o "$B/base.apk" "$B/res.zip" --min-sdk-version 21 --target-sdk-version 34
-javac -source 8 -target 8 -encoding UTF-8 -bootclasspath "$JAR" -d "$B/cls" $(find src -name '*.java')
+javac --release 8 -Xlint:-options -encoding UTF-8 -cp "$JAR" -d "$B/cls" $(find src -name '*.java')
 "$D8" --release --min-api 21 --lib "$JAR" --output "$B/dex" $(find "$B/cls" -name '*.class')
 cp "$B/base.apk" "$B/unsigned.apk"
 (cd "$B/dex" && zip -q -j ../unsigned.apk classes.dex)
