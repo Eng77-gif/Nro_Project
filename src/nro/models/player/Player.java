@@ -270,6 +270,7 @@ public class Player implements Runnable {
     public Object trailZone;
     public int footAcc; // quãng đường đã đi từ điểm bóng mờ gần nhất
     public java.util.List<Item> itemsCollection; // Rương sưu tập (NPC Rương Sưu Tầm)
+    public boolean clanBoxOpen; // đang mở Rương đồ ở Lãnh địa Bang Hội: thao tác rương áp lên rương bang
     public boolean collectionOpen; // đang mở Rương sưu tập: thao tác rương áp lên itemsCollection
     public int qlPoints; // điểm đua top tặng bộ ngọc rồng cho Quy Lão
     public int congDuc; // điểm công đức sự kiện Ngũ Hành Sơn

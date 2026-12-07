@@ -421,15 +421,6 @@ public class ShopService {
     }
 
     private void openShopType4(Player player, String tagName, List<Item> items) {
-        openShopType4(player, tagName, items, items == null ? "" : items.size() + " Vật\nphẩm", "Vòng quay Thượng Đế");
-    }
-
-    /** Giao diện rương phụ (nhận / xoá / nhận hết) cho danh sách đồ bất kỳ, vd rương bang hội. */
-    public void openItemBox(Player player, String tagName, List<Item> items, String tabName, String source) {
-        openShopType4(player, tagName, items, tabName, source);
-    }
-
-    private void openShopType4(Player player, String tagName, List<Item> items, String tabName, String source) {
         if (items == null) {
             return;
         }
@@ -441,11 +432,11 @@ public class ShopService {
             msg = new Message(-44);
             msg.writer().writeByte(4);
             msg.writer().writeByte(1);
-            msg.writer().writeUTF(tabName);
+            msg.writer().writeUTF(items.size() + " Vật\nphẩm");
             msg.writer().writeByte(items.size());
             for (Item item : items) {
                 msg.writer().writeShort(item.template.id);
-                msg.writer().writeUTF(source); // trước ghi "|7| LUCKY REWARD", client hiện cả mã màu
+                msg.writer().writeUTF("Vòng quay Thượng Đế"); // trước ghi "|7| LUCKY REWARD", client hiện cả mã màu
                 List<Item.ItemOption> opts = item.itemOptions.stream().filter(io -> io != null && io.optionTemplate != null).toList();
                 nro.models.item.Item.displayOrder(opts);
                 msg.writer().writeByte(opts.size() + 1);
@@ -534,9 +525,6 @@ public class ShopService {
             return;
         } else if (tagName.equals(nro.models.npc_list.Panchy.SHOP)) {
             nro.models.npc_list.Panchy.buy(player, tempId);
-            return;
-        } else if (tagName.equals(nro.models.npc_list.Panchy.BOX) || tagName.equals(nro.models.npc_list.Panchy.BOX_PUT)) {
-            nro.models.npc_list.Panchy.boxAction(player, tagName, type, tempId);
             return;
         } else if (tagName.equals("ITEMS_DABAN")) {
             buyItemDaBan(player, player.inventory.itemsDaBan, type, tempId);

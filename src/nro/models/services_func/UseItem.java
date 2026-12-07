@@ -103,6 +103,10 @@ public class UseItem {
             }
             switch (type) {
                 case ITEM_BOX_TO_BODY_OR_BAG:
+                    if (player.clanBoxOpen) {
+                        nro.models.npc_list.Panchy.boxToBag(player, index);
+                        break;
+                    }
                     if (player.collectionOpen) {
                         nro.models.services.CollectionService.gI().collectionToBag(player, index);
                         break;
@@ -111,6 +115,10 @@ public class UseItem {
                     TaskService.gI().checkDoneTaskGetItemBox(player);
                     break;
                 case ITEM_BAG_TO_BOX:
+                    if (player.clanBoxOpen) {
+                        nro.models.npc_list.Panchy.putToBox(player, index, false);
+                        break;
+                    }
                     if (player.collectionOpen) {
                         nro.models.services.CollectionService.gI().bagToCollection(player, index);
                         break;
@@ -118,6 +126,10 @@ public class UseItem {
                     InventoryService.gI().itemBagToBox(player, index);
                     break;
                 case ITEM_BODY_TO_BOX:
+                    if (player.clanBoxOpen) {
+                        nro.models.npc_list.Panchy.putToBox(player, index, true);
+                        break;
+                    }
                     if (player.collectionOpen) {
                         nro.models.services.CollectionService.gI().bodyToCollection(player, index);
                         break;

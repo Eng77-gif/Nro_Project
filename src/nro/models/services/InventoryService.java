@@ -710,7 +710,8 @@ public class InventoryService {
         try {
             msg = new Message(-35);
             msg.writer().writeByte(0);
-            java.util.List<Item> box = player.collectionOpen && player.itemsCollection != null ? player.itemsCollection : player.inventory.itemsBox;
+            java.util.List<Item> box = player.clanBoxOpen ? nro.models.npc_list.Panchy.boxView(player)
+                    : player.collectionOpen && player.itemsCollection != null ? player.itemsCollection : player.inventory.itemsBox;
             msg.writer().writeByte(box.size());
             for (Item it : box) {
                 msg.writer().writeShort(it.isNotNullItem() ? it.template.id : -1);

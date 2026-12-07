@@ -47,6 +47,7 @@ public class CollectionService {
     public void open(Player player) {
         ensure(player);
         player.collectionOpen = true;
+        player.clanBoxOpen = false;
         InventoryService.gI().sendItemBags(player);
         InventoryService.gI().sendItemBox(player);
     }

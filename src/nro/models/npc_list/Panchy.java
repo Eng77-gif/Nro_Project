@@ -2,8 +2,6 @@ package nro.models.npc_list;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import nro.models.clan.Clan;
 import nro.models.clan.ClanBox;
 import nro.models.clan.ClanConfig;
@@ -27,7 +25,7 @@ import nro.models.utils.Util;
  */
 public class Panchy extends Npc {
 
-    public static final String SHOP = "SHOP_PANCHY", BOX = "CLAN_BOX", BOX_PUT = "CLAN_BOX_PUT";
+    public static final String SHOP = "SHOP_PANCHY";
     private static final int ICON_CAPSULE = 7223, MENU_SLOT = 9541;
 
     /** {item, giá capsule}: cờ / khăn / giỏ / ba lô... (đeo lưng bang). */
@@ -37,9 +35,6 @@ public class Panchy extends Npc {
         {789, 100}, {790, 171}, {791, 257}, {792, 342}, {793, 371}, {785, 2000}, {788, 3000}, {787, 4000}, {786, 5000}, {794, 6000}};
     /** Bùa bang 1 giờ {item bang, bùa thường cùng tác dụng, giá capsule}; món thứ i mở bán khi bang cấp i+1 (Dr. Brief). */
     private static final int[][] CHARMS = {{799, 215, 21}, {798, 214, 21}, {797, 213, 21}};
-
-    /** Danh sách hành trang lúc mở "Cất đồ" (chỉ số món trên giao diện ứng với danh sách này). */
-    private static final Map<Long, List<Item>> PUT = new ConcurrentHashMap<>();
 
     public Panchy(int mapId, int status, int cx, int cy, int tempId, int avartar) {
         super(mapId, status, cx, cy, tempId, avartar);
@@ -192,19 +187,31 @@ public class Panchy extends Npc {
         player.clan.update();
     }
 
+    /** Mở Rương đồ ở Lãnh địa Bang Hội: dùng giao diện rương đồ thường, nội dung là rương bang (player.clanBoxOpen). */
     public static void openBox(Player player) {
-        ClanBox box = ClanBox.of(player.clan);
-        if (box == null) {
+        if (player.clan == null || ClanBox.of(player.clan) == null) {
             Service.gI().sendThongBao(player, "Rương bang đang lỗi, thử lại sau.");
             return;
         }
-        if (box.items.isEmpty()) {
-            Service.gI().sendThongBao(player, "Rương bang hội đang trống (" + box.slots(player.clan) + " ô). Chọn Cất biểu tượng để cất.");
-            return;
+        player.collectionOpen = false;
+        player.clanBoxOpen = true;
+        InventoryService.gI().sendItemBags(player);
+        InventoryService.gI().sendItemBox(player);
+    }
+
+    /** Ô rương gửi cho client: đồ trong rương rồi ô trống cho đủ số ô (client hiện "Đã dùng x/y ô"). */
+    public static List<Item> boxView(Player player) {
+        List<Item> view = new ArrayList<>();
+        ClanBox box = player.clan == null ? null : ClanBox.of(player.clan);
+        if (box != null) {
+            synchronized (box) {
+                view.addAll(box.items);
+                while (view.size() < box.slots(player.clan)) {
+                    view.add(ItemService.gI().createItemNull());
+                }
+            }
         }
-        synchronized (box) {
-            ShopService.gI().openItemBox(player, BOX, box.items, box.items.size() + "/" + box.slots(player.clan) + "\nRương bang", "Rương bang hội");
-        }
+        return view;
     }
 
     /** Rương bang chỉ chứa biểu tượng bang (các món bán ở Panchy). */
@@ -220,97 +227,76 @@ public class Panchy extends Npc {
         return false;
     }
 
-    public static void openPut(Player player) {
-        List<Item> list = new ArrayList<>();
-        for (Item it : player.inventory.itemsBag) {
-            if (canPut(it)) {
-                list.add(it);
-            }
-        }
-        if (list.isEmpty()) {
-            Service.gI().sendThongBao(player, "Hành trang không có biểu tượng bang nào để cất.");
-            return;
-        }
-        PUT.put(player.id, list);
-        ShopService.gI().openItemBox(player, BOX_PUT, list, "Cất biểu\ntượng bang", "Hành trang");
-    }
-
-    /** Giao diện rương: type 0 = nhận (lấy ra / cất vào món index), 2 = nhận hết; xoá không cho. */
-    public static void boxAction(Player player, String tag, byte type, int index) {
-        if (player.clan == null) {
-            return;
-        }
-        ClanBox box = ClanBox.of(player.clan);
+    /** Lấy món ô index từ rương bang ra hành trang. */
+    public static void boxToBag(Player player, int index) {
+        ClanBox box = player.clan == null ? null : ClanBox.of(player.clan);
         if (box == null) {
-            Service.gI().sendThongBao(player, "Rương bang đang lỗi, thử lại sau.");
             return;
         }
-        if (type == 1) {
-            Service.gI().sendThongBao(player, "Không thể xoá đồ trong rương bang.");
-            return;
-        }
-        if (BOX.equals(tag)) {
-            synchronized (box) {
-                int from = type == 2 ? box.items.size() - 1 : index, to = type == 2 ? 0 : index;
-                if (from >= box.items.size() || to < 0) {
-                    Service.gI().sendThongBao(player, "Không thể thực hiện");
-                    return;
-                }
-                int n = 0;
-                for (int i = from; i >= to; i--) {
-                    if (InventoryService.gI().getCountEmptyBag(player) == 0) {
-                        Service.gI().sendThongBao(player, "Hành trang đã đầy.");
-                        break;
-                    }
-                    InventoryService.gI().addItemBag(player, box.items.remove(i));
-                    n++;
-                }
-                if (n > 0) {
-                    try {
-                        box.save();
-                    } catch (Exception e) {
-                        Service.gI().sendThongBao(player, "Lưu rương bang lỗi: " + e.getMessage());
-                    }
-                    InventoryService.gI().sendItemBags(player);
-                }
-            }
-            openBox(player);
-            return;
-        }
-        List<Item> list = PUT.get(player.id);
-        if (list == null || type != 0 || index < 0 || index >= list.size()) {
-            return;
-        }
-        Item it = list.get(index);
-        if (!player.inventory.itemsBag.contains(it) || !canPut(it)) { // đã dùng / bán / chuyển sau khi mở
-            Service.gI().sendThongBao(player, "Không thể thực hiện");
-            openPut(player);
-            return;
-        }
-        String name = it.template.name; // removeItemBag xoá template của món trong hành trang
         synchronized (box) {
-            if (box.items.size() >= box.slots(player.clan)) {
-                Service.gI().sendThongBao(player, "Rương bang đã đầy (" + box.slots(player.clan) + " ô). Gặp Panchy để mở rộng rương.");
+            if (index < 0 || index >= box.items.size()) {
                 return;
             }
-            Item copy = ItemService.gI().createNewItem((short) it.template.id, it.quantity);
-            copy.itemOptions = Item.ItemOption.copyAll(it.itemOptions);
-            copy.createTime = it.createTime;
-            InventoryService.gI().removeItemBag(player, it);
-            box.items.add(copy);
+            if (InventoryService.gI().getCountEmptyBag(player) == 0) {
+                Service.gI().sendThongBao(player, "Hành trang không còn chỗ trống");
+                return;
+            }
+            Item it = box.items.remove(index);
             try {
                 box.save();
-            } catch (Exception e) { // không ghi được thì trả lại, tránh mất đồ
-                box.items.remove(copy);
-                InventoryService.gI().addItemBag(player, copy);
-                InventoryService.gI().sendItemBags(player);
-                Service.gI().sendThongBao(player, "Lưu rương bang lỗi, đã trả lại đồ.");
+            } catch (Exception e) { // không ghi được thì để lại trong rương
+                box.items.add(index, it);
+                Service.gI().sendThongBao(player, "Lưu rương bang lỗi, thử lại sau.");
                 return;
             }
+            InventoryService.gI().addItemBag(player, it);
         }
         InventoryService.gI().sendItemBags(player);
-        Service.gI().sendThongBao(player, "Đã cất " + name + " vào rương bang.");
-        openPut(player);
+        InventoryService.gI().sendItemBox(player);
+    }
+
+    /** Cất món ở hành trang (fromBody = false) hoặc đang đeo (true) vào rương bang. */
+    public static void putToBox(Player player, int index, boolean fromBody) {
+        ClanBox box = player.clan == null ? null : ClanBox.of(player.clan);
+        if (box == null) {
+            return;
+        }
+        List<Item> src = fromBody ? player.inventory.itemsBody : player.inventory.itemsBag;
+        if (index < 0 || index >= src.size()) {
+            return;
+        }
+        Item it = src.get(index);
+        if (!it.isNotNullItem()) {
+            return;
+        }
+        if (!canPut(it)) {
+            Service.gI().sendThongBao(player, "Rương bang hội chỉ cất được biểu tượng bang");
+            return;
+        }
+        synchronized (box) {
+            if (box.items.size() >= box.slots(player.clan)) {
+                Service.gI().sendThongBao(player, "Rương bang đã đầy, gặp Panchy để mở rộng rương");
+                return;
+            }
+            box.items.add(it);
+            try {
+                box.save();
+            } catch (Exception e) { // không ghi được thì giữ nguyên, tránh mất đồ
+                box.items.remove(it);
+                Service.gI().sendThongBao(player, "Lưu rương bang lỗi, thử lại sau.");
+                return;
+            }
+            src.set(index, ItemService.gI().createItemNull());
+        }
+        if (fromBody) {
+            InventoryService.gI().sendItemBody(player);
+            Service.gI().point(player);
+            Service.gI().Send_Caitrang(player);
+        } else {
+            InventoryService.gI().sortItems(player.inventory.itemsBag);
+            InventoryService.gI().sendItemBags(player);
+        }
+        InventoryService.gI().sendItemBox(player);
     }
 
     private static void buySlot(Player player) {
