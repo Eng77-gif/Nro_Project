@@ -56,7 +56,7 @@ public class GiuMaDauBo extends Npc {
         }
         say.append("\nThời gian ").append(ClanConfig.bossMinutes).append(" phút, hết giờ boss sẽ bỏ đi.")
                 .append("\nMở vào ").append(ClanConfig.dayNames()).append(" hàng tuần.")
-                .append("\nPhần thưởng: đồ đặc biệt, cải trang của boss, ").append(ClanConfig.bossClanExp).append(" điểm bang hội, Capsule bang (top 5 +")
+                .append("\nPhần thưởng: đồ đặc biệt, cải trang của boss").append(ClanConfig.bossCtDays > 0 ? " (hạn " + ClanConfig.bossCtDays + " ngày)" : "").append(", ").append(ClanConfig.bossClanExp).append(" điểm bang hội, Capsule bang (top 5 +")
                 .append(ClanConfig.bossTop5).append(", top 10 +").append(ClanConfig.bossTop10).append(", còn lại +").append(ClanConfig.bossRest)
                 .append(", đánh cuối +").append(ClanConfig.bossLast).append(").");
         String btn = "Đã hết lượt";

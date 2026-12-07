@@ -21,10 +21,12 @@ public final class ClanConfig {
 
     /** Giu-ma Đầu Bò: khiêu chiến boss bang. days: 1 = thứ 2 ... 7 = Chủ Nhật. */
     public static volatile int[] bossDays = {6, 7};
-    public static volatile int bossMinutes = 30, bossMinMembers = 3, bossPerDay = 3;
+    public static volatile int bossMinutes = 30, bossMinMembers = 3, bossPerDay = 4;
     public static volatile int bossTop5 = 15, bossTop10 = 10, bossRest = 5, bossLast = 10;
     /** Điểm bang (cột "điểm" của thành viên) cộng cho mỗi người có đánh boss khi boss chết. */
     public static volatile int bossClanExp = 1000;
+    /** Cải trang boss rơi ra có hạn sử dụng bấy nhiêu ngày (0 = vĩnh viễn). */
+    public static volatile int bossCtDays = 3;
 
     /** Boss lần thứ i+1 trong ngày (quá số lần thì dùng boss cuối). ct = cải trang rơi, items = đồ đặc biệt rơi. */
     public static final class BossCfg {
@@ -49,6 +51,7 @@ public final class ClanConfig {
     }
 
     public static volatile BossCfg[] bosses = {
+        new BossCfg("Fide Đại Ca", 189, 190, 191, 30_000_000L, 30_000, 0, 1599, 30, new int[0]),
         new BossCfg("Fide Đại Ca", 189, 190, 191, 30_000_000L, 30_000, 100, 1599, 30, new int[0]),
         new BossCfg("Siêu bọ hung", 234, 235, 236, 60_000_000L, 40_000, 300, 1600, 30, new int[0]),
         new BossCfg("Ma bư", 297, 298, 299, 250_000_000L, 50_000, 500, 1601, 30, new int[0])
@@ -94,8 +97,9 @@ public final class ClanConfig {
             try (java.sql.ResultSet rs = st.executeQuery("select data from clan_config where id=1")) {
                 if (rs.next()) {
                     Map<?, ?> m = GSON.fromJson(rs.getString(1), Map.class);
-                    if (!m.containsKey("bosses")) { // bản lưu cũ (Gấu Tướng Cướp 1 lần/ngày): dùng 3 lần/ngày như boss bang mới
+                    if (!(m.get("bosses") instanceof List<?> l) || l.size() < 4) { // bản lưu cũ (1 lần/ngày, rồi 3 boss): dùng 4 lần/ngày, lần 1 miễn phí
                         m.remove("bossPerDay");
+                        m.remove("bosses");
                     }
                     apply(m, false);
                 }
@@ -126,6 +130,7 @@ public final class ClanConfig {
         m.put("bossRest", bossRest);
         m.put("bossLast", bossLast);
         m.put("bossClanExp", bossClanExp);
+        m.put("bossCtDays", bossCtDays);
         List<Map<String, Object>> bl = new ArrayList<>();
         for (BossCfg c : bosses) {
             Map<String, Object> x = new LinkedHashMap<>();
@@ -190,6 +195,7 @@ public final class ClanConfig {
         int t5 = (int) num(b, "bossTop5", bossTop5, 0, 1_000_000), t10 = (int) num(b, "bossTop10", bossTop10, 0, 1_000_000);
         int rest = (int) num(b, "bossRest", bossRest, 0, 1_000_000), last = (int) num(b, "bossLast", bossLast, 0, 1_000_000);
         int cexp = (int) num(b, "bossClanExp", bossClanExp, 0, 1_000_000_000);
+        int ctDays = (int) num(b, "bossCtDays", bossCtDays, 0, 3650);
         BossCfg[] bl = bosses;
         if (b.get("bosses") instanceof List<?> l) {
             if (l.isEmpty() || l.size() > 10) {
@@ -229,6 +235,7 @@ public final class ClanConfig {
         bossRest = rest;
         bossLast = last;
         bossClanExp = cexp;
+        bossCtDays = ctDays;
         bosses = bl;
         if (save) {
             try (java.sql.Connection con = nro.models.data.LocalManager.getConnection();

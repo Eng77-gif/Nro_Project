@@ -15,6 +15,7 @@ import nro.models.clan.ClanConfig;
 import nro.models.clan.ClanMember;
 import nro.models.consts.BossStatus;
 import nro.models.consts.ConstPlayer;
+import nro.models.item.Item;
 import nro.models.map.ItemMap;
 import nro.models.map.Zone;
 import nro.models.map.service.ChangeMapService;
@@ -30,11 +31,11 @@ import nro.models.utils.Util;
 
 /**
  * Boss bang hội (Giu-ma Đầu Bò > Khiêu chiến Boss): bang chủ gọi, cả bang cùng đánh, hết giờ thì bỏ đi.
- * Góc màn hình hiện "Hạ Boss Bang Hội [lần thứ N]" + máu boss + top 5 sát thương.
+ * Màn hình hiện "Hạ Boss Bang Hội [lần thứ N] thời gian".
  */
 public class ClanBoss extends Boss {
 
-    private static final byte TEXT_TIME = 6, TEXT_RANK = 7, RANK_LINES = 6; // id 7..12: máu boss + top 5
+    private static final byte TEXT_TIME = 6;
 
     private final Clan bang;
     private final int lan;
@@ -45,7 +46,6 @@ public class ClanBoss extends Boss {
     private final Set<Player> shown = new HashSet<>();
     private Player lastHitter, pending;
     private long pendingBefore, lastHud;
-    private List<String> lastLines = List.of();
     private boolean done;
 
     public ClanBoss(Zone zone, Clan bang, int lan, int x) throws Exception {
@@ -144,7 +144,7 @@ public class ClanBoss extends Boss {
     public void reward(Player plKill) {
         super.reward(plKill);
         if (cfg.ct > 0 && Util.isTrue(cfg.ctRate, 100)) {
-            drop(plKill, cfg.ct);
+            drop(plKill, cfg.ct, ClanConfig.bossCtDays);
         }
         for (int id : cfg.items) {
             drop(plKill, id);
@@ -152,8 +152,16 @@ public class ClanBoss extends Boss {
     }
 
     private void drop(Player plKill, int itemId) {
+        drop(plKill, itemId, 0);
+    }
+
+    private void drop(Player plKill, int itemId, int days) {
         int dx = this.location.x + Util.nextInt(-30, 30);
-        Service.gI().dropItemMap(this.zone, new ItemMap(this.zone, itemId, 1, dx, this.zone.map.yPhysicInTop(dx, this.location.y - 24), plKill.id));
+        ItemMap it = new ItemMap(this.zone, itemId, 1, dx, this.zone.map.yPhysicInTop(dx, this.location.y - 24), plKill.id);
+        if (days > 0) {
+            it.options.add(new Item.ItemOption(93, days)); // hạn sử dụng (ngày)
+        }
+        Service.gI().dropItemMap(this.zone, it);
     }
 
     /** Kết thúc 1 lần: killed = bị hạ (chia thưởng), không thì hết giờ (không thưởng). Gỡ chữ trên màn hình. */
@@ -196,6 +204,7 @@ public class ClanBoss extends Boss {
         }
     }
 
+    /** Dòng đếm giờ "Hạ Boss Bang Hội [lần thứ N]" cho người trong khu (vào sau cũng thấy), ra khỏi khu thì gỡ. */
     private synchronized void hud(boolean force) {
         long now = System.currentTimeMillis();
         if (!force && now - lastHud < 2000) {
@@ -203,26 +212,10 @@ public class ClanBoss extends Boss {
         }
         lastHud = now;
         int sec = (int) Math.max(1, (endTime - now) / 1000);
-        List<String> lines = new ArrayList<>();
-        lines.add(this.name + ": " + Util.numberToMoney(Math.max(0, this.nPoint.hp)));
-        damage.entrySet().stream().sorted(Map.Entry.<Player, Long>comparingByValue().reversed()).limit(RANK_LINES - 1)
-                .forEach(e -> lines.add((lines.size()) + ". " + e.getKey().name + ": " + Util.numberToMoney(e.getValue())));
-        boolean changed = !lines.equals(lastLines);
-        lastLines = lines;
         List<Player> here = new ArrayList<>(this.zone.getPlayers());
         for (Player p : here) {
-            boolean first = shown.add(p);
-            if (first) {
+            if (shown.add(p)) {
                 ItemTimeService.gI().sendTextTime(p, TEXT_TIME, "Hạ Boss Bang Hội [lần thứ " + lan + "] thời gian: ", sec);
-            }
-            if (first || changed) {
-                for (int i = 0; i < RANK_LINES; i++) {
-                    if (i < lines.size()) {
-                        ItemTimeService.gI().sendTextTime(p, (byte) (TEXT_RANK + i), lines.get(i) + " ", sec);
-                    } else {
-                        ItemTimeService.gI().removeTextTime(p, (byte) (TEXT_RANK + i));
-                    }
-                }
             }
         }
         shown.removeIf(p -> {
@@ -236,8 +229,5 @@ public class ClanBoss extends Boss {
 
     private static void clearHud(Player p) {
         ItemTimeService.gI().removeTextTime(p, TEXT_TIME);
-        for (int i = 0; i < RANK_LINES; i++) {
-            ItemTimeService.gI().removeTextTime(p, (byte) (TEXT_RANK + i));
-        }
     }
 }
