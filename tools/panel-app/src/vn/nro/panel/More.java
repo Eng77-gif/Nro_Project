@@ -43,7 +43,11 @@ final class More extends Screen {
         ct.addView(li(lead("gift"), "Hộp quà", "Quà, tỉ lệ, hạn dùng, bảo hiểm, mở thử", chev(), () -> a.open(new Content.Boxes())));
         ct.addView(li(lead("store"), "Cửa hàng", "Giá, loại tiền, bán / ẩn từng món", chev(), () -> a.open(new Content.Shops())));
         ct.addView(li(lead("swap"), "Ký gửi", "Chợ người chơi", chev(), () -> a.open(new Content.Kygui())));
-        ct.addView(li(lead("star"), "Đập đồ", "Tỉ lệ pha lê, nâng cấp, Porata, chạy thử", chev(), () -> a.open(new Content.Combine())));
+        ct.addView(li(lead("trophy"), "Danh hiệu", "Hiệu ứng trên đầu, chỉ số", chev(), () -> a.open(new Looks.Badges())));
+        ct.addView(li(lead("star"), "Thẻ radar", "Aura từng cấp, chỉ số", chev(), () -> a.open(new Looks.Radar())));
+        ct.addView(li(lead("moon"), "Hiệu ứng & aura", "Xem trên nhân vật, đang dùng cho gì", chev(), () -> a.open(new Looks.Fx())));
+        ct.addView(li(lead("flag"), "Đeo lưng & thú cưỡi", "Cờ, thú cưỡi, hiệu ứng đeo lưng", chev(), () -> a.open(new Looks.Wear())));
+        ct.addView(li(lead("tool"), "Đập đồ", "Tỉ lệ pha lê, nâng cấp, Porata, chạy thử", chev(), () -> a.open(new Content.Combine())));
         m.addView(ct);
         sec(m, "Hệ thống & dữ liệu");
         LinearLayout sy = list(S1);
