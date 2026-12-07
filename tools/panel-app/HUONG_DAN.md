@@ -24,6 +24,13 @@ Các mục còn lại dùng trên panel web. Giao diện theo sáng / tối củ
 
 Cập nhật: mỗi lần mở, app hỏi máy chủ đang kết nối có bản mới không (`/app/panel.json`, file trong `data/panel/app/`). Có thì hiện hộp **Cập nhật**: app tải `panel.apk` và cài đè, giữ nguyên dữ liệu. Lần đầu điện thoại hỏi cho phép NRO Panel cài ứng dụng: bật lên rồi bấm Cập nhật lại. Kiểm tra tay ở Thêm / Ứng dụng / Cập nhật ứng dụng. Muốn đưa bản mới cho mọi máy: cập nhật máy chủ (`nro` → 5 → 3) là xong.
 
+AI thầy (Thêm / Người chơi & bot / AI huấn luyện bot): dùng một model ngôn ngữ cài trên chính máy chủ (không gửi dữ liệu ra ngoài). Cứ vài phút (mặc định 15), máy chủ gửi cho model các số liệu bot đã tự học: điểm từng việc theo bậc sức mạnh, số lần chết, map tốt nhất, danh sách chiêu đánh. Model trả về lời khuyên cho từng bậc: việc nên làm nhiều hay ít, map nên đi / nên tránh, thứ tự chiêu đánh, tỉ lệ lối lên đồ (sức đánh / trâu / cân bằng). Bot cộng lời khuyên vào phần tự học, không bỏ phần tự học. Nếu bật **Bot chat bằng AI**, model viết lại câu chat thế giới và câu đáp người chơi (tối đa 90 ký tự, bỏ link). Model tắt hoặc lỗi thì bot chơi và chat bằng câu mẫu như cũ.
+
+Cài model trên máy chủ (cần khoảng 8 GB RAM trống, có card đồ hoạ thì nhanh hơn):
+1. Cài Ollama từ ollama.com, rồi chạy `ollama pull qwen2.5:3b` (máy yếu dùng `qwen2.5:1.5b`, máy mạnh dùng `qwen2.5:7b`).
+2. Trong app: bật AI thầy, địa chỉ `http://127.0.0.1:11434`, tên model như trên, bấm **Thử kết nối**, rồi **Lưu**. Bấm **Dạy ngay** để hỏi lần đầu.
+3. LM Studio hoặc llama.cpp: dùng địa chỉ kết thúc bằng `/v1`, ví dụ `http://127.0.0.1:1234/v1`.
+
 Trang Tổng quan đo số người online, % RAM và tải CPU mỗi 5 giây khi đang mở, vẽ biểu đồ 10 phút gần nhất (máy chủ không lưu lịch sử, đóng app là mất).
 
 ## Đóng gói

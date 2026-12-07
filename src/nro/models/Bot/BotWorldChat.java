@@ -74,10 +74,12 @@ public final class BotWorldChat {
         if (b.nPoint.power <= 1_500_000 || b.zone == null || now < nextAt) {
             return;
         }
-        String text = null;
+        String text = null, heardFrom = null, heard = null;
         if (replyTo != null && now >= replyAt) {
             if (!replyTo.equals(b.name)) {
                 text = reply(b, replyTo, replyText);
+                heardFrom = replyTo;
+                heard = replyText;
             }
             replyTo = null;
         } else if (Util.isTrue(1, 6)) {
@@ -86,7 +88,7 @@ public final class BotWorldChat {
         if (text == null) {
             return;
         }
-        nro.models.services.ChatGlobalService.gI().chat(b, text);
+        BotAI.say(b, heardFrom, heard, text); // AI thầy viết lại câu nếu đang bật chat AI, không thì nói câu mẫu
         nextAt = now + Util.nextInt(60, 180) * 1000L;
     }
 

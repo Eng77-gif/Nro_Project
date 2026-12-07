@@ -117,6 +117,14 @@ public class PanelApi {
                 }
                 yield nro.models.Bot.BotBrain.panel();
             }
+            case "ai/coach" -> { // cài đặt AI thầy (model trên máy); run = hỏi ngay
+                nro.models.Bot.BotAI.setAll(b);
+                if (Boolean.TRUE.equals(b.get("run"))) {
+                    nro.models.Bot.BotAI.coachAsync();
+                }
+                yield nro.models.Bot.BotBrain.panel();
+            }
+            case "ai/test" -> nro.models.Bot.BotAI.test();
             case "ai/reset" -> {
                 nro.models.Bot.BotBrain.reset();
                 yield nro.models.Bot.BotBrain.panel();

@@ -354,6 +354,12 @@ public class Bot extends Player {
         if (ok.isEmpty()) {
             return null;
         }
+        if (n > 0) {
+            Skill ai = BotAI.skill(this, ok); // chiêu đánh theo thứ tự AI thầy khuyên
+            if (ai != null) {
+                return ai;
+            }
+        }
         int lim = n <= 0 ? ok.size() : Math.min(n, ok.size());
         return ok.get(new java.util.Random().nextInt(lim));
     }

@@ -78,7 +78,7 @@ public final class BotBrain {
         int best = ok.get(0);
         double bestScore = Double.NEGATIVE_INFINITY;
         for (int a : ok) {
-            double score = estimate(t, a) + UCB_C * Math.sqrt(Math.log(total) / (N[t][a] + 1));
+            double score = estimate(t, a) + BotAI.bias(t, a) + UCB_C * Math.sqrt(Math.log(total) / (N[t][a] + 1));
             if (score > bestScore) {
                 bestScore = score;
                 best = a;
@@ -242,6 +242,30 @@ public final class BotBrain {
         }
     }
 
+    /** Số lần chết trung bình mỗi lượt theo bậc / hành động (lượt gần đây), cho AI thầy. */
+    static synchronized Map<String, double[]> deaths() {
+        double[][] d = new double[TIERS][ACTIONS.length], c = new double[TIERS][ACTIONS.length];
+        for (double[] r : RECENT) {
+            d[(int) r[1]][(int) r[2]] += r[5];
+            c[(int) r[1]][(int) r[2]]++;
+        }
+        Map<String, double[]> m = new LinkedHashMap<>();
+        for (int t = 0; t < TIERS; t++) {
+            double[] row = new double[ACTIONS.length];
+            boolean any = false;
+            for (int a = 0; a < ACTIONS.length; a++) {
+                if (c[t][a] > 0) {
+                    row[a] = Math.round(d[t][a] / c[t][a] * 100) / 100.0;
+                    any = true;
+                }
+            }
+            if (any) {
+                m.put(tierName(t), row);
+            }
+        }
+        return m;
+    }
+
     public static synchronized Map<String, Object> panel() {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("enabled", enabled);
@@ -263,6 +287,7 @@ public final class BotBrain {
                 continue;
             }
             Map<String, Object> r = new LinkedHashMap<>();
+            r.put("t", t);
             r.put("tier", tierName(t));
             r.put("q", Q[t].clone());
             r.put("n", N[t].clone());
@@ -273,6 +298,7 @@ public final class BotBrain {
         List<double[]> rec = new ArrayList<>(RECENT);
         m.put("recent", rec.subList(Math.max(0, rec.size() - 120), rec.size()));
         m.put("maps", BotLearn.top(36)); // 3 map tốt nhất của mỗi bậc sức mạnh
+        m.put("coach", BotAI.panel());
         return m;
     }
 }

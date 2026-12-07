@@ -206,6 +206,10 @@ final class BotGear {
 
     /** Lối chơi của bot (cố định theo mã bot): 0 sức đánh, 1 HP / trâu, 2 cân bằng. */
     static int style(Bot b) {
+        int ai = BotAI.style(b); // AI thầy khuyên tỉ lệ lối chơi theo bậc sức mạnh
+        if (ai >= 0) {
+            return ai;
+        }
         return (int) Math.floorMod(b.id, 3L);
     }
 

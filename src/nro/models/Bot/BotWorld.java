@@ -83,6 +83,7 @@ public final class BotWorld {
             }
             BotLearn.load();
             BotBrain.load();
+            BotAI.load();
             st.executeUpdate("create table if not exists bot_account (player_id bigint primary key, account_id int not null default 0)");
             // tài khoản bot riêng (tạo trên panel, không ai đăng nhập được) + bật/tắt
             st.executeUpdate("alter table bot_account add column if not exists dedicated tinyint not null default 0");
@@ -582,6 +583,7 @@ public final class BotWorld {
             lastConsign = now;
             consign();
         }
+        BotAI.tick();
         if (now - lastSave > 300_000) {
             lastSave = now;
             saveAll();

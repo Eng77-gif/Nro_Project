@@ -469,6 +469,84 @@ final class Bots extends Screen {
             });
         }
 
+        /** AI thầy: model ngôn ngữ cài trên máy chủ, đọc kinh nghiệm bot rồi dạy lại (chọn việc, map, chiêu, lối đồ, chat). */
+        void coach(LinearLayout m, JSONObject k) {
+            if (k == null) {
+                return;
+            }
+            sec(m, "AI thầy (model trên máy)");
+            LinearLayout c = card();
+            String err = k.optString("error");
+            long last = k.optLong("last");
+            kv(c, "Lần dạy gần nhất", k.optBoolean("busy") ? "Đang hỏi model..." : last > 0 ? new java.text.SimpleDateFormat("HH:mm dd/MM", VI).format(new java.util.Date(last)) : "Chưa có");
+            if (!k.optString("note").isEmpty()) {
+                kv(c, "Lời khuyên", k.optString("note"));
+            }
+            if (!err.isEmpty()) {
+                add(c, warnBox("Lỗi gần nhất", err), 8);
+            }
+            final CheckBox on = check(c, "Bật AI thầy dạy bot", k.optBoolean("enabled"));
+            final CheckBox ch = check(c, "Bot chat bằng AI (lỗi thì dùng câu mẫu)", k.optBoolean("chat"));
+            final EditText url = field(c, "Địa chỉ model", k.optString("url"), "http://127.0.0.1:11434", TXT);
+            final EditText md = field(c, "Tên model", k.optString("model"), "qwen2.5:3b", TXT);
+            final EditText mi = field(c, "Dạy lại sau mỗi (phút)", String.valueOf(k.optInt("minutes")), "15", NUM);
+            mi.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(3)});
+            add(c, text("Ollama: để địa chỉ như trên. LM Studio / llama.cpp: địa chỉ kết thúc bằng /v1. Model tắt thì bot vẫn tự học như cũ.", 12.5f, SUB, false), 10);
+            final Api.Ok reload = r -> a.reload();
+            btns(c, btn("Thử", null, TONAL, () -> act("ai/test", new JSONObject(), null, null)),
+                    btn("Dạy ngay", null, TONAL, () -> act("ai/coach", body(on, ch, url, md, mi, true), "Đang hỏi model, xem lại sau ít phút", reload)),
+                    btn("Lưu", null, FILL, () -> act("ai/coach", body(on, ch, url, md, mi, false), "Đã lưu", reload)));
+            m.addView(c);
+            JSONArray pol = k.optJSONArray("policy");
+            if (pol == null || pol.length() == 0) {
+                return;
+            }
+            JSONArray acts = d.optJSONArray("actions");
+            String[] st = {"Sức đánh", "Trâu", "Cân bằng"};
+            sec(m, "Lời khuyên theo bậc");
+            for (int i = 0; i < pol.length(); i++) {
+                JSONObject p = pol.optJSONObject(i);
+                LinearLayout pc = card();
+                add(pc, text("Bậc " + p.optString("tier"), 14.5f, ON, true), 0);
+                JSONArray w = p.optJSONArray("actions");
+                if (w != null) {
+                    StringBuilder sb = new StringBuilder();
+                    for (int j = 0; j < w.length() && acts != null; j++) {
+                        double v = w.optDouble(j);
+                        if (v != 0) {
+                            sb.append(sb.length() > 0 ? ", " : "").append(acts.optString(j)).append(v > 0 ? " +" : " ").append(String.format(VI, "%.1f", v));
+                        }
+                    }
+                    if (sb.length() > 0) {
+                        kv(pc, "Việc", sb);
+                    }
+                }
+                names(pc, "Map nên đi", p.optJSONArray("prefer"));
+                names(pc, "Map nên tránh", p.optJSONArray("avoid"));
+                names(pc, "Chiêu ưu tiên", p.optJSONArray("skills"));
+                JSONArray sw = p.optJSONArray("style");
+                if (sw != null) {
+                    kv(pc, "Lối đồ", String.format(VI, "%s %.0f%%, %s %.0f%%, %s %.0f%%", st[0], sw.optDouble(0) * 100, st[1], sw.optDouble(1) * 100, st[2], sw.optDouble(2) * 100));
+                }
+                add(m, pc, i > 0 ? 10 : 0);
+            }
+        }
+
+        private void names(LinearLayout p, String k, JSONArray v) {
+            if (v != null && v.length() > 0) {
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < v.length(); i++) {
+                    sb.append(i > 0 ? ", " : "").append(v.optString(i));
+                }
+                kv(p, k, sb);
+            }
+        }
+
+        private JSONObject body(CheckBox on, CheckBox ch, EditText url, EditText md, EditText mi, boolean run) {
+            return Api.o("enabled", on.isChecked(), "chat", ch.isChecked(), "url", url.getText().toString().trim(),
+                    "model", md.getText().toString().trim(), "minutes", mi.getText().toString().replaceAll("[^0-9]", "").isEmpty() ? 15 : Integer.parseInt(mi.getText().toString().replaceAll("[^0-9]", "")), "run", run);
+        }
+
         void draw(LinearLayout m) {
             final JSONArray table = d.optJSONArray("table"), recent = d.optJSONArray("recent"), actions = d.optJSONArray("actions");
             double avg = 0;
@@ -515,6 +593,7 @@ final class Bots extends Screen {
                     () -> act("ai/reset", new JSONObject(), "Đã xoá, AI học lại từ đầu", r -> a.reload()))),
                     btn("Lưu", null, FILL, () -> act("ai/set", Api.o("enabled", on.isChecked(), "epsilon", val[0], "alpha", val[1]), "Đã lưu", r -> a.reload())));
             m.addView(c);
+            coach(m, d.optJSONObject("coach"));
 
             sec(m, "Phần thưởng gần đây");
             LinearLayout rc = card();

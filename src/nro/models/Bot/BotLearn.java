@@ -130,7 +130,7 @@ public final class BotLearn {
         double bestScore = Double.NEGATIVE_INFINITY;
         for (int m : ok) {
             double e = estimate(tier, m);
-            double s = (Double.isNaN(e) ? 10 : e) + UCB_C * Math.sqrt(Math.log(total) / (count(tier, m) + 1)); // chưa ai thử: điểm khá để được thử
+            double s = (Double.isNaN(e) ? 10 : e) + BotAI.mapBias(tier, m) + UCB_C * Math.sqrt(Math.log(total) / (count(tier, m) + 1)); // chưa ai thử: điểm khá để được thử
             if (s > bestScore) {
                 bestScore = s;
                 best = m;
@@ -165,6 +165,7 @@ public final class BotLearn {
                     Map<String, Object> r = new LinkedHashMap<>();
                     r.put("tierId", tier);
                     r.put("tier", BotBrain.tierName(Math.max(0, Math.min(BotBrain.TIERS - 1, tier))));
+                    r.put("mapId", map);
                     r.put("map", m != null ? m.mapName : "Map " + map);
                     r.put("score", Math.round(e.getValue()[0] * 10) / 10.0);
                     r.put("n", (int) e.getValue()[1]);

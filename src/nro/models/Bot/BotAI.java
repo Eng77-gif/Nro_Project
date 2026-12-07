@@ -1,0 +1,484 @@
+package nro.models.Bot;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+import nro.models.data.LocalManager;
+import nro.models.skill.Skill;
+import nro.models.utils.Logger;
+
+/**
+ * "AI thầy": model ngôn ngữ cài trên máy chủ (Ollama hoặc máy chủ kiểu OpenAI như LM Studio / llama.cpp).
+ * Định kỳ đọc kinh nghiệm bot đã tự học (BotBrain, BotLearn), trả về chính sách cho từng bậc sức mạnh:
+ * nghiêng việc nên làm, map nên đi / tránh, thứ tự chiêu đánh, lối lên đồ. Bot vẫn tự học như cũ, chính sách chỉ cộng thêm điểm.
+ * Kiêm viết câu chat thế giới cho bot. Model tắt / lỗi: bot chơi như chưa có AI thầy.
+ */
+public final class BotAI {
+
+    static final Set<Integer> SAFE_SKILLS = Set.of(0, 1, 2, 3, 4, 5, 17); // chiêu đánh thẳng, bot dùng được ngay
+    private static final int T = BotBrain.TIERS, A = BotBrain.ACTIONS.length;
+    private static final Gson GSON = new Gson();
+    private static final ExecutorService POOL = Executors.newFixedThreadPool(2, r -> {
+        Thread t = new Thread(r, "BotAI");
+        t.setDaemon(true);
+        return t;
+    });
+    private static final AtomicBoolean CHAT_BUSY = new AtomicBoolean(), COACH_BUSY = new AtomicBoolean();
+
+    static volatile boolean enabled, chat;
+    static volatile String url = "http://127.0.0.1:11434", model = "qwen2.5:3b";
+    static volatile int minutes = 15;
+    private static volatile long lastCoach, nextCoach;
+    private static volatile String note = "", error = "", policyJson = "";
+
+    /** Chính sách đang dùng (null: bậc đó chưa có lời khuyên). Thay cả mảng khi có chính sách mới. */
+    private static volatile double[][] bias = new double[T][];
+    private static volatile Set<Integer>[] prefer = newSets(), avoid = newSets();
+    private static volatile int[][] skills = new int[T][];
+    private static volatile double[][] style = new double[T][];
+
+    @SuppressWarnings("unchecked")
+    private static Set<Integer>[] newSets() {
+        return new Set[T];
+    }
+
+    // ------------------------------------------------------------------ dùng trong bot
+    /** Điểm cộng cho hành động a ở bậc t (BotBrain.pick). Thang: thưởng 1 lượt khoảng -20 .. 30. */
+    static double bias(int t, int a) {
+        double[] b = bias[t];
+        return b == null ? 0 : b[a] * 2;
+    }
+
+    /** Điểm cộng cho map (BotLearn.choose): map nên đi +6, map nên tránh -15. */
+    static double mapBias(int t, int map) {
+        Set<Integer> p = prefer[t], v = avoid[t];
+        return (p != null && p.contains(map) ? 6 : 0) - (v != null && v.contains(map) ? 15 : 0);
+    }
+
+    /** Chiêu đánh theo thứ tự AI thầy khuyên (chiêu đã học, hết hồi chiêu); null: chọn như cũ. */
+    static Skill skill(Bot b, List<Skill> learned) {
+        int[] order = skills[BotBrain.tier(b.nPoint.power)];
+        if (order == null || java.util.concurrent.ThreadLocalRandom.current().nextInt(100) >= 75) {
+            return null; // 1/4 số lần vẫn chọn ngẫu nhiên để còn thử chiêu khác
+        }
+        long now = System.currentTimeMillis();
+        for (int id : order) {
+            for (Skill sk : learned) {
+                if (sk.template != null && sk.template.id == id && now - sk.lastTimeUseThisSkill >= sk.coolDown) {
+                    return sk;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Lối lên đồ theo tỉ lệ AI thầy khuyên (mỗi bot cố định 1 lối theo mã); -1: theo mã bot như cũ. */
+    static int style(Bot b) {
+        double[] w = style[BotBrain.tier(b.nPoint.power)];
+        if (w == null) {
+            return -1;
+        }
+        double u = Math.floorMod(b.id * 2654435761L, 1000L) / 1000.0, c = 0;
+        for (int i = 0; i < 3; i++) {
+            c += w[i];
+            if (u < c) {
+                return i;
+            }
+        }
+        return 2;
+    }
+
+    /** Nói 1 câu thế giới: AI viết (chạy nền); model bận / lỗi / chưa bật thì nói câu mẫu. */
+    static void say(Bot b, String heardFrom, String heard, String fallback) {
+        if (!enabled || !chat || !CHAT_BUSY.compareAndSet(false, true)) {
+            nro.models.services.ChatGlobalService.gI().chat(b, fallback);
+            return;
+        }
+        POOL.execute(() -> {
+            String out = null;
+            try {
+                String map = b.zone != null ? b.zone.map.mapName : "";
+                String sys = "Bạn là người chơi game Ngọc Rồng Online tên " + b.name + ", sức mạnh " + b.nPoint.power + ", đang ở " + map
+                        + ". Viết đúng 1 câu chat kênh thế giới bằng tiếng Việt kiểu game thủ, tự nhiên, có thể viết tắt, dưới 80 ký tự."
+                        + " Không emoji, không link, không nhắc mình là AI hay bot. Chỉ trả về câu chat.";
+                String user = heard != null
+                        ? "Người chơi " + heardFrom + " vừa nói: \"" + clip(heard, 150) + "\". Đáp lại họ. Ý gợi ý: " + fallback
+                        : "Nói 1 câu theo ý này nhưng bằng lời của bạn: " + fallback;
+                out = clean(ask(sys, user, false, 25_000));
+            } catch (Exception e) {
+                error = "Chat: " + e.getMessage();
+            } finally {
+                CHAT_BUSY.set(false);
+            }
+            nro.models.services.ChatGlobalService.gI().chat(b, out != null ? out : fallback);
+        });
+    }
+
+    /** Câu chat an toàn: 1 dòng, bỏ link, bỏ ngoặc kép bao ngoài, tối đa 90 ký tự; null nếu rỗng. */
+    static String clean(String s) {
+        if (s == null) {
+            return null;
+        }
+        s = s.replaceAll("<think>[\\s\\S]*?</think>", "").replaceAll("[\\r\\n]+", " ")
+                .replaceAll("(?i)(https?://|www\\.)\\S*", "").replaceAll("[\\p{So}\\p{Cn}]", "").trim();
+        s = s.replaceAll("^[\"'“”]+|[\"'“”]+$", "").trim();
+        if (s.length() > 90) {
+            s = s.substring(0, 90).trim();
+        }
+        return s.isEmpty() ? null : s;
+    }
+
+    private static String clip(String s, int n) {
+        return s.length() > n ? s.substring(0, n) : s;
+    }
+
+    // ------------------------------------------------------------------ huấn luyện
+    /** Gọi mỗi phút (BotWorld): tới hẹn thì hỏi AI thầy ở luồng nền. */
+    static void tick() {
+        if (enabled && System.currentTimeMillis() >= nextCoach) {
+            coachAsync();
+        }
+    }
+
+    public static void coachAsync() {
+        nextCoach = System.currentTimeMillis() + minutes * 60_000L;
+        if (COACH_BUSY.compareAndSet(false, true)) {
+            POOL.execute(() -> {
+                try {
+                    coach();
+                } catch (Exception e) {
+                    error = "Huấn luyện: " + e.getMessage();
+                    Logger.error("Bot: AI thầy lỗi: " + e.getMessage() + "\n");
+                } finally {
+                    COACH_BUSY.set(false);
+                }
+            });
+        }
+    }
+
+    private static final String COACH_SYS = "Bạn là huấn luyện viên cho bot chơi game Ngọc Rồng Online. Bạn nhận số liệu bot đã tự học và trả về chính sách dạng JSON."
+            + " Số liệu: 'table' mỗi bậc sức mạnh có q (điểm thưởng trung bình mỗi lượt, cao là tốt) và n (số lượt) cho từng hành động theo thứ tự 'actions';"
+            + " 'deaths' là số lần chết trung bình mỗi lượt; 'maps' là map điểm cao nhất mỗi bậc (mapId, score); 'skills' là chiêu đánh dùng được của từng hành tinh (id, tên);"
+            + " 'styles' là các lối lên đồ: 0 sức đánh, 1 trâu / HP, 2 cân bằng."
+            + " Trả về đúng JSON: {\"tiers\":[{\"tier\":<số bậc 0-11>,\"actions\":[6 số từ -3 đến 3, dương là nên làm nhiều hơn],"
+            + "\"prefer_maps\":[mapId],\"avoid_maps\":[mapId],\"skills\":[id chiêu theo thứ tự ưu tiên],\"style\":[3 tỉ lệ dame, trâu, cân bằng]}],"
+            + "\"note\":\"1-2 câu tiếng Việt giải thích\"}. Chỉ khuyên khi số liệu đủ (n lớn); hành động chết nhiều thì cho số âm. Không bịa mapId.";
+
+    static void coach() throws Exception {
+        Map<String, Object> p = BotBrain.panel();
+        Map<String, Object> rep = new LinkedHashMap<>();
+        rep.put("actions", BotBrain.ACTIONS);
+        rep.put("table", p.get("table"));
+        rep.put("deaths", BotBrain.deaths());
+        rep.put("maps", p.get("maps"));
+        Map<String, Object> sk = new LinkedHashMap<>();
+        for (nro.models.skill.NClass n : nro.models.server.Manager.gI().NCLASS) {
+            List<String> l = new ArrayList<>();
+            for (nro.models.player_system.Template.SkillTemplate st : n.skillTemplatess) {
+                if (SAFE_SKILLS.contains((int) st.id)) {
+                    l.add(st.id + " " + st.name);
+                }
+            }
+            sk.put(n.name, l);
+        }
+        rep.put("skills", sk);
+        rep.put("styles", new String[]{"0 sức đánh", "1 trâu", "2 cân bằng"});
+        String raw = ask(COACH_SYS, GSON.toJson(rep), true, 180_000);
+        apply(raw);
+        lastCoach = System.currentTimeMillis();
+        error = "";
+        save();
+        Logger.success("Bot: AI thầy cập nhật chính sách" + (note.isEmpty() ? "" : ": " + note) + "\n");
+    }
+
+    /** Đọc chính sách từ model: kiểm tra, ép trong khoảng, bỏ số lạ. Lỗi thì giữ chính sách cũ. */
+    static void apply(String raw) {
+        String s = raw.replaceAll("<think>[\\s\\S]*?</think>", "");
+        int i = s.indexOf('{'), j = s.lastIndexOf('}');
+        if (i < 0 || j < i) {
+            throw new IllegalArgumentException("model không trả JSON");
+        }
+        JsonObject o = new JsonParser().parse(s.substring(i, j + 1)).getAsJsonObject();
+        double[][] nb = new double[T][], ns = new double[T][];
+        int[][] nk = new int[T][];
+        Set<Integer>[] np = newSets(), nv = newSets();
+        JsonArray tiers = o.has("tiers") && o.get("tiers").isJsonArray() ? o.getAsJsonArray("tiers") : new JsonArray();
+        for (JsonElement e : tiers) {
+            if (!e.isJsonObject()) {
+                continue;
+            }
+            JsonObject t = e.getAsJsonObject();
+            int tier = num(t.get("tier"), -1);
+            if (tier < 0 || tier >= T) {
+                continue;
+            }
+            double[] act = nums(t.get("actions"), A, -3, 3);
+            if (act != null) {
+                nb[tier] = act;
+            }
+            np[tier] = ints(t.get("prefer_maps"), 8, null);
+            nv[tier] = ints(t.get("avoid_maps"), 8, null);
+            Set<Integer> k = ints(t.get("skills"), 7, SAFE_SKILLS);
+            nk[tier] = k == null || k.isEmpty() ? null : k.stream().mapToInt(Integer::intValue).toArray();
+            double[] w = nums(t.get("style"), 3, 0, 100);
+            double sum = w == null ? 0 : w[0] + w[1] + w[2];
+            if (sum > 0) {
+                ns[tier] = new double[]{w[0] / sum, w[1] / sum, w[2] / sum};
+            }
+        }
+        bias = nb;
+        prefer = np;
+        avoid = nv;
+        skills = nk;
+        style = ns;
+        note = o.has("note") && o.get("note").isJsonPrimitive() ? clip(o.get("note").getAsString(), 300) : "";
+        policyJson = o.toString();
+    }
+
+    private static int num(JsonElement e, int def) {
+        try {
+            return e == null ? def : (int) Math.round(e.getAsDouble());
+        } catch (Exception x) {
+            return def;
+        }
+    }
+
+    private static double[] nums(JsonElement e, int n, double lo, double hi) {
+        if (e == null || !e.isJsonArray() || e.getAsJsonArray().size() != n) {
+            return null;
+        }
+        double[] r = new double[n];
+        for (int i = 0; i < n; i++) {
+            try {
+                r[i] = Math.max(lo, Math.min(hi, e.getAsJsonArray().get(i).getAsDouble()));
+            } catch (Exception x) {
+                return null;
+            }
+        }
+        return r;
+    }
+
+    /** Danh sách số nguyên giữ thứ tự (tối đa max số, chỉ số trong allowed nếu có). */
+    private static Set<Integer> ints(JsonElement e, int max, Set<Integer> allowed) {
+        if (e == null || !e.isJsonArray()) {
+            return null;
+        }
+        Set<Integer> r = new java.util.LinkedHashSet<>();
+        for (JsonElement x : e.getAsJsonArray()) {
+            int v = num(x, -1);
+            if (v >= 0 && v < 10_000 && (allowed == null || allowed.contains(v)) && r.size() < max) {
+                r.add(v);
+            }
+        }
+        return r;
+    }
+
+    // ------------------------------------------------------------------ gọi model
+    /** Hỏi model 1 lượt. url kết thúc bằng /v1: kiểu OpenAI (LM Studio, llama.cpp); còn lại: Ollama /api/chat. */
+    static String ask(String sys, String user, boolean json, int timeoutMs) throws Exception {
+        String base = url.replaceAll("/+$", "");
+        boolean openai = base.endsWith("/v1");
+        JsonObject body = new JsonObject();
+        body.addProperty("model", model);
+        JsonArray msgs = new JsonArray();
+        for (String[] m : new String[][]{{"system", sys}, {"user", user}}) {
+            JsonObject x = new JsonObject();
+            x.addProperty("role", m[0]);
+            x.addProperty("content", m[1]);
+            msgs.add(x);
+        }
+        body.add("messages", msgs);
+        body.addProperty("stream", false);
+        if (openai) {
+            body.addProperty("temperature", json ? 0.3 : 0.9);
+        } else {
+            JsonObject opt = new JsonObject();
+            opt.addProperty("temperature", json ? 0.3 : 0.9);
+            body.add("options", opt);
+            if (json) {
+                body.addProperty("format", "json");
+            }
+        }
+        HttpURLConnection c = (HttpURLConnection) new URL(base + (openai ? "/chat/completions" : "/api/chat")).openConnection();
+        c.setConnectTimeout(5000);
+        c.setReadTimeout(timeoutMs);
+        c.setRequestMethod("POST");
+        c.setDoOutput(true);
+        c.setRequestProperty("Content-Type", "application/json");
+        try (OutputStream os = c.getOutputStream()) {
+            os.write(body.toString().getBytes(StandardCharsets.UTF_8));
+        }
+        int code = c.getResponseCode();
+        String res;
+        try (InputStream is = code < 400 ? c.getInputStream() : c.getErrorStream()) {
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            if (is != null) {
+                is.transferTo(bo);
+            }
+            res = bo.toString(StandardCharsets.UTF_8);
+        }
+        if (code >= 400) {
+            throw new IllegalStateException("model trả lỗi " + code + ": " + clip(res, 160));
+        }
+        JsonObject r = new JsonParser().parse(res).getAsJsonObject();
+        JsonObject msg = openai ? r.getAsJsonArray("choices").get(0).getAsJsonObject().getAsJsonObject("message") : r.getAsJsonObject("message");
+        return msg.get("content").getAsString();
+    }
+
+    // ------------------------------------------------------------------ lưu / nạp / panel
+    static void load() {
+        try (java.sql.Connection con = LocalManager.getConnection(); java.sql.Statement st = con.createStatement()) {
+            st.executeUpdate("create table if not exists bot_ai_cfg (k varchar(32) primary key, v text not null)");
+            try (java.sql.ResultSet rs = st.executeQuery("select k, v from bot_ai_cfg")) {
+                while (rs.next()) {
+                    String k = rs.getString(1), v = rs.getString(2);
+                    try {
+                        switch (k) {
+                            case "policy" -> apply(v);
+                            case "last" -> lastCoach = Long.parseLong(v);
+                            default -> set(k, v);
+                        }
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Logger.error("Bot: không đọc được bot_ai_cfg: " + e.getMessage() + "\n");
+        }
+        nextCoach = System.currentTimeMillis() + 120_000L; // đợi bot vào game rồi mới hỏi lần đầu
+    }
+
+    static void save() {
+        try (java.sql.Connection con = LocalManager.getConnection();
+                java.sql.PreparedStatement ps = con.prepareStatement("replace into bot_ai_cfg (k, v) values (?, ?)")) {
+            for (String[] kv : new String[][]{{"enabled", "" + enabled}, {"chat", "" + chat}, {"url", url}, {"model", model},
+            {"minutes", "" + minutes}, {"policy", policyJson}, {"last", "" + lastCoach}}) {
+                ps.setString(1, kv[0]);
+                ps.setString(2, kv[1]);
+                ps.addBatch();
+            }
+            ps.executeBatch();
+        } catch (Exception e) {
+            Logger.error("Bot: không lưu được bot_ai_cfg: " + e.getMessage() + "\n");
+        }
+    }
+
+    public static void set(String k, String v) {
+        switch (k) {
+            case "enabled" -> enabled = Boolean.parseBoolean(v);
+            case "chat" -> chat = Boolean.parseBoolean(v);
+            case "url" -> {
+                if (!v.matches("https?://[^\\s]{1,200}")) {
+                    throw new IllegalArgumentException("Địa chỉ phải bắt đầu bằng http:// hoặc https://");
+                }
+                url = v;
+            }
+            case "model" -> {
+                if (!v.matches("[\\w.:/@-]{1,80}")) {
+                    throw new IllegalArgumentException("Tên model không hợp lệ");
+                }
+                model = v;
+            }
+            case "minutes" -> minutes = Math.max(5, Math.min(720, Integer.parseInt(v)));
+            default -> throw new IllegalArgumentException("Không có tham số " + k);
+        }
+    }
+
+    /** Panel lưu cài đặt. */
+    public static void setAll(Map<String, Object> b) {
+        for (String k : new String[]{"url", "model", "minutes", "enabled", "chat"}) {
+            Object v = b.get(k);
+            if (v != null) {
+                set(k, v instanceof Number n ? String.valueOf(n.intValue()) : String.valueOf(v));
+            }
+        }
+        save();
+    }
+
+    /** Panel thử kết nối: hỏi model 1 câu ngắn. */
+    public static Map<String, Object> test() {
+        Map<String, Object> m = new LinkedHashMap<>();
+        long t0 = System.currentTimeMillis();
+        try {
+            String s = clean(ask("Trả lời ngắn bằng tiếng Việt.", "Chào bạn, nói 1 câu chào game thủ Ngọc Rồng.", false, 20_000));
+            m.put("ok", true);
+            m.put("note", "Model trả lời sau " + (System.currentTimeMillis() - t0) / 100 / 10.0 + " giây: " + (s == null ? "(rỗng)" : s));
+        } catch (Exception e) {
+            m.put("ok", false);
+            m.put("note", "Không gọi được model: " + e.getMessage());
+        }
+        return m;
+    }
+
+    public static Map<String, Object> panel() {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("enabled", enabled);
+        m.put("chat", chat);
+        m.put("url", url);
+        m.put("model", model);
+        m.put("minutes", minutes);
+        m.put("busy", COACH_BUSY.get());
+        m.put("last", lastCoach);
+        m.put("note", note);
+        m.put("error", error);
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (int t = 0; t < T; t++) {
+            if (bias[t] == null && skills[t] == null && style[t] == null && prefer[t] == null && avoid[t] == null) {
+                continue;
+            }
+            Map<String, Object> r = new LinkedHashMap<>();
+            r.put("tier", BotBrain.tierName(t));
+            r.put("actions", bias[t]);
+            r.put("prefer", names(prefer[t]));
+            r.put("avoid", names(avoid[t]));
+            List<String> sk = new ArrayList<>();
+            if (skills[t] != null) {
+                Set<Integer> seen = new HashSet<>();
+                for (int id : skills[t]) {
+                    for (nro.models.skill.NClass n : nro.models.server.Manager.gI().NCLASS) {
+                        for (nro.models.player_system.Template.SkillTemplate st : n.skillTemplatess) {
+                            if (st.id == id && seen.add(id)) {
+                                sk.add(st.name);
+                            }
+                        }
+                    }
+                }
+            }
+            r.put("skills", sk);
+            r.put("style", style[t]);
+            rows.add(r);
+        }
+        m.put("policy", rows);
+        return m;
+    }
+
+    private static List<String> names(Set<Integer> maps) {
+        List<String> l = new ArrayList<>();
+        if (maps != null) {
+            for (int id : maps) {
+                nro.models.map.Map mp = nro.models.map.service.MapService.gI().getMapById(id);
+                if (mp != null) {
+                    l.add(mp.mapName);
+                }
+            }
+        }
+        return l;
+    }
+}
