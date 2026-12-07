@@ -20,7 +20,7 @@ public final class ClanConfig {
     public static volatile int[] upgrade = {100, 300, 500, 700, 900, 1100, 1300, 1500, 1700, 1900};
 
     /** Panchy > Rương bang hội: số ô lúc đầu, giá mở thêm 1 ô (ngọc của người mở + capsule bang). */
-    public static volatile int boxBase = 5, boxGem = 100, boxCapsule = 1000;
+    public static volatile int boxBase = 0, boxGem = 100, boxCapsule = 1000;
     /** Tối đa ô rương (giao diện rương chỉ hiện được dưới 128 món). */
     public static final int BOX_MAX = 100;
 
@@ -117,7 +117,7 @@ public final class ClanConfig {
     public static Map<String, Object> get() {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("checkin", checkin);
-        m.put("boxBase", boxBase);
+        m.put("boxStart", boxBase); // khoá mới: bản lưu cũ "boxBase" = 5 bỏ qua, về 0 ô như bản gốc
         m.put("boxGem", boxGem);
         m.put("boxCapsule", boxCapsule);
         List<Integer> up = new ArrayList<>();
@@ -194,7 +194,7 @@ public final class ClanConfig {
     /** Kiểm tra rồi thay toàn bộ cấu hình; save = ghi DB. */
     public static synchronized void apply(Map<?, ?> b, boolean save) throws Exception {
         int ck = (int) num(b, "checkin", checkin, 0, 1000);
-        int bb = (int) num(b, "boxBase", boxBase, 0, BOX_MAX), bg = (int) num(b, "boxGem", boxGem, 0, 2_000_000_000), bc = (int) num(b, "boxCapsule", boxCapsule, 0, 2_000_000_000);
+        int bb = (int) num(b, "boxStart", boxBase, 0, BOX_MAX), bg = (int) num(b, "boxGem", boxGem, 0, 2_000_000_000), bc = (int) num(b, "boxCapsule", boxCapsule, 0, 2_000_000_000);
         int[] up = ints(b.get("upgrade"), upgrade, 10, 1, 100_000_000, "Capsule nâng cấp");
         int[] days = ints(b.get("bossDays"), bossDays, 0, 1, 7, "Ngày mở boss");
         days = java.util.Arrays.stream(days).distinct().sorted().toArray();

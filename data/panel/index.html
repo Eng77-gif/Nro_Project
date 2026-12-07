@@ -821,7 +821,7 @@ function clCfgDraw(c,keep){
    <h4 style="margin-top:12px">NGÀY MỞ CỬA</h4><div class="seg" id="cf_days">${CL_DAYS.map((d,i)=>`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" style="width:auto;flex:none" value="${i+1}" ${c.bossDays.includes(i+1)?'checked':''}>${d}</label>`).join('')}</div>
    <h4 style="margin-top:12px">THƯỞNG CAPSULE BANG (theo hạng sát thương)</h4><div class="grid">${F('bossTop5','Top 1 - 5',c.bossTop5)}${F('bossTop10','Top 6 - 10',c.bossTop10)}${F('bossRest','Top 11 trở lên',c.bossRest)}${F('bossLast','Người đánh cuối thêm',c.bossLast)}</div>`;
   $('#clr').innerHTML=`<h4>ĐIỂM DANH</h4><div class="grid" style="grid-template-columns:1fr">${F('checkin','Capsule mỗi lần điểm danh',c.checkin)}</div>
-   <h4 style="margin-top:12px">RƯƠNG BANG HỘI (PANCHY)</h4><div class="grid">${F('boxBase','Số ô lúc đầu',c.boxBase)}${F('boxGem','Mở thêm 1 ô: ngọc',c.boxGem)}${F('boxCapsule','Mở thêm 1 ô: capsule bang',c.boxCapsule)}</div>
+   <h4 style="margin-top:12px">RƯƠNG BANG HỘI (PANCHY)</h4><div class="grid">${F('boxStart','Số ô lúc đầu',c.boxStart)}${F('boxGem','Mở thêm 1 ô: ngọc',c.boxGem)}${F('boxCapsule','Mở thêm 1 ô: capsule bang',c.boxCapsule)}</div>
    <h4 style="margin-top:12px">NÂNG CẤP BANG (DR. BRIEF)</h4><div class="grid">${c.upgrade.map((v,i)=>`<label class="f">Cấp ${i+1} lên ${i+2}<input type="number" min="1" data-up="${i}" value="${v}"></label>`).join('')}</div>
    <div class="bar"><button class="p" id="cf_save">Lưu cài đặt</button></div><p class="mute" style="font-size:12px;margin:0">Lưu là áp dụng ngay, không cần khởi động lại server.</p>`;
   if(keep)document.querySelectorAll('[data-cf]').forEach(i=>{if(keep[i.dataset.cf]!=null)i.value=keep[i.dataset.cf]});
