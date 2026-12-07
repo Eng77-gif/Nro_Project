@@ -127,6 +127,7 @@ public class PanelApi {
             case "ai/test" -> nro.models.Bot.BotAI.test();
             case "ai/models" -> nro.models.Bot.BotAI.models();
             case "ai/check" -> nro.models.Bot.BotAI.check();
+            case "ai/log" -> nro.models.Bot.BotAI.history(lng(q.getOrDefault("since", "0")), str(q.getOrDefault("kind", "")));
             case "ai/setup" -> { // đã đồng ý cảnh báo: cài Ollama + model rồi bật
                 if (!Boolean.TRUE.equals(b.get("confirm"))) {
                     throw new IllegalArgumentException("Thiếu xác nhận");

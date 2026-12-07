@@ -124,10 +124,14 @@ public final class BotAI {
                 out = clean(ask(sys, user, false, 25_000));
             } catch (Exception e) {
                 error = "Chat: " + e.getMessage();
+                log("loi", error);
             } finally {
                 CHAT_BUSY.set(false);
             }
             nro.models.services.ChatGlobalService.gI().chat(b, out != null ? out : fallback);
+            if (out != null) {
+                log("chat", b.name + (heard != null ? " đáp " + heardFrom : "") + ": " + out);
+            }
         });
     }
 
@@ -165,6 +169,7 @@ public final class BotAI {
                     coach();
                 } catch (Exception e) {
                     error = "Huấn luyện: " + e.getMessage();
+                    log("loi", error);
                     Logger.error("Bot: AI thầy lỗi: " + e.getMessage() + "\n");
                 } finally {
                     COACH_BUSY.set(false);
@@ -205,6 +210,11 @@ public final class BotAI {
         lastCoach = System.currentTimeMillis();
         error = "";
         save();
+        int n = 0;
+        for (int t = 0; t < T; t++) {
+            n += bias[t] != null || skills[t] != null || style[t] != null || prefer[t] != null || avoid[t] != null ? 1 : 0;
+        }
+        log("day", "Dạy " + n + " bậc sức mạnh" + (note.isEmpty() ? "" : ": " + note));
         Logger.success("Bot: AI thầy cập nhật chính sách" + (note.isEmpty() ? "" : ": " + note) + "\n");
     }
 
@@ -597,21 +607,69 @@ public final class BotAI {
                 pullPct = 100;
                 pullStatus = "Xong";
                 model = name; // tải xong thì dùng luôn
+                log("cai", "Đã tải model " + name);
                 if (enable) {
                     enabled = true;
                     nextCoach = System.currentTimeMillis() + 60_000L;
+                    log("bat", "Bật AI thầy (model " + name + ")");
                 }
                 save();
             } catch (Exception e) {
                 pullStatus = "Lỗi: " + e.getMessage();
+                log("loi", "Cài / tải " + name + ": " + e.getMessage());
             }
         });
+    }
+
+    // ------------------------------------------------------------------ lịch sử
+    private static volatile String lastErr = "";
+
+    /** Ghi lịch sử AI thầy (panel xem, app báo về điện thoại). kind: day dạy bot, chat, loi, cai tải model, bat bật / tắt. */
+    static void log(String kind, String text) {
+        if (kind.equals("loi") && text.equals(lastErr)) {
+            return; // model tắt thì lỗi chat lặp mỗi phút: chỉ ghi 1 lần
+        }
+        if (kind.equals("loi")) {
+            lastErr = text;
+        } else if (!kind.equals("chat")) {
+            lastErr = "";
+        }
+        try {
+            LocalManager.executeUpdate("insert into bot_ai_log (t, kind, text) values (?, ?, ?)", System.currentTimeMillis(), kind, clip(text, 300));
+        } catch (Exception e) {
+            Logger.error("Bot: không ghi được bot_ai_log: " + e.getMessage() + "\n");
+        }
+    }
+
+    /** Lịch sử mới hơn since (ms), mới nhất trước, tối đa 200 dòng; kind rỗng = mọi loại. */
+    public static List<Map<String, Object>> history(long since, String kind) {
+        List<Map<String, Object>> l = new ArrayList<>();
+        try (java.sql.Connection con = LocalManager.getConnection();
+                java.sql.PreparedStatement ps = con.prepareStatement("select t, kind, text from bot_ai_log where t > ? and (? = '' or kind = ?) order by id desc limit 200")) {
+            ps.setLong(1, since);
+            ps.setString(2, kind);
+            ps.setString(3, kind);
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Map<String, Object> r = new LinkedHashMap<>();
+                    r.put("t", rs.getLong(1));
+                    r.put("kind", rs.getString(2));
+                    r.put("text", rs.getString(3));
+                    l.add(r);
+                }
+            }
+        } catch (Exception e) {
+            Logger.error("Bot: không đọc được bot_ai_log: " + e.getMessage() + "\n");
+        }
+        return l;
     }
 
     // ------------------------------------------------------------------ lưu / nạp / panel
     static void load() {
         try (java.sql.Connection con = LocalManager.getConnection(); java.sql.Statement st = con.createStatement()) {
             st.executeUpdate("create table if not exists bot_ai_cfg (k varchar(32) primary key, v text not null)");
+            st.executeUpdate("create table if not exists bot_ai_log (id bigint auto_increment primary key, t bigint not null, kind varchar(8) not null, text varchar(300) not null, key (t))");
+            st.executeUpdate("delete from bot_ai_log where t < " + (System.currentTimeMillis() - 30L * 86_400_000L)); // giữ 30 ngày
             try (java.sql.ResultSet rs = st.executeQuery("select k, v from bot_ai_cfg")) {
                 while (rs.next()) {
                     String k = rs.getString(1), v = rs.getString(2);
@@ -669,6 +727,7 @@ public final class BotAI {
 
     /** Panel lưu cài đặt. */
     public static void setAll(Map<String, Object> b) {
+        boolean was = enabled, chatWas = chat;
         for (String k : new String[]{"url", "model", "minutes", "enabled", "chat"}) {
             Object v = b.get(k);
             if (k.equals("enabled") && !enabled && Boolean.parseBoolean(String.valueOf(v))) {
@@ -677,6 +736,12 @@ public final class BotAI {
             if (v != null) {
                 set(k, v instanceof Number n ? String.valueOf(n.intValue()) : String.valueOf(v));
             }
+        }
+        if (was && !enabled) {
+            log("bat", "Tắt AI thầy");
+        }
+        if (chatWas != chat) {
+            log("bat", (chat ? "Bật" : "Tắt") + " chat bằng AI");
         }
         save();
     }

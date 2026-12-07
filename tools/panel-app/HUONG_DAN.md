@@ -28,6 +28,8 @@ AI thầy (Thêm / Người chơi & bot / AI huấn luyện bot): dùng một mo
 
 AI thầy luôn tắt khi mới cài (VPS, máy tính hay Termux). Tích **Bật AI thầy** sẽ hiện cảnh báo: RAM máy chủ, model sẽ dùng (chọn theo RAM trống: qwen2.5 0.5b / 1.5b / 3b) và mức tốn RAM, CPU. Bấm **Đồng ý, cài** thì máy chủ mới tự cài Ollama nếu chưa có (Termux: `pkg install ollama`; Linux / VPS: bộ cài ollama.com, cần root, log ở `ollama_install.log`), tải model rồi bật. Máy còn dưới 1,4 GB RAM trống thì không cho bật.
 
+Ô **Bật AI thầy** (tắt có hiệu lực ngay) và **Bot chat bằng AI** đổi là lưu luôn. **Lịch sử AI thầy** ghi mọi việc AI làm: mỗi lần dạy bot (dạy mấy bậc, lời khuyên), câu chat AI viết, lỗi, cài / tải model, bật / tắt; bấm Xem tất cả để lọc theo loại, máy chủ giữ 30 ngày. Tích **Thông báo về điện thoại** thì app tự hỏi máy chủ mỗi 15 phút (kể cả khi đóng app) và báo khi AI dạy bot, lỗi, cài model, bật / tắt (chat không báo vì quá nhiều). Phiên đăng nhập hết hạn (12 giờ) thì thông báo dừng tới khi mở app đăng nhập lại.
+
 Model chạy bằng RAM của máy chủ, riêng với RAM của server game (Đổi RAM không ảnh hưởng):
 - Điện thoại chạy Termux: gõ `nro`, chọn **A** (AI cho bot). Script cài Ollama (`pkg install ollama`), bật lên và cho tải model hợp RAM (0.5b: ~1 GB trống, 1.5b: máy 6 GB, 3b: máy 8 GB).
 - Máy tính / VPS: cài Ollama từ ollama.com.

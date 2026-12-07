@@ -488,6 +488,10 @@ final class Bots extends Screen {
             final CheckBox on = check(c, "Bật AI thầy dạy bot", k.optBoolean("enabled"));
             final boolean wasOn = k.optBoolean("enabled");
             on.setOnCheckedChangeListener((v, checked) -> {
+                if (!checked && wasOn) { // tắt: có hiệu lực ngay, không cần bấm Lưu
+                    act("ai/coach", Api.o("enabled", false), "Đã tắt AI thầy", r -> a.reload());
+                    return;
+                }
                 if (!checked || wasOn) {
                     return;
                 }
@@ -495,6 +499,16 @@ final class Bots extends Screen {
                 get("ai/check", r -> warnOn((JSONObject) r));
             });
             final CheckBox ch = check(c, "Bot chat bằng AI (lỗi thì dùng câu mẫu)", k.optBoolean("chat"));
+            ch.setOnCheckedChangeListener((v, checked) -> act("ai/coach", Api.o("chat", checked), checked ? "Đã bật chat AI" : "Đã tắt chat AI", null));
+            final CheckBox nt = check(c, "Thông báo về điện thoại (dạy bot, lỗi, cài model)", AiNotify.on(a));
+            nt.setOnCheckedChangeListener((v, checked) -> {
+                if (checked && android.os.Build.VERSION.SDK_INT >= 33
+                        && a.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    a.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 41);
+                }
+                AiNotify.set(a, checked);
+                toast(checked ? "Đã bật thông báo, app kiểm tra mỗi 15 phút" : "Đã tắt thông báo");
+            });
             final EditText url = field(c, "Địa chỉ model", k.optString("url"), "http://127.0.0.1:11434", TXT);
             final EditText md = field(c, "Tên model", k.optString("model"), "qwen2.5:3b", TXT);
             add(c, btn("Chọn model", null, OUT, () -> get("ai/models", r -> models((JSONObject) r, md))), 8);
@@ -512,6 +526,7 @@ final class Bots extends Screen {
                     btn("Dạy ngay", null, TONAL, () -> act("ai/coach", body(on, ch, url, md, mi, true), "Đang hỏi model, xem lại sau ít phút", reload)),
                     btn("Lưu", null, FILL, () -> act("ai/coach", body(on, ch, url, md, mi, false), "Đã lưu", reload)));
             m.addView(c);
+            history(m);
             JSONArray pol = k.optJSONArray("policy");
             if (pol == null || pol.length() == 0) {
                 return;
@@ -545,6 +560,57 @@ final class Bots extends Screen {
                 }
                 add(m, pc, i > 0 ? 10 : 0);
             }
+        }
+
+        private static final String[][] KINDS = {{"", "Tất cả"}, {"day", "Dạy bot"}, {"chat", "Chat"}, {"loi", "Lỗi"}, {"cai", "Cài model"}, {"bat", "Bật / tắt"}};
+
+        /** Lịch sử AI thầy: 8 việc gần nhất, bấm Xem tất cả để lọc theo loại. */
+        void history(final LinearLayout m) {
+            sec(m, "Lịch sử AI thầy");
+            final LinearLayout h = list(S1);
+            m.addView(h);
+            get("ai/log", r -> {
+                JSONArray l = (JSONArray) r;
+                if (l.length() == 0) {
+                    h.addView(empty("Chưa có việc nào. AI thầy bật rồi sẽ ghi lại mỗi lần dạy bot, chat, lỗi, cài model."));
+                    return;
+                }
+                rows(h, l, 8);
+                h.addView(li(null, "Xem tất cả", null, ic("chev", SUB, 18), () -> all("")));
+            });
+        }
+
+        private void rows(LinearLayout h, JSONArray l, int max) {
+            for (int i = 0; i < l.length() && i < max; i++) {
+                JSONObject e = l.optJSONObject(i);
+                String kind = e.optString("kind"), name = kind;
+                for (String[] k : KINDS) {
+                    if (k[0].equals(kind)) {
+                        name = k[1];
+                    }
+                }
+                h.addView(li(null, e.optString("text"), Sys.Backup.time(e.optLong("t")) + " · " + name, tag(name,
+                        kind.equals("loi") ? 2 : kind.equals("day") ? 3 : kind.equals("cai") || kind.equals("bat") ? 1 : 0), null));
+            }
+        }
+
+        private void all(final String kind) {
+            get("ai/log?kind=" + kind, r -> {
+                LinearLayout b = col();
+                final Dialog[] dg = new Dialog[1];
+                chips(b, KINDS, kind, k -> {
+                    dg[0].dismiss();
+                    all(k);
+                });
+                LinearLayout h = list(S1);
+                JSONArray l = (JSONArray) r;
+                if (l.length() == 0) {
+                    h.addView(empty("Không có việc nào"));
+                }
+                rows(h, l, 200);
+                add(b, h, 10);
+                dg[0] = sheet("Lịch sử AI thầy", b, true);
+            });
         }
 
         /** Cảnh báo trước khi bật: AI tốn RAM / CPU của máy chủ. Đồng ý thì máy chủ tự cài Ollama + model hợp RAM rồi bật. */
