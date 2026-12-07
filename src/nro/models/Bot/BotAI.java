@@ -178,21 +178,20 @@ public final class BotAI {
         }
     }
 
-    private static final String COACH_SYS = "Bạn là huấn luyện viên cho bot chơi game Ngọc Rồng Online. Bạn nhận số liệu bot đã tự học và trả về chính sách dạng JSON."
-            + " Số liệu: 'table' mỗi bậc sức mạnh có q (điểm thưởng trung bình mỗi lượt, cao là tốt) và n (số lượt) cho từng hành động theo thứ tự 'actions';"
-            + " 'deaths' là số lần chết trung bình mỗi lượt; 'maps' là map điểm cao nhất mỗi bậc (mapId, score); 'skills' là chiêu đánh dùng được của từng hành tinh (id, tên);"
-            + " 'styles' là các lối lên đồ: 0 sức đánh, 1 trâu / HP, 2 cân bằng."
-            + " Trả về đúng JSON: {\"tiers\":[{\"tier\":<số bậc 0-11>,\"actions\":[6 số từ -3 đến 3, dương là nên làm nhiều hơn],"
-            + "\"prefer_maps\":[mapId],\"avoid_maps\":[mapId],\"skills\":[id chiêu theo thứ tự ưu tiên],\"style\":[3 tỉ lệ dame, trâu, cân bằng]}],"
-            + "\"note\":\"1-2 câu tiếng Việt giải thích\"}. Chỉ khuyên khi số liệu đủ (n lớn); hành động chết nhiều thì cho số âm. Không bịa mapId."
-            + " Tối đa 4 bậc quan trọng nhất. Chỉ viết JSON theo mẫu trên, KHÔNG chép lại số liệu (không có khoá table, maps, deaths, skills).";
+    // Hỏi từng bậc một, số liệu viết thành chữ ngắn: model nhỏ (1.5b trên điện thoại) mới làm đúng; bậc do máy chủ chọn nên không bịa được.
+    private static final String COACH_SYS = "Bạn là huấn luyện viên cho bot chơi game Ngọc Rồng Online. Đọc số liệu 1 bậc sức mạnh rồi trả JSON gồm:"
+            + " actions: 6 số từ -3 đến 3 theo đúng thứ tự 6 việc trong số liệu, dương là nên làm nhiều hơn, việc điểm thấp hoặc chết nhiều thì số âm;"
+            + " prefer_maps, avoid_maps: mapId nên đi / nên tránh, chỉ dùng mapId có trong số liệu;"
+            + " skills: id chiêu theo thứ tự ưu tiên, chỉ dùng id có trong số liệu;"
+            + " style: 3 tỉ lệ lối lên đồ (sức đánh, trâu, cân bằng), chết nhiều thì tăng trâu;"
+            + " note: 1 câu tiếng Việt do bạn tự viết, nói vì sao khuyên như vậy.";
 
-    /** Khuôn JSON ép model nhỏ viết đúng mẫu (Ollama structured outputs); Ollama cũ không hiểu thì dùng "json". */
-    private static final String COACH_SCHEMA = "{\"type\":\"object\",\"properties\":{\"tiers\":{\"type\":\"array\",\"maxItems\":4,\"items\":{\"type\":\"object\","
-            + "\"properties\":{\"tier\":{\"type\":\"integer\"},\"actions\":{\"type\":\"array\",\"items\":{\"type\":\"number\"}},"
+    /** Khuôn JSON ép model viết đúng mẫu (Ollama structured outputs); Ollama cũ không hiểu thì dùng "json". */
+    private static final String COACH_SCHEMA = "{\"type\":\"object\",\"properties\":{"
+            + "\"actions\":{\"type\":\"array\",\"items\":{\"type\":\"number\"}},"
             + "\"prefer_maps\":{\"type\":\"array\",\"items\":{\"type\":\"integer\"}},\"avoid_maps\":{\"type\":\"array\",\"items\":{\"type\":\"integer\"}},"
-            + "\"skills\":{\"type\":\"array\",\"items\":{\"type\":\"integer\"}},\"style\":{\"type\":\"array\",\"items\":{\"type\":\"number\"}}},"
-            + "\"required\":[\"tier\",\"actions\"]}},\"note\":{\"type\":\"string\"}},\"required\":[\"tiers\",\"note\"]}";
+            + "\"skills\":{\"type\":\"array\",\"items\":{\"type\":\"integer\"}},\"style\":{\"type\":\"array\",\"items\":{\"type\":\"number\"}},"
+            + "\"note\":{\"type\":\"string\"}},\"required\":[\"actions\",\"note\"]}";
 
     /** JSON bị cắt giữa chừng (model hết lượt viết): giữ tới giá trị trọn vẹn cuối cùng rồi đóng ngoặc. */
     static String repair(String s) {
@@ -234,48 +233,114 @@ public final class BotAI {
 
     static void coach() throws Exception {
         Map<String, Object> p = BotBrain.panel();
-        Map<String, Object> rep = new LinkedHashMap<>();
-        rep.put("actions", BotBrain.ACTIONS);
-        List<Map<String, Object>> tb = new ArrayList<>(); // gọn: bỏ số lẻ dài, ít chữ hơn cho model nhỏ đọc nhanh
-        for (Object o : (List<?>) p.get("table")) {
-            Map<?, ?> r = (Map<?, ?>) o;
-            double[] q = ((double[]) r.get("q")).clone();
-            for (int i = 0; i < q.length; i++) {
-                q[i] = Math.round(q[i] * 10) / 10.0;
-            }
-            Map<String, Object> x = new LinkedHashMap<>();
-            x.put("t", r.get("t"));
-            x.put("tier", r.get("tier"));
-            x.put("q", q);
-            x.put("n", r.get("n"));
-            tb.add(x);
-        }
-        rep.put("table", tb);
-        rep.put("deaths", BotBrain.deaths());
-        rep.put("maps", p.get("maps"));
-        Map<String, Object> sk = new LinkedHashMap<>();
+        Map<String, double[]> deaths = BotBrain.deaths();
+        StringBuilder skillTxt = new StringBuilder();
         for (nro.models.skill.NClass n : nro.models.server.Manager.gI().NCLASS) {
-            List<String> l = new ArrayList<>();
             for (nro.models.player_system.Template.SkillTemplate st : n.skillTemplatess) {
                 if (SAFE_SKILLS.contains((int) st.id)) {
-                    l.add(st.id + " " + st.name);
+                    skillTxt.append(skillTxt.length() > 0 ? ", " : "").append(st.id).append(" ").append(st.name).append(" (").append(n.name).append(")");
                 }
             }
-            sk.put(n.name, l);
         }
-        rep.put("skills", sk);
-        rep.put("styles", new String[]{"0 sức đánh", "1 trâu", "2 cân bằng"});
-        String raw = ask(COACH_SYS, GSON.toJson(rep), true, 300_000);
-        apply(raw);
+        List<Map<?, ?>> rows = new ArrayList<>(); // bậc có số liệu, nhiều lượt nhất trước, tối đa 4 bậc
+        for (Object o : (List<?>) p.get("table")) {
+            if (java.util.Arrays.stream((int[]) ((Map<?, ?>) o).get("n")).sum() >= 5) {
+                rows.add((Map<?, ?>) o);
+            }
+        }
+        rows.sort((x, y) -> java.util.Arrays.stream((int[]) y.get("n")).sum() - java.util.Arrays.stream((int[]) x.get("n")).sum());
+        if (rows.isEmpty()) {
+            lastCoach = System.currentTimeMillis();
+            save();
+            log("day", "Bot chưa chơi đủ để dạy (cần ít nhất 5 lượt ở 1 bậc sức mạnh), lần sau dạy lại");
+            return;
+        }
+        JsonArray tiers = new JsonArray();
+        StringBuilder notes = new StringBuilder();
+        Exception last = null;
+        for (Map<?, ?> r : rows.subList(0, Math.min(4, rows.size()))) {
+            int t = (int) r.get("t");
+            double[] q = (double[]) r.get("q");
+            int[] n = (int[]) r.get("n");
+            double[] dd = deaths.getOrDefault(BotBrain.tierName(t), new double[A]);
+            StringBuilder u = new StringBuilder("Bậc sức mạnh " + BotBrain.tierName(t) + ".\nĐiểm thưởng trung bình mỗi lượt của 6 việc (cao là tốt):\n");
+            for (int a = 0; a < A; a++) {
+                u.append(a + 1).append(". ").append(BotBrain.ACTIONS[a]).append(": ")
+                        .append(n[a] > 0 ? String.format("%.1f điểm, %d lượt, chết %.2f lần mỗi lượt", q[a], n[a], dd[a]) : "chưa thử").append("\n");
+            }
+            StringBuilder mp = new StringBuilder();
+            JsonArray tried = new JsonArray();
+            for (Map<String, Object> m : BotLearn.top(36)) {
+                if (((Integer) m.get("tierId")) == t) {
+                    tried.add((Integer) m.get("mapId"));
+                    mp.append(mp.length() > 0 ? ", " : "").append(m.get("mapId")).append(" ").append(m.get("map")).append(" (điểm ").append(m.get("score")).append(")");
+                }
+            }
+            u.append("Map đã thử (mapId tên): ").append(mp.length() > 0 ? mp : "chưa có").append("\n");
+            u.append("Chiêu đánh (id tên): ").append(skillTxt);
+            try {
+                JsonObject o = new JsonParser().parse(repair(stripThink(ask(COACH_SYS, u.toString(), true, 300_000)))).getAsJsonObject();
+                o.addProperty("tier", t);
+                o.add("actions", blend(o.get("actions"), q, n, dd));
+                for (String k : new String[]{"prefer_maps", "avoid_maps"}) { // model nhỏ hay bịa map: chỉ giữ map bot đã thử ở bậc này
+                    JsonArray keep = new JsonArray();
+                    if (o.has(k) && o.get(k).isJsonArray()) {
+                        for (JsonElement e : o.getAsJsonArray(k)) {
+                            if (tried.contains(e)) {
+                                keep.add(e);
+                            }
+                        }
+                    }
+                    o.add(k, keep);
+                }
+                tiers.add(o);
+                String nt = o.has("note") && o.get("note").isJsonPrimitive() ? o.get("note").getAsString().trim() : "";
+                if (nt.length() >= 8) {
+                    notes.append(notes.length() > 0 ? " " : "").append(BotBrain.tierName(t)).append(": ").append(clip(nt, 140));
+                }
+            } catch (Exception e) {
+                last = e; // bậc này lỗi: vẫn dạy các bậc khác
+            }
+        }
+        if (tiers.size() == 0) {
+            throw last != null ? last : new IllegalStateException("model không trả lời");
+        }
+        JsonObject all = new JsonObject();
+        all.add("tiers", tiers);
+        all.addProperty("note", notes.toString());
+        apply(all.toString());
         lastCoach = System.currentTimeMillis();
         error = "";
         save();
-        int n = 0;
-        for (int t = 0; t < T; t++) {
-            n += bias[t] != null || skills[t] != null || style[t] != null || prefer[t] != null || avoid[t] != null ? 1 : 0;
-        }
-        log("day", "Dạy " + n + " bậc sức mạnh" + (note.isEmpty() ? "" : ": " + note));
+        log("day", "Dạy " + tiers.size() + " bậc sức mạnh" + (note.isEmpty() ? "" : ". " + note));
         Logger.success("Bot: AI thầy cập nhật chính sách" + (note.isEmpty() ? "" : ": " + note) + "\n");
+    }
+
+    private static String stripThink(String s) {
+        s = s.replaceAll("<think>[\\s\\S]*?</think>", "");
+        int i = s.indexOf('{');
+        return i < 0 ? s : s.substring(i);
+    }
+
+    /** Việc nên làm = 1/4 lời model + 3/4 điểm thật (điểm cao +, chết nhiều -): model nhỏ đoán sai vẫn không lệch xa số liệu. */
+    static JsonArray blend(JsonElement model, double[] q, int[] n, double[] deaths) {
+        double sum = 0, sq = 0;
+        int k = 0;
+        for (int a = 0; a < A; a++) {
+            if (n[a] > 0) {
+                sum += q[a];
+                sq += q[a] * q[a];
+                k++;
+            }
+        }
+        double mean = k > 0 ? sum / k : 0, sd = k > 0 ? Math.sqrt(Math.max(0, sq / k - mean * mean)) : 0;
+        double[] m = nums(model, A, -3, 3);
+        JsonArray out = new JsonArray();
+        for (int a = 0; a < A; a++) {
+            double base = n[a] > 0 ? Math.max(-3, Math.min(3, (q[a] - mean) / (sd + 2) * 2 - deaths[a])) : 0;
+            out.add(Math.round((m == null ? base : m[a] * 0.25 + base * 0.75) * 10) / 10.0);
+        }
+        return out;
     }
 
     /** Đọc chính sách từ model: kiểm tra, ép trong khoảng, bỏ số lạ. Lỗi thì giữ chính sách cũ. */
@@ -326,6 +391,9 @@ public final class BotAI {
         skills = nk;
         style = ns;
         note = o.has("note") && o.get("note").isJsonPrimitive() ? clip(o.get("note").getAsString(), 300) : "";
+        if (note.length() < 8 || note.equals("...") || note.contains("1-2 câu")) {
+            note = ""; // model nhỏ chép lại chữ mẫu
+        }
         policyJson = o.toString();
     }
 
