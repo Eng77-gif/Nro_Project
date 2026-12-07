@@ -3012,3 +3012,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Lãnh địa Bang Hội (map 153) không tải được NPC / người chơi: mẫu NPC 112 Panchy mới thêm nhưng client vẫn dùng danh sách mẫu NPC cũ (thiếu 112). Tăng vsMap 17 để client tải lại mẫu NPC.
 - Lãnh địa Bang Hội: Panchy theo bản gốc (Cửa hàng Biểu tượng bang / Cửa hàng Bùa bang / Mở rộng rương bang hội / OK). Rương bang chuyển sang NPC Rương đồ ở map 153 (Rương bang hội / Cất biểu tượng) và chỉ chứa biểu tượng bang.
 - Rương đồ ở Lãnh địa Bang Hội mở giao diện rương đồ thường như bản gốc (Đã dùng x/y ô, cất / lấy từ hành trang hoặc đồ đang đeo), nội dung là rương bang hội chỉ chứa biểu tượng bang; bỏ giao diện rương phụ và menu lấy / cất.
+- Rương đồ bang hội như bản gốc: không cất đồ vào được; mua biểu tượng ở Panchy thì biểu tượng vào thẳng rương, bấm trong rương là đeo lên (biểu tượng bang đang đeo đổi chỗ về rương, đồ đeo lưng khác về hành trang).

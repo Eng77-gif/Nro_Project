@@ -104,7 +104,7 @@ public class UseItem {
             switch (type) {
                 case ITEM_BOX_TO_BODY_OR_BAG:
                     if (player.clanBoxOpen) {
-                        nro.models.npc_list.Panchy.boxToBag(player, index);
+                        nro.models.npc_list.Panchy.useFromBox(player, index);
                         break;
                     }
                     if (player.collectionOpen) {
@@ -116,7 +116,7 @@ public class UseItem {
                     break;
                 case ITEM_BAG_TO_BOX:
                     if (player.clanBoxOpen) {
-                        nro.models.npc_list.Panchy.putToBox(player, index, false);
+                        Service.gI().sendThongBao(player, "Không thể cất đồ vào rương bang hội");
                         break;
                     }
                     if (player.collectionOpen) {
@@ -127,7 +127,7 @@ public class UseItem {
                     break;
                 case ITEM_BODY_TO_BOX:
                     if (player.clanBoxOpen) {
-                        nro.models.npc_list.Panchy.putToBox(player, index, true);
+                        Service.gI().sendThongBao(player, "Không thể cất đồ vào rương bang hội");
                         break;
                     }
                     if (player.collectionOpen) {
