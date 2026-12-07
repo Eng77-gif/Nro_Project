@@ -666,7 +666,7 @@ public class Pet extends Player {
     private Player chargePl;
     private Mob chargeMob;
 
-    /** Chiêu admin gắn ở panel (ô gốc chứa chiêu khác loại ô đó, hoặc ô 6 trở đi): đệ tự chọn chiêu đã hồi và đang có tác dụng,
+    /** Chiêu admin gắn ở ô gốc (khác loại chiêu ô đó tự xử lý): đệ tự chọn chiêu đã hồi và đang có tác dụng,
      *  như boss (khiên, biến khỉ, QCKK, laze, tự phát nổ, thôi miên, trói, dịch chuyển, chiêu đặc biệt...). */
     private boolean useExtraSkill() {
         try {
@@ -678,7 +678,7 @@ public class Pet extends Player {
                 return false;
             }
             List<Skill> ready = new java.util.ArrayList<>();
-            for (int i = 0; i < ps.skills.size(); i++) {
+            for (int i = 0; i < Math.min(5, ps.skills.size()); i++) {
                 Skill s = ps.skills.get(i);
                 if (s != null && s.skillId != -1 && !isNative(i, s) && s.template != null && (s.template.type == 1 || s.template.type == 3 || s.template.type == 4)
                         && nro.models.boss.Boss.usefulNow(this, s, true) && Util.canDoWithTime(s.lastTimeUseThisSkill, s.coolDown - 50)) {
@@ -1194,7 +1194,7 @@ public class Pet extends Player {
         return id == Skill.QUA_CAU_KENH_KHI || id == Skill.MAKANKOSAPPO || id == Skill.TU_SAT;
     }
 
-    /** Chiêu ở ô gốc có phải loại ô đó tự xử lý không; chiêu khác (admin gắn ở panel) đệ dùng kiểu boss trong useExtraSkill. */
+    /** Chiêu ở ô gốc có phải loại ô đó tự xử lý không; chiêu khác (admin gắn ở panel) đệ dùng trong useExtraSkill. */
     private static boolean isNative(int idx, Skill s) {
         if (s == null || s.skillId == -1 || s.template == null) {
             return false;

@@ -1860,8 +1860,8 @@ public class PanelApi {
                 }
                 sk.add(new int[]{id, Math.max(1, Math.min(lvls.size(), lv))});
             }
-            if (sk.size() > 30) {
-                throw new IllegalArgumentException("Tối đa 30 ô kỹ năng");
+            if (sk.size() > 5) {
+                throw new IllegalArgumentException("Đệ chỉ có 5 ô kỹ năng");
             }
         }
         Player on = petOwnerOnline(pid);
