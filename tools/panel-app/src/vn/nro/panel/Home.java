@@ -112,31 +112,37 @@ final class Home extends Screen {
     /** Thẻ trạng thái máy chủ. */
     void hero(LinearLayout box, JSONObject s) {
         boolean maint = s.optBoolean("maintenance");
-        LinearLayout h = card();
-        h.setPadding(dp(16), dp(14), dp(16), dp(16));
+        LinearLayout h = col();
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                maint ? new int[]{0xff7f1d1d, 0xff3b0d0d} : dark ? new int[]{0xffc2410c, 0xff5a1f08} : new int[]{0xfffb8a2c, 0xffd9480f});
+        g.setCornerRadius(dp(20));
+        h.setBackground(g);
+        lift(h);
+        h.setPadding(dp(18), dp(16), dp(18), dp(18));
         LinearLayout r = row();
-        r.addView(dot(maint ? BAD : OK, true));
-        TextView st = text(maint ? "Đang bảo trì" : "Đang hoạt động", 13, maint ? BAD : OK, true);
+        r.addView(dot(maint ? 0xffffb4b4 : 0xffb7f7c9, true));
+        TextView st = text(maint ? "Đang bảo trì" : "Đang hoạt động", 13, 0xffffffff, true);
         st.setPadding(dp(8), 0, 0, 0);
         r.addView(st, lp(0, H, 1));
         long up = s.optLong("uptimeSec");
-        r.addView(tag("Chạy " + (up / 86400 > 0 ? up / 86400 + "n " : "") + up % 86400 / 3600 + "g " + up % 3600 / 60 + "p", 0));
+        TextView ut = tag("Chạy " + (up / 86400 > 0 ? up / 86400 + "n " : "") + up % 86400 / 3600 + "g " + up % 3600 / 60 + "p", 0);
+        ut.setBackground(shape(0x33ffffff, 99));
+        ut.setTextColor(0xffffffff);
+        r.addView(ut);
         h.addView(r);
-        add(h, line(s.optString("server", "NRO"), 22, ON, true), 10);
-        add(h, text(s.optInt("cpus") + " nhân CPU  ·  " + fmt(s.optDouble("memMaxMb")) + " MB RAM  ·  khởi động " + s.optString("startedAt"), 12.5f, SUB, false), 2);
+        add(h, line(s.optString("server", "NRO"), 28, 0xffffffff, true), 12);
+        add(h, text(s.optInt("cpus") + " nhân CPU  ·  " + fmt(s.optDouble("memMaxMb")) + " MB RAM  ·  khởi động " + s.optString("startedAt"), 12.5f, 0xccffffff, false), 4);
         box.addView(h);
     }
 
     void kpis(LinearLayout box) {
         String[] label = {"Người online", "Bộ nhớ", "Tải CPU", "Boss"};
-        int[] color = {PRI, OK, WARN};
+        int[] color = {dark ? 0xff60a5fa : 0xff2563eb, OK, WARN};
         View[] cells = new View[4];
         for (int i = 0; i < 4; i++) {
             LinearLayout k = card();
             k.setPadding(dp(14), dp(12), dp(14), dp(12));
-            TextView l = text(label[i].toUpperCase(VI), 11, SUB, true);
-            l.setLetterSpacing(0.08f);
-            k.addView(l);
+            k.addView(line(label[i], 12.5f, SUB, false));
             val[i] = line("—", 24, ON, true);
             add(k, val[i], 4);
             sub[i] = line("", 12, SUB, false);

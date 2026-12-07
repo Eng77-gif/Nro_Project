@@ -120,6 +120,14 @@ public class PanelServer {
                 serveFile(ex, "data/res/x2/" + a[0].replaceAll("[^0-9]", "") + "$" + (a.length > 1 ? a[1].replaceAll("[^0-9]", "") : ""));
             } else if (path.startsWith("/skillfx/")) { // ảnh hiệu ứng chiêu của client (dải khung dọc) cho sân khấu boss
                 serveFile(ex, "data/panel/skillfx/e_" + path.substring(9).replaceAll("[^0-9]", "") + ".png");
+            } else if (path.equals("/app/panel.json") || path.equals("/app/panel.apk")) { // bản app Android mới nhất (data/panel/app), app tự kiểm tra và cập nhật
+                File f = new File("data/panel/app/" + path.substring(5));
+                if (f.isFile()) {
+                    ex.getResponseHeaders().add("Cache-Control", "no-cache");
+                    sendText(ex, 200, path.endsWith(".json") ? "application/json; charset=utf-8" : "application/vnd.android.package-archive", Files.readAllBytes(f.toPath()));
+                } else {
+                    ex.sendResponseHeaders(404, -1);
+                }
             } else if (path.startsWith("/fx/eff/")) {
                 serveFile(ex, "data/effect/x2/ImgEffect_" + path.substring(8).replaceAll("[^0-9]", "") + ".png");
             } else if (path.startsWith("/mount/")) { // ảnh thú cưỡi mount_{part}_{0|1}

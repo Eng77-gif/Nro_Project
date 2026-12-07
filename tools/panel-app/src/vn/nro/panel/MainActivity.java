@@ -1,5 +1,6 @@
 package vn.nro.panel;
 
+import android.content.Intent;
 import android.app.Activity;
 import android.content.SharedPreferences;
 import android.net.Uri;
@@ -377,6 +378,7 @@ public class MainActivity extends Activity {
     }
 
     void show(Screen s) {
+        Update.check(this, false);
         if (cur != null) {
             cur.alive = false;
         }
@@ -481,6 +483,14 @@ public class MainActivity extends Activity {
         b.setMinimumHeight(dp(56));
         b.setBackground(press(shape(PRIC, 18)));
         return b;
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        if (Update.DONE.equals(i.getAction())) {
+            Update.result(this, i);
+        }
     }
 
     @Override

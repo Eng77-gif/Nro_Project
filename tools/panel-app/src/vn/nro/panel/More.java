@@ -53,6 +53,7 @@ final class More extends Screen {
         LinearLayout wd = list(S1);
         wd.addView(li(lead("map"), "Bản đồ & NPC", "Hình bản đồ thật, đặt / xoá NPC, quái, cổng", chev(), () -> a.open(new World.Maps())));
         wd.addView(li(lead("paw"), "Quái & rơi đồ", "Hình động, bản đồ xuất hiện, tỉ lệ rơi", chev(), () -> a.open(new World.Mobs())));
+        wd.addView(li(lead("star"), "Sân khấu boss", "Xem từng boss diễn chiêu lên mộc nhân", chev(), () -> a.open(new BossShow())));
         wd.addView(li(lead("boss"), "Sửa boss", "Chỉ số, trang phục, kỹ năng, thoại, rơi đồ", chev(), () -> a.open(new World.Bosses())));
         wd.addView(li(lead("trophy"), "Thưởng boss", "Nguyên liệu theo bậc boss, hạ thử", chev(), () -> a.open(new World.BossRw())));
         wd.addView(li(lead("star"), "Ngọc Rồng Sao Đen", "Giải đặc biệt, kết quả các trận", chev(), () -> a.open(new World.Nrsd())));
@@ -87,6 +88,7 @@ final class More extends Screen {
         m.addView(l);
         sec(m, "Ứng dụng");
         LinearLayout u = list(S1);
+        u.addView(li(lead("down"), "Cập nhật ứng dụng", "Phiên bản " + MainActivity.version(a) + " · lấy bản mới từ máy chủ", chev(), () -> Update.check(a, true)));
         u.addView(li(lead("swap"), "Đổi máy chủ", MainActivity.host(), chev(), () -> a.showSetup(null)));
         u.addView(li(lead("logout", BADC, BAD), "Đăng xuất", null, null, () -> confirm("Đăng xuất?", "Bạn sẽ cần đăng nhập lại.", "Đăng xuất", true, a::logout)));
         m.addView(u);

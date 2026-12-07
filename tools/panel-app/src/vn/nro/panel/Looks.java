@@ -20,7 +20,7 @@ final class Looks {
     }
 
     static Stage stage(Stage.Painter p) {
-        return new Stage(a, 240, 110, 100, p);
+        return new Stage(a, 240, 128, 100, p);
     }
 
     static final class Cell {
@@ -196,6 +196,11 @@ final class Looks {
         @Override
         void build(LinearLayout m) {
             m.addView(stage(Stage.title(x.optInt("effect"))));
+            final int fx = x.optInt("effect");
+            final LinearLayout warn = col();
+            m.addView(warn);
+            Api.call("fxdata?id=" + fx, null, r -> { }, msg -> add(warn, warnBox("Máy chủ chưa có hiệu ứng " + fx,
+                    "Thiếu ảnh data/effect/x1 - x4/ImgEffect_" + fx + ".png và dữ liệu data/effdata/DataEffect_" + fx + ", nên danh hiệu này không hiện trên đầu nhân vật, cả trong game. Chép đủ các file đó vào máy chủ rồi khởi động lại."), 12));
             LinearLayout c = add(m, card(), 12);
             final EditText nm = field(c, "Tên", x.optString("name"), null, TXT);
             kv(c, "Vật phẩm", x.optInt("item") >= 0 ? "#" + x.optInt("item") : "—");

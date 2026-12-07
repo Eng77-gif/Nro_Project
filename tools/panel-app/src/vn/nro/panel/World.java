@@ -1893,6 +1893,7 @@ final class World {
         JSONObject cur;
         int lv;
         String tab = "cfg";
+        final BossShow.Player show = new BossShow.Player();
 
         Boss(int id, String name) {
             super("more", name, true);
@@ -2002,8 +2003,18 @@ final class World {
                     a.reload();
                 });
             }
-            final Stage st = new Stage(a, 240, 90, 600, (c, t, w, h) -> stage(c, w, h, e));
+            final Stage st = new Stage(a, 240, 90, 50, (c, t, w, h) -> {
+                stage(c, w, h, e);
+                show.draw(c);
+                show.caption(c, h);
+            });
             add(m, st, forms.length() > 1 ? 10 : 0);
+            show.set(e.optJSONArray("skills"));
+            JSONArray hp0 = e.optJSONArray("hp");
+            show.hp = hp0 == null ? 0 : hp0.optLong(0);
+            if (show.skills.length() > 0) {
+                BossShow.controls(m, show).setPadding(0, dp(10), 0, 0);
+            }
             chips(m, new String[][]{{"cfg", "Cấu hình"}, {"sk", "Kỹ năng (" + e.optJSONArray("skills").length() + ")"}, {"drop", "Rơi đồ"}}, tab, k -> {
                 tab = k;
                 a.reload();
@@ -2066,9 +2077,15 @@ final class World {
             for (int i = 0; i < all.size(); i++) {
                 Object[] b = all.get(i);
                 float cx = Math.round(w / 2 + (i - (all.size() - 1) / 2f) * gap), cy = h - 12;
-                Stage.shadow(c, cx, cy + 1);
-                Stage.character(c, (int[]) b[0], cx, cy);
                 boolean main = (Boolean) b[2];
+                if (main) {
+                    show.cx = cx;
+                    show.cy = cy;
+                    show.tx = w - 24;
+                    show.w = w;
+                }
+                Stage.shadow(c, cx, cy + 1);
+                Stage.character(c, main && show.monkey() > 0 ? BossShow.Player.monkeyOutfit(show.monkey()) : (int[]) b[0], cx, cy);
                 label(c, (String) b[1], cx, i % 2 == 1 ? 24 : 12, main ? 0xffffd27a : 0xff9cc0ff);
                 if (main) {
                     JSONArray hp = e.optJSONArray("hp");

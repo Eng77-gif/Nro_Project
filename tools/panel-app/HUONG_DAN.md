@@ -11,7 +11,7 @@ Kết nối:
 Các mục:
 - Máy chủ: tình trạng, thao tác nhanh, tài nguyên, top, người online.
 - Người chơi: tìm, lọc (trạng thái, người / bot, hành tinh, sắp xếp), chi tiết, cộng tiền, gửi đồ (kèm chỉ số thêm), dịch chuyển, kick, khoá, admin, xoá đồ, sửa chỉ số gốc, nhiệm vụ, đổi tên, xoá nhân vật.
-- Boss: đang có mặt / nghỉ, cho rời bản đồ, hồi sinh, xoá, gọi boss.
+- Boss: đang có mặt / nghỉ, cho rời bản đồ, hồi sinh, xoá, gọi boss. Sân khấu boss: chọn boss, xem nó diễn lần lượt từng chiêu lên mộc nhân (trang Sửa boss cũng diễn được).
 - Sự kiện: bật / tắt / tự động, hẹn ngày, chốt top.
 - Thêm / Người chơi & bot: tài khoản, trung tâm bot (danh sách, giao việc, quyền chung / riêng, tạo, lỗi), AI huấn luyện bot, bảng xếp hạng, bang hội (thành viên, chức vụ, cài đặt bang), đệ tử (chỉ số, kỹ năng), ai đang có vật phẩm.
 - Thêm / Hệ thống & dữ liệu: nhật ký thao tác panel, cấu hình (Config.properties), kiểm tra dữ liệu, lệnh admin, sao lưu GitHub, database (xem / sửa / thêm / xoá dòng, xuất SQL / CSV), truy vấn SQL chỉ đọc.
@@ -22,6 +22,8 @@ Các mục:
 
 Các mục còn lại dùng trên panel web. Giao diện theo sáng / tối của điện thoại.
 
+Cập nhật: mỗi lần mở, app hỏi máy chủ đang kết nối có bản mới không (`/app/panel.json`, file trong `data/panel/app/`). Có thì hiện hộp **Cập nhật**: app tải `panel.apk` và cài đè, giữ nguyên dữ liệu. Lần đầu điện thoại hỏi cho phép NRO Panel cài ứng dụng: bật lên rồi bấm Cập nhật lại. Kiểm tra tay ở Thêm / Ứng dụng / Cập nhật ứng dụng. Muốn đưa bản mới cho mọi máy: cập nhật máy chủ (`nro` → 5 → 3) là xong.
+
 Trang Tổng quan đo số người online, % RAM và tải CPU mỗi 5 giây khi đang mở, vẽ biểu đồ 10 phút gần nhất (máy chủ không lưu lịch sử, đóng app là mất).
 
 ## Đóng gói
@@ -30,5 +32,5 @@ Trang Tổng quan đo số người online, % RAM và tải CPU mỗi 5 giây kh
 bash build.sh <khoá.p12> <mật khẩu> [thư mục ra]
 ```
 
-Cần JDK và Android SDK (build-tools, platforms/android-34), không cần Gradle. Bản d8 trong build-tools 34 bị lỗi khi chạy với JDK 21: dùng d8 mới hơn (build-tools 35 trở lên, hoặc r8 mới) đặt trong PATH / build-tools. Không đưa khoá và file APK lên repo.
+Cần JDK và Android SDK (build-tools, platforms/android-34), không cần Gradle. Bản d8 trong build-tools 34 bị lỗi khi chạy với JDK 21: dùng d8 mới hơn (build-tools 35 trở lên, hoặc r8 mới) đặt trong PATH / build-tools. Không đưa khoá lên repo. Bản phát hành: chép APK thành `data/panel/app/panel.apk` và sửa `versionCode` / `versionName` trong `data/panel/app/panel.json` cho khớp AndroidManifest.xml.
 Bản sau phải ký cùng khoá thì mới cài đè lên bản cũ được.

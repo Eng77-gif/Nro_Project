@@ -30,7 +30,7 @@ final class Stage extends View {
     final int period;
     Painter p;
     int t;
-    int fixW, bg = 0xff2a6a9a; // fixW > 0: rộng cố định (px), dùng trong khung cuộn ngang
+    int fixW, bg = 0; // fixW > 0: rộng cố định (px), dùng trong khung cuộn ngang; bg = 0: vẽ cảnh trời + đất
     static final Paint PX = new Paint();
     static final Paint FILL = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Rect vis = new Rect();
@@ -86,9 +86,16 @@ final class Stage extends View {
         float k = getWidth() / lw;
         c.save();
         c.scale(k, k);
-        FILL.setColor(bg);
-        c.drawRoundRect(new RectF(0, 0, lw, lh), 8 / k * Ui.den, 8 / k * Ui.den, FILL);
-        c.clipRect(0, 0, lw, lh);
+        float r = 12 / k * Ui.den;
+        android.graphics.Path clip = new android.graphics.Path();
+        clip.addRoundRect(new RectF(0, 0, lw, lh), r, r, android.graphics.Path.Direction.CW);
+        c.clipPath(clip);
+        if (bg != 0) {
+            FILL.setColor(bg);
+            c.drawRect(0, 0, lw, lh, FILL);
+        } else {
+            scene(c, lw, lh);
+        }
         if (p != null) {
             try {
                 p.paint(c, t, lw, lh);
@@ -96,6 +103,41 @@ final class Stage extends View {
             }
         }
         c.restore();
+    }
+
+    /** Cảnh nền: trời chuyển màu, đồi xa, nền cỏ (đỉnh cỏ ở h - 16, chân nhân vật đứng trên đó), đèn rọi giữa sân. */
+    static void scene(Canvas c, float w, float h) {
+        boolean d = Ui.dark;
+        float g = h - 16;
+        FILL.setShader(new android.graphics.LinearGradient(0, 0, 0, g, d ? 0xff0f1b33 : 0xff6fb8ee, d ? 0xff2a3f66 : 0xffcdeafc, android.graphics.Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, w, g, FILL);
+        FILL.setShader(null);
+        if (d) { // vài ngôi sao cố định
+            FILL.setColor(0x66ffffff);
+            for (int i = 0; i < 14; i++) {
+                c.drawCircle((i * 73 + 17) % w, (i * 37 + 9) % (g * 0.6f), i % 3 == 0 ? 0.9f : 0.6f, FILL);
+            }
+        }
+        android.graphics.Path hill = new android.graphics.Path();
+        hill.moveTo(0, g);
+        hill.quadTo(w * 0.18f, g - h * 0.30f, w * 0.38f, g - h * 0.08f);
+        hill.quadTo(w * 0.62f, g - h * 0.34f, w * 0.85f, g - h * 0.10f);
+        hill.quadTo(w * 0.95f, g - h * 0.18f, w, g - h * 0.12f);
+        hill.lineTo(w, g);
+        hill.close();
+        FILL.setColor(d ? 0xff1d2c49 : 0xff9fd0ef);
+        c.drawPath(hill, FILL);
+        FILL.setShader(new android.graphics.RadialGradient(w / 2, g, w * 0.32f, d ? 0x40ffd28a : 0x55ffffff, 0x00ffffff, android.graphics.Shader.TileMode.CLAMP));
+        c.drawRect(0, g - h * 0.5f, w, g, FILL);
+        FILL.setShader(null);
+        FILL.setColor(d ? 0xff3a2c20 : 0xffb5814f);
+        c.drawRect(0, g, w, h, FILL);
+        FILL.setColor(d ? 0xff3f7a3a : 0xff69b84a);
+        c.drawRect(0, g, w, g + 3, FILL);
+        FILL.setColor(d ? 0xff2f5e2c : 0xff4f9a37);
+        for (float x = 2; x < w; x += 6) {
+            c.drawRect(x, g + 3, x + 2, g + 4, FILL);
+        }
     }
 
     // ---------------------------------------------------------------- ảnh (tải một lần, khung tự vẽ lại theo nhịp)
