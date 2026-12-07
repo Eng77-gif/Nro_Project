@@ -16,6 +16,7 @@ import org.json.JSONObject;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 
@@ -29,6 +30,7 @@ final class Stage extends View {
     final int period;
     Painter p;
     int t;
+    int fixW, bg = 0xff2a6a9a; // fixW > 0: rộng cố định (px), dùng trong khung cuộn ngang
     static final Paint PX = new Paint();
     static final Paint FILL = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Rect vis = new Rect();
@@ -75,7 +77,7 @@ final class Stage extends View {
 
     @Override
     protected void onMeasure(int ws, int hs) {
-        int w = MeasureSpec.getSize(ws);
+        int w = fixW > 0 ? fixW : MeasureSpec.getSize(ws);
         setMeasuredDimension(w, Math.round(w * lh / lw));
     }
 
@@ -84,7 +86,7 @@ final class Stage extends View {
         float k = getWidth() / lw;
         c.save();
         c.scale(k, k);
-        FILL.setColor(0xff2a6a9a);
+        FILL.setColor(bg);
         c.drawRoundRect(new RectF(0, 0, lw, lh), 8 / k * Ui.den, 8 / k * Ui.den, FILL);
         c.clipRect(0, 0, lw, lh);
         if (p != null) {
@@ -152,21 +154,45 @@ final class Stage extends View {
     static final int[] OUTFIT = {64, 57, 58};
     static final int[][] STAND = {{0, -13, 34}, {1, -8, 10}, {1, -9, 16}};
     static final HashMap<Integer, JSONArray> PARTS = new HashMap<Integer, JSONArray>();
-    static boolean partsAsked;
+    static final HashSet<Integer> PASK = new HashSet<Integer>();
 
-    /** Nhân vật đứng, chân tại (cx, cy). */
-    static void character(Canvas c, float cx, float cy) {
-        if (!partsAsked) {
-            partsAsked = true;
-            Api.call("boss/parts?ids=64,57,58", null, r -> {
-                JSONArray l = (JSONArray) r;
-                for (int i = 0; i < l.length(); i++) {
-                    JSONObject o = l.getJSONObject(i);
-                    PARTS.put(o.optInt("id"), new JSONArray(o.optString("data")));
-                }
-            }, m -> partsAsked = false);
+    /** Tải dữ liệu part (boss/parts) cho các mã chưa có, mỗi lần tối đa 60. */
+    static void parts(int... ids) {
+        final ArrayList<Integer> need = new ArrayList<Integer>();
+        for (int id : ids) {
+            if (id >= 0 && !PARTS.containsKey(id) && PASK.add(id)) {
+                need.add(id);
+            }
         }
-        int[][] order = {{OUTFIT[2], 1}, {OUTFIT[1], 2}, {OUTFIT[0], 0}};
+        for (int i = 0; i < need.size(); i += 60) {
+            final java.util.List<Integer> part = need.subList(i, Math.min(need.size(), i + 60));
+            StringBuilder q = new StringBuilder();
+            for (int id : part) {
+                q.append(q.length() == 0 ? "" : ",").append(id);
+            }
+            final ArrayList<Integer> ask = new ArrayList<Integer>(part);
+            Api.call("boss/parts?ids=" + q, null, r -> {
+                JSONArray l = (JSONArray) r;
+                for (int k = 0; k < l.length(); k++) {
+                    JSONObject o = l.getJSONObject(k);
+                    try {
+                        PARTS.put(o.optInt("id"), new JSONArray(o.optString("data")));
+                    } catch (Exception ignored) {
+                    }
+                }
+            }, m -> PASK.removeAll(ask));
+        }
+    }
+
+    /** Nhân vật mẫu đứng, chân tại (cx, cy). */
+    static void character(Canvas c, float cx, float cy) {
+        character(c, OUTFIT, cx, cy);
+    }
+
+    /** Nhân vật đứng theo trang phục [đầu, thân, chân, ...], chân tại (cx, cy). */
+    static void character(Canvas c, int[] outfit, float cx, float cy) {
+        parts(outfit[0], outfit[1], outfit[2]);
+        int[][] order = {{outfit[2], 1}, {outfit[1], 2}, {outfit[0], 0}};
         for (int[] o : order) {
             JSONArray p = PARTS.get(o[0]);
             int[] ci = STAND[o[1]];
@@ -175,6 +201,50 @@ final class Stage extends View {
                 continue;
             }
             draw(c, img("icon/" + e.optInt(0)), cx + ci[1] + e.optInt(1), cy - ci[2] + e.optInt(2));
+        }
+    }
+
+    // ---------------------------------------------------------------- quái (mob/sprite: imgs [i,x,y,w,h], frames [[dx,dy,img]...]; ảnh /mobimg là x2)
+
+    static final HashMap<Integer, JSONObject> MOB = new HashMap<Integer, JSONObject>();
+    static final HashSet<Integer> MASK = new HashSet<Integer>();
+
+    static JSONObject mob(final int id) {
+        JSONObject d = MOB.get(id);
+        if (d == null && MASK.add(id)) {
+            Api.call("mob/sprite?id=" + id, null, r -> MOB.put(id, (JSONObject) r), m -> MOB.put(id, Api.o("sheet", true)));
+        }
+        return d;
+    }
+
+    static int mobFrames(int id) {
+        JSONObject d = mob(id);
+        JSONArray f = d == null || d.optBoolean("sheet") ? null : d.optJSONArray("frames");
+        return f == null ? 0 : f.length();
+    }
+
+    /** Khung f của quái, chân tại (x, y). */
+    static void mobFrame(Canvas c, int id, int f, float x, float y) {
+        JSONObject d = mob(id);
+        Bitmap b = d == null ? null : img("mobimg/" + id);
+        if (b == null) {
+            return;
+        }
+        JSONArray fr = d.optBoolean("sheet") ? null : d.optJSONArray("frames"), imgs = d.optJSONArray("imgs");
+        if (fr == null || fr.length() == 0 || imgs == null) {
+            float k = Math.min(1, 60f / b.getHeight()), w = b.getWidth() / 2f * k, h = b.getHeight() / 2f * k;
+            c.drawBitmap(b, null, new RectF(x - w / 2, y - h, x + w / 2, y), PX);
+            return;
+        }
+        JSONArray one = fr.optJSONArray(((f % fr.length()) + fr.length()) % fr.length());
+        for (int i = 0; one != null && i < one.length(); i++) {
+            JSONArray p = one.optJSONArray(i), ii = p == null ? null : imgs.optJSONArray(p.optInt(2));
+            if (ii == null) {
+                continue;
+            }
+            int sx = ii.optInt(1), sy = ii.optInt(2), w = ii.optInt(3), h = ii.optInt(4);
+            float dx = x + p.optInt(0), dy = y + p.optInt(1);
+            c.drawBitmap(b, new Rect(sx * 2, sy * 2, (sx + w) * 2, (sy + h) * 2), new RectF(dx, dy, dx + w, dy + h), PX);
         }
     }
 

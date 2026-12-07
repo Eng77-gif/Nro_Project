@@ -17,6 +17,7 @@ Các mục:
 - Thêm / Hệ thống & dữ liệu: nhật ký thao tác panel, cấu hình (Config.properties), kiểm tra dữ liệu, lệnh admin, sao lưu GitHub, database (xem / sửa / thêm / xoá dòng, xuất SQL / CSV), truy vấn SQL chỉ đọc.
 - Thêm / Web & nạp tiền: diễn đàn & hỗ trợ, duyệt nạp qua web, khuyến mãi X3 và payOS, lịch sử nạp thẻ.
 - Thêm / Nội dung game: vật phẩm (sửa chỉ số), hộp quà (sửa, thử mở 1000 lần), cửa hàng, ký gửi, đập đồ (tỉ lệ, mô phỏng), danh hiệu, thẻ radar và aura, hiệu ứng (xem hoạt ảnh), đeo lưng & thú cưỡi (xem trước trên nhân vật).
+- Thêm / Thế giới: bản đồ (xem bản đồ thật, bấm chọn toạ độ, đặt / gỡ NPC), quái (hoạt ảnh, nơi xuất hiện) và tỉ lệ rơi đồ, sửa boss (chỉ số, kỹ năng, trang phục, gọi thử), thưởng boss (mô phỏng), Ngọc Rồng Sao Đen, đua top sự kiện, cửa hàng sự kiện, mùa VIP Tori Bot, nhiệm vụ KOL.
 - Thêm / Vận hành: thông báo và quà, giftcode, nhật ký console (tải file log), nhật ký chat, bảo trì, đổi máy chủ.
 
 Các mục còn lại dùng trên panel web. Giao diện theo sáng / tối của điện thoại.

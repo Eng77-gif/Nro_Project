@@ -49,6 +49,18 @@ final class More extends Screen {
         ct.addView(li(lead("flag"), "Đeo lưng & thú cưỡi", "Cờ, thú cưỡi, hiệu ứng đeo lưng", chev(), () -> a.open(new Looks.Wear())));
         ct.addView(li(lead("tool"), "Đập đồ", "Tỉ lệ pha lê, nâng cấp, Porata, chạy thử", chev(), () -> a.open(new Content.Combine())));
         m.addView(ct);
+        sec(m, "Thế giới");
+        LinearLayout wd = list(S1);
+        wd.addView(li(lead("map"), "Bản đồ & NPC", "Hình bản đồ thật, đặt / xoá NPC, quái, cổng", chev(), () -> a.open(new World.Maps())));
+        wd.addView(li(lead("paw"), "Quái & rơi đồ", "Hình động, bản đồ xuất hiện, tỉ lệ rơi", chev(), () -> a.open(new World.Mobs())));
+        wd.addView(li(lead("boss"), "Sửa boss", "Chỉ số, trang phục, kỹ năng, thoại, rơi đồ", chev(), () -> a.open(new World.Bosses())));
+        wd.addView(li(lead("trophy"), "Thưởng boss", "Nguyên liệu theo bậc boss, hạ thử", chev(), () -> a.open(new World.BossRw())));
+        wd.addView(li(lead("star"), "Ngọc Rồng Sao Đen", "Giải đặc biệt, kết quả các trận", chev(), () -> a.open(new World.Nrsd())));
+        wd.addView(li(lead("trophy"), "Đua top sự kiện", "Quà theo khung hạng, top 100, chốt top", chev(), () -> a.open(new World.Tops())));
+        wd.addView(li(lead("store"), "Cửa hàng sự kiện", "Món đổi, giá, hạn dùng", chev(), () -> a.open(new World.EvShops())));
+        wd.addView(li(lead("money"), "Mùa VIP Tori Bot", "Thời gian mùa, giá, quà từng gói", chev(), () -> a.open(new World.Vip())));
+        wd.addView(li(lead("flag"), "Nhiệm vụ KOL", "Yêu cầu, quà thường / VIP, tiến độ", chev(), () -> a.open(new World.Kol())));
+        m.addView(wd);
         sec(m, "Hệ thống & dữ liệu");
         LinearLayout sy = list(S1);
         sy.addView(li(lead("shield"), "Nhật ký thao tác panel", "300 thao tác gần nhất", chev(), () -> a.open(new Sys.Audit())));
@@ -78,7 +90,6 @@ final class More extends Screen {
         u.addView(li(lead("swap"), "Đổi máy chủ", MainActivity.host(), chev(), () -> a.showSetup(null)));
         u.addView(li(lead("logout", BADC, BAD), "Đăng xuất", null, null, () -> confirm("Đăng xuất?", "Bạn sẽ cần đăng nhập lại.", "Đăng xuất", true, a::logout)));
         m.addView(u);
-        add(m, text("Các mục còn lại (bản đồ, quái...) tạm dùng trên panel web.", 12.5f, SUB, false), 12).setPadding(dp(4), 0, dp(4), 0);
     }
 
     static void save(Screen s) {
