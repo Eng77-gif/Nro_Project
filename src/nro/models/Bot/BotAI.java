@@ -43,7 +43,7 @@ public final class BotAI {
     private static final AtomicBoolean CHAT_BUSY = new AtomicBoolean(), COACH_BUSY = new AtomicBoolean();
 
     static volatile boolean enabled, chat;
-    static volatile String url = "http://127.0.0.1:11434", model = "qwen2.5:3b";
+    static volatile String url = "http://127.0.0.1:11434", model = "qwen3:4b-instruct-2507-q4_K_M";
     static volatile int minutes = 15;
     private static volatile long lastCoach, nextCoach;
     private static volatile String note = "", error = "", policyJson = "";
@@ -487,6 +487,9 @@ public final class BotAI {
         }
         body.add("messages", msgs);
         body.addProperty("stream", !openai);
+        if (!openai) {
+            body.addProperty("think", false); // qwen3: không "nghĩ" dài trước khi trả lời (chậm gấp nhiều lần); Ollama cũ bỏ qua
+        }
         if (openai) {
             body.addProperty("temperature", json ? 0.3 : 0.9);
         } else {
@@ -653,10 +656,12 @@ public final class BotAI {
     }
 
     // ------------------------------------------------------------------ chọn / tải model
-    /** Model gợi ý: tên, dung lượng tải (MB), RAM cần khi chạy (MB). */
+    /**
+     * Model gợi ý: tên, dung lượng tải (MB), RAM cần khi chạy (MB, đo bằng ollama ps với num_ctx 2048).
+     * Thử thật với đề của game: qwen3 4b instruct trả lời chat đúng ý 5/5, chấm việc đúng; qwen2.5 1.5b sai 3/5, chấm ngược (PK +3).
+     */
     private static final Object[][] SUGGEST = {
-        {"qwen2.5:0.5b", 400, 900}, {"qwen2.5:1.5b", 990, 1800}, {"llama3.2:1b", 1300, 2000},
-        {"qwen2.5:3b", 1900, 3000}, {"llama3.2:3b", 2000, 3200}, {"qwen2.5:7b", 4700, 6000}};
+        {"qwen2.5:0.5b", 400, 900}, {"qwen3:1.7b", 1300, 2000}, {"qwen3:4b-instruct-2507-q4_K_M", 2400, 3400}, {"qwen2.5:7b", 4700, 6000}};
     private static volatile String pullName = "", pullStatus = "";
     private static volatile int pullPct = -1;
 
@@ -733,8 +738,8 @@ public final class BotAI {
     /** Model hợp RAM trống (MB) của máy; null nếu máy quá yếu để chạy AI. */
     static Object[] fit(long freeMb) {
         Object[] best = null;
-        for (Object[] s : SUGGEST) { // qwen2.5 0.5b / 1.5b / 3b, chừa 500 MB cho server game và hệ thống
-            if (s[0].toString().startsWith("qwen2.5") && (int) s[2] <= 3000 && (int) s[2] + 500 <= freeMb) {
+        for (Object[] s : SUGGEST) { // tự chọn tới qwen3 4b (7b chỉ khi tự chọn), chừa 500 MB cho server game và hệ thống
+            if ((int) s[2] <= 3400 && (int) s[2] + 500 <= freeMb) {
                 best = s;
             }
         }

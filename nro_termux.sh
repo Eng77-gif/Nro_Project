@@ -377,7 +377,7 @@ ai_menu() {
     free=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)
     row "RAM trống" "${W}$((free / 1024)).$(( free % 1024 * 10 / 1024 )) GB${C0}"
     # model hợp RAM trống, chừa 500 MB cho server game (giống máy chủ chọn trong app)
-    if [ "$free" -ge 3500 ]; then m=qwen2.5:3b; elif [ "$free" -ge 2300 ]; then m=qwen2.5:1.5b; elif [ "$free" -ge 1400 ]; then m=qwen2.5:0.5b
+    if [ "$free" -ge 3900 ]; then m=qwen3:4b-instruct-2507-q4_K_M; elif [ "$free" -ge 2500 ]; then m=qwen3:1.7b; elif [ "$free" -ge 1400 ]; then m=qwen2.5:0.5b
     else err "Máy quá yếu: cần ít nhất 1,4 GB RAM trống mới chạy được AI. Bot vẫn tự học như cũ."; return 1; fi
     echo
     warn "AI chạy ngay trên điện thoại, chiếm nhiều RAM và CPU khi đang nghĩ: server game có thể giật, lag, máy nóng và tốn pin."
