@@ -1,6 +1,8 @@
 package nro.models.Bot;
 
 import java.util.Random;
+import java.util.ArrayList;
+import java.util.List;
 import nro.models.consts.ConstPlayer;
 import nro.models.map.Map;
 import nro.models.map.Zone;
@@ -213,19 +215,32 @@ public class Bot extends Player {
         }
     }
 
-    public Zone getRandomZone(int mapId) {
+    /**
+     * Khu đúng map mapId: khu trống trước, không có thì ngẫu nhiên trong các khu còn chỗ; null: map đầy hoặc không vào được.
+     * Trước đây rút ngẫu nhiên 1 khu, trúng khu đầy là bỏ sang map khác dù map đích còn khu trống chỗ.
+     */
+    public Zone zoneIn(int mapId) {
         Map map = MapService.gI().getMapById(mapId);
+        if (map == null || map.tileMap == null) { // map thiếu dữ liệu ô gạch: người chơi không vào được, bot cũng không
+            return null;
+        }
+        List<Zone> open = new ArrayList<>();
+        for (Zone z : new ArrayList<>(map.zones)) {
+            if (z.getNumOfPlayers() == 0) {
+                return z;
+            }
+            if (!z.isFullPlayer()) {
+                open.add(z);
+            }
+        }
+        return open.isEmpty() ? null : open.get(Util.nextInt(0, open.size() - 1));
+    }
+
+    /** Khu ở map mapId; map đó đầy thì sang map hợp sức (luyện tập tự do). Việc cần đúng map dùng zoneIn. */
+    public Zone getRandomZone(int mapId) {
         Zone zone = null;
         try {
-            if (map != null && map.tileMap != null) { // map thiếu dữ liệu ô gạch: người chơi không vào được, bot cũng không
-                zone = map.zones.stream()
-                        .filter(z -> z.getNumOfPlayers() == 0)
-                        .findFirst()
-                        .orElseGet(() -> {
-                            Zone randomZone = map.zones.get(Util.nextInt(0, map.zones.size() - 1));
-                            return randomZone.isFullPlayer() ? null : randomZone;
-                        });
-            }
+            zone = zoneIn(mapId);
         } catch (Exception e) {
             e.printStackTrace();
         }

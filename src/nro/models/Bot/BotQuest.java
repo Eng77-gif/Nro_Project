@@ -232,7 +232,7 @@ public class BotQuest {
             b.questMap = map; // ở lại map nhiệm vụ (đánh quái rơi đồ nhiệm vụ, nhặt vật phẩm...)
             if (b.zone.map.mapId != map && !goTo(b, map) && tm.id == 0) {
                 // 0.0: Vách núi (39 - 41) khoá tới nhiệm vụ 13, người chơi mới xuất hiện sẵn ở đó; bot tạo ở nhà nên dịch chuyển thẳng tới
-                Zone z = b.getRandomZone(map);
+                Zone z = b.zoneIn(map);
                 if (z != null) {
                     ChangeMapService.gI().goToMap(b, z);
                     b.zone.load_Me_To_Another(b);
@@ -278,14 +278,15 @@ public class BotQuest {
         if (!b.canGo(mapId)) {
             return false; // chưa tới nhiệm vụ mở map
         }
-        Zone z = b.getRandomZone(mapId);
+        Zone z = b.zoneIn(mapId); // đúng map nhiệm vụ: map đầy thì chờ khu, không sang map khác
         if (z == null) {
+            b.activity = "Làm nhiệm vụ (chờ khu)";
             return false;
         }
         ChangeMapService.gI().goToMap(b, z);
         b.zone.load_Me_To_Another(b);
         b.mo1.lastTimeChanM = System.currentTimeMillis();
-        return true;
+        return b.zone != null && b.zone.map.mapId == mapId; // chỉ báo tới nơi khi đúng map
     }
 
     private void interact(Bot b, int npcId) {

@@ -1297,7 +1297,7 @@ public final class BotWorld {
     }
 
     private void stayAt(Bot b, int mapId, String activity) {
-        nro.models.map.Zone z = b.getRandomZone(mapId);
+        nro.models.map.Zone z = b.zoneIn(mapId); // việc ở đúng map này: đầy thì đi luyện tập, không vào nhầm map khác
         if (z == null) {
             train(b);
             return;

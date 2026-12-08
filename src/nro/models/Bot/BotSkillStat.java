@@ -60,18 +60,22 @@ final class BotSkillStat {
         });
     }
 
-    /** Thứ tự chiêu (đánh quái) theo sát thương trung bình mỗi lần, chỉ chiêu đủ lượt; null: chưa đủ số liệu. */
+    /**
+     * Thứ tự chiêu (đánh quái) theo sát thương trung bình mỗi lần chọn (lần chọn mà không ra đòn tính 0), chỉ chiêu đủ lượt ra đòn;
+     * null: chưa đủ số liệu. Trước đây chia cho số lần ra đòn nên chiêu hay hụt mà mỗi đòn mạnh vẫn đứng đầu.
+     */
     static int[] order() {
         Map<Integer, long[]> sum = new java.util.HashMap<>();
         S.forEach((k, v) -> {
             int sk = k % 100;
             if (k % 1000 < 100 && sk != KILL) {
-                long[] r = sum.computeIfAbsent(sk, x -> new long[2]);
-                r[0] += v[3];
+                long[] r = sum.computeIfAbsent(sk, x -> new long[3]);
+                r[0] += v[0];
                 r[1] += v[1];
+                r[2] += v[3];
             }
         });
-        int[] r = sum.entrySet().stream().filter(e -> e.getValue()[0] >= MIN_USES)
+        int[] r = sum.entrySet().stream().filter(e -> e.getValue()[2] >= MIN_USES)
                 .sorted((x, y) -> Double.compare((double) y.getValue()[1] / y.getValue()[0], (double) x.getValue()[1] / x.getValue()[0]))
                 .mapToInt(Map.Entry::getKey).toArray();
         return r.length == 0 ? null : r;
@@ -88,7 +92,8 @@ final class BotSkillStat {
                     long[] v = e.getValue();
                     if (k / 1000 == g && (k % 1000) / 100 == boss && sk != KILL && v[3] >= MIN_USES) {
                         parts.add(skillName.getOrDefault(sk, "chiêu " + sk) + " (id " + sk + "): chọn " + v[0] + " lần, đánh được " + v[3]
-                                + " lần, sát thương " + v[1] / v[3] + "% sức đánh, " + v[2] / v[3] + " KI mỗi lần");
+                                + " lần, sát thương " + v[1] / v[0] + "% sức đánh mỗi lần chọn (" + v[1] / v[3] + "% mỗi lần ra đòn), "
+                                + v[2] / v[3] + " KI mỗi lần ra đòn");
                     }
                 }
                 if (parts.isEmpty()) {

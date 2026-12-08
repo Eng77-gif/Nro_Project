@@ -48,6 +48,7 @@ public final class BotAI {
     static volatile int minutes = 15;
     private static volatile long lastCoach, nextCoach;
     private static volatile String note = "", error = "", policyJson = "";
+    private static final Map<Integer, Long> TAUGHT = new java.util.concurrent.ConcurrentHashMap<>(); // bậc -> lúc dạy gần nhất
     private static final Map<Integer, String[]> ASKED = new java.util.concurrent.ConcurrentHashMap<>(); // bậc -> {số liệu, câu model trả}
 
     /** Chính sách đang dùng (null: bậc đó chưa có lời khuyên). Thay cả mảng khi có chính sách mới. */
@@ -250,7 +251,7 @@ public final class BotAI {
                 }
             }
         }
-        List<Map<?, ?>> rows = new ArrayList<>(); // bậc có số liệu, nhiều lượt nhất trước, tối đa 4 bậc
+        List<Map<?, ?>> rows = new ArrayList<>(); // bậc đủ lượt để dạy
         for (Object o : (List<?>) p.get("table")) {
             if (java.util.Arrays.stream((int[]) ((Map<?, ?>) o).get("n")).sum() >= 5) {
                 rows.add((Map<?, ?>) o);
@@ -268,8 +269,11 @@ public final class BotAI {
         JsonArray tiers = new JsonArray();
         StringBuilder notes = new StringBuilder();
         Exception last = null;
-        int dataOnly = 0, reused = 0;
-        for (Map<?, ?> r : rows.subList(0, Math.min(4, rows.size()))) {
+        int dataOnly = 0, reused = 0, asked = 0, waiting = 0;
+        // xét mọi bậc đủ lượt: bậc chưa dạy lần nào trước, rồi bậc chờ lâu nhất; tối đa 4 lần hỏi model thật mỗi vòng (máy yếu),
+        // bậc dùng lại câu trả lời cũ không tính. Trước đây chỉ xét 4 bậc nhiều lượt nhất nên bậc ít lượt không bao giờ được dạy.
+        rows.sort(java.util.Comparator.comparingLong(x -> TAUGHT.getOrDefault((int) x.get("t"), 0L)));
+        for (Map<?, ?> r : rows) {
             int t = (int) r.get("t");
             double[] q = (double[]) r.get("q");
             int[] n = (int[]) r.get("n");
@@ -301,21 +305,28 @@ public final class BotAI {
             if (!skillStat.isEmpty()) {
                 u.append("\nSố liệu chiêu theo hành tinh (chỉ chiêu đủ ").append(BotSkillStat.MIN_USES).append(" lần):\n").append(skillStat);
             }
+            StringBuilder sig = new StringBuilder(url).append('|').append(model).append('|').append(mapSig).append(java.util.Arrays.toString(skillOrder)).append(petTxt(t, BotBrain.BROLY)); // số liệu thô (làm tròn): không đổi thì dùng lại câu trả lời cũ
+            for (int a = 0; a < A; a++) {
+                sig.append(',').append(Math.round(q[a])).append('/').append(n[a] / 5).append('/').append(Math.round(dd[a]));
+            }
+            String[] prev = ASKED.get(t), now = {sig.toString(), null};
+            boolean hit = prev != null && prev[0].equals(now[0]);
+            if (!hit && last == null && asked >= 4) {
+                waiting++; // hết lượt hỏi model vòng này: giữ lời khuyên cũ, vòng sau bậc này được xét trước
+                continue;
+            }
             JsonObject o;
             try {
-                if (last != null) {
-                    throw last; // model vừa chậm / lỗi ở bậc trước: các bậc sau dạy luôn theo số liệu, không chờ thêm
-                }
-                StringBuilder sig = new StringBuilder(url).append('|').append(model).append('|').append(mapSig).append(java.util.Arrays.toString(skillOrder)).append(petTxt(t, BotBrain.BROLY)); // số liệu thô (làm tròn): không đổi thì dùng lại câu trả lời cũ
-                for (int a = 0; a < A; a++) {
-                    sig.append(',').append(Math.round(q[a])).append('/').append(n[a] / 5).append('/').append(Math.round(dd[a]));
-                }
-                String[] prev = ASKED.get(t), now = {sig.toString(), null};
-                now[1] = prev != null && prev[0].equals(now[0]) ? prev[1] : stripThink(ask(COACH_SYS, u.toString(), true, 8 * 60_000));
-                o = new JsonParser().parse(repair(now[1])).getAsJsonObject();
-                if (prev != null && prev[0].equals(now[0])) {
+                if (hit) {
+                    now[1] = prev[1];
                     reused++;
+                } else if (last != null) {
+                    throw last; // model vừa chậm / lỗi ở bậc trước: các bậc sau dạy luôn theo số liệu, không chờ thêm
+                } else {
+                    asked++;
+                    now[1] = stripThink(ask(COACH_SYS, u.toString(), true, 8 * 60_000));
                 }
+                o = new JsonParser().parse(repair(now[1])).getAsJsonObject();
                 ASKED.put(t, now);
             } catch (Exception e) {
                 last = e;
@@ -343,6 +354,7 @@ public final class BotAI {
                 }
                 o.remove("kept");
                 tiers.add(o);
+                TAUGHT.put(t, System.currentTimeMillis());
                 notes.append(notes.length() > 0 ? " | " : "").append(BotBrain.tierName(t)).append(": ").append(advice(o, mapName));
             }
         }
@@ -356,7 +368,8 @@ public final class BotAI {
         if (last != null) {
             log("loi", error + " (" + dataOnly + " bậc dạy theo số liệu, bot vẫn học)");
         }
-        log("day", "Dạy " + tiers.size() + " bậc sức mạnh" + (dataOnly > 0 ? " (" + dataOnly + " bậc theo số liệu)" : "") + (reused > 0 ? " (" + reused + " bậc số liệu không đổi, không hỏi lại model)" : "") + (note.isEmpty() ? "" : ". " + note));
+        log("day", "Dạy " + tiers.size() + " bậc sức mạnh" + (dataOnly > 0 ? " (" + dataOnly + " bậc theo số liệu)" : "") + (reused > 0 ? " (" + reused + " bậc số liệu không đổi, không hỏi lại model)" : "")
+                + (waiting > 0 ? " (" + waiting + " bậc chờ vòng sau)" : "") + (note.isEmpty() ? "" : ". " + note));
         Logger.success("Bot: AI thầy cập nhật chính sách" + (note.isEmpty() ? "" : ": " + note) + "\n");
     }
 

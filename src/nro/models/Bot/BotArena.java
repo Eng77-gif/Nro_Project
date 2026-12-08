@@ -136,7 +136,7 @@ public final class BotArena {
             return false;
         }
         if (b.zone.map.mapId != MAP_DHVT) {
-            Zone z = b.getRandomZone(MAP_DHVT);
+            Zone z = b.zoneIn(MAP_DHVT);
             if (z == null) {
                 return false;
             }
@@ -171,7 +171,7 @@ public final class BotArena {
         }
         if (m.listReg.contains(b.id) || m.listWait.contains(b.id)) { // chờ vòng sau: đứng ở Đại hội võ thuật (vắng mặt là bị loại)
             if (b.zone.map.mapId != MAP_DHVT) {
-                Zone z = b.getRandomZone(MAP_DHVT);
+                Zone z = b.zoneIn(MAP_DHVT);
                 if (z != null) {
                     ChangeMapService.gI().goToMap(b, z);
                     b.zone.load_Me_To_Another(b);

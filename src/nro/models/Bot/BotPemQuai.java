@@ -193,6 +193,9 @@ public class BotPemQuai {
     }
 
     public void GetMobAttack() {
+        if (this.mAttack != null && this.mAttack.zone != this.bot.zone) {
+            this.mAttack = null; // vừa sang khu / map khác: quái cũ ở khu trước, tìm lại quái ngay tại khu này
+        }
         if (this.bot.questMob >= 0 && (this.mAttack == null || this.mAttack.isDie() || this.mAttack.tempId != this.bot.questMob)) {
             for (Mob m : this.bot.zone.mobs) {
                 if (m.tempId == this.bot.questMob && !m.isDie()) { // ưu tiên quái nhiệm vụ cần đánh
