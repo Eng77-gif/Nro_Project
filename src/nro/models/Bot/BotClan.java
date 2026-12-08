@@ -92,7 +92,9 @@ public class BotClan {
                 return;
             }
             int asked = askCount.getOrDefault(b.id, 0);
-            if (asked >= 2 && Util.isTrue(30, 100) && (b.nPoint.power >= ClanService.BOT_CLAN_MIN_POWER || Manager.CLANS.isEmpty())) { // không còn bang nào còn chỗ (đã chờ vài lượt): mới tự lập bang
+            // nhiệm vụ đang cần bang (từ "Nhiệm vụ bang hội đầu tiên"): không có bang để xin thì lập luôn, khỏi chờ 10 - 30 phút như trước
+            boolean needClan = TaskService.gI().getIdTask(b) >= ConstTask.TASK_14_0;
+            if ((needClan || asked >= 2 && Util.isTrue(30, 100)) && (b.nPoint.power >= ClanService.BOT_CLAN_MIN_POWER || Manager.CLANS.isEmpty())) { // không còn bang nào còn chỗ (đã chờ vài lượt): mới tự lập bang
                 createClan(b);
                 asked = 0;
             }
