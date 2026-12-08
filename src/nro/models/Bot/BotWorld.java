@@ -1185,7 +1185,9 @@ public final class BotWorld {
                 train(b);
         }
         if (b.accountBot) {
-            BotBrain.begin(b, a);
+            // PK không có đối thủ, NRSD đầy khu / quá sức, úp SKH không được: bot quay về luyện tập, chấm điểm cho luyện tập
+            // (trước đây vẫn chấm cho việc đã chọn: sức mạnh do luyện quái lại cộng cho PK, AI học nhầm PK là cách lên nhanh)
+            BotBrain.begin(b, a != BotBrain.TRAIN && "Luyện tập".equals(b.activity) ? BotBrain.TRAIN : a);
         }
     }
 
@@ -1802,6 +1804,10 @@ public final class BotWorld {
         }
         b.pkTarget = o;
         o.pkTarget = b;
+        if (o.accountBot) { // bị kéo đi PK giữa chừng: đóng lượt cũ ngay lúc chuyển, mở lượt PK
+            BotBrain.end(o);
+            BotBrain.begin(o, BotBrain.PK);
+        }
         nro.models.services.Service.gI().chat(b, Util.isTrue(50, 100) ? "solo không " + o.name : "lại đây PK nào");
     }
 

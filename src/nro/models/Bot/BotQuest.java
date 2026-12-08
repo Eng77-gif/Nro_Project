@@ -37,7 +37,9 @@ public class BotQuest {
 
     private static final int NPC_RUONG = 3, NPC_DAU_THAN = 4;
     private final Map<Long, Long> nextStep = new HashMap<>();
-    private final Map<Long, long[]> stuck = new HashMap<>(); // bot id -> {mã bước (task * 100 + index), từ lúc nào}
+    private final Map<Long, long[]> stuck = new HashMap<>(); // bot id -> {mã bước (task * 100 + index), từ lúc nào, count lúc đó}
+    /** Vật phẩm nhiệm vụ nhặt dưới đất (TaskService.checkDoneTaskPickItem): đùi gà, em bé, mảnh giấy, nhẫn thời không. */
+    private static final java.util.Set<Integer> QUEST_ITEMS = java.util.Set.of(73, 78, 726, 992);
     private final Map<Long, Boolean> actionable = new java.util.concurrent.ConcurrentHashMap<>(); // bước hiện tại bot tự làm được không
 
     /** Còn bước nhiệm vụ bot làm được ngay (không phải bước chờ sức mạnh / đang tạm nghỉ vì kẹt): ưu tiên làm trước các việc khác. */
@@ -106,10 +108,11 @@ public class BotQuest {
         }
         SubTaskMain st = tm.subTasks.get(tm.index);
         long now = System.currentTimeMillis(), code = tm.id * 100L + tm.index;
-        long[] sk = stuck.computeIfAbsent(b.id, k -> new long[]{code, now});
-        if (sk[0] != code) {
+        long[] sk = stuck.computeIfAbsent(b.id, k -> new long[]{-1, 0, -1});
+        if (sk[0] != code || sk[2] != st.count) { // sang bước mới hoặc vừa có tiến triển (đánh thêm quái...): tính kẹt lại từ đây
             sk[0] = code;
             sk[1] = now;
+            sk[2] = st.count;
         }
         long age = now - sk[1];
         if (age > 30 * 60_000L && age % (60 * 60_000L) > 30 * 60_000L) {
@@ -242,13 +245,20 @@ public class BotQuest {
                 // bước "tới map" (vd 9.0 "Lên đường" tới Đảo Kamê / Đảo Guru / Vách núi đen): người chơi được ghi khi đi trong map,
                 // bot dịch chuyển thẳng tới nên phải tự ghi, trước đây bot kẹt mãi ở nhiệm vụ 9
                 TaskService.gI().checkDoneTaskGoToMap(b, b.zone);
+                nro.models.map.ItemMap pick = null;
                 for (nro.models.map.ItemMap it : new java.util.ArrayList<>(b.zone.getItemMapsForPlayer(b))) {
                     if (!it.isPickedUp && (it.playerId == -1 || it.playerId == b.id)) { // vật phẩm nhiệm vụ (em bé, ngọc rồng...): đi tới nhặt
-                        PlayerService.gI().playerMove(b, it.x, it.y);
-                        // trước đây chỉ đi tới, còn nhặt thì chờ bùa thu hút (BotPemQuai) nên bot kẹt mãi ở bước 3.1 "khám phá vật thể lạ"
-                        nro.models.map.service.ItemMapService.gI().pickItem(b, it.itemMapId, false);
-                        break;
+                        if (it.itemTemplate != null && QUEST_ITEMS.contains((int) it.itemTemplate.id)) {
+                            pick = it; // đồ nhiệm vụ trước (vd em bé 78 ở bước 3.1), trước đây nhặt món đầu tiên rồi dừng
+                            break;
+                        }
+                        pick = pick == null ? it : pick;
                     }
+                }
+                if (pick != null) {
+                    PlayerService.gI().playerMove(b, pick.x, pick.y);
+                    // trước đây chỉ đi tới, còn nhặt thì chờ bùa thu hút (BotPemQuai) nên bot kẹt mãi ở bước 3.1 "khám phá vật thể lạ"
+                    nro.models.map.service.ItemMapService.gI().pickItem(b, pick.itemMapId, false);
                 }
             }
             return;

@@ -184,6 +184,28 @@ public final class BotWorldChat {
                 .replace("{greet}", h < 11 ? "chào buổi sáng" : h < 14 ? "trưa rồi ae ăn cơm chưa" : h < 18 ? "chiều rảnh vào up tí" : h < 23 ? "tối rồi vào đông ghê" : "khuya rồi còn ai on không");
     }
 
+    /** Boss đang sống thật, cho AI chat dựa vào (không bịa): "Tên ở Map khu N", tối đa 6 con, người hỏi nhắc tên thì đưa lên đầu. */
+    static String bossFacts(String heard) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        try {
+            java.util.List<nro.models.boss.Boss> all = new java.util.ArrayList<>(nro.models.boss.Boss_Manager.BossManager.gI().getBosses());
+            all.addAll(nro.models.boss.Boss_Manager.BrolyManager.gI().getBosses());
+            for (nro.models.boss.Boss x : all) {
+                if (x == null || x.isDie() || x.zone == null || x.zone.map == null || x.name == null) {
+                    continue;
+                }
+                String f = x.name + " ở " + x.zone.map.mapName + " khu " + x.zone.zoneId;
+                if (heard != null && heard.contains(x.name.toLowerCase())) {
+                    out.add(0, f);
+                } else {
+                    out.add(f);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return String.join("; ", out.subList(0, Math.min(6, out.size())));
+    }
+
     /** Boss đang sống thật mà bot đủ sức đánh (máu boss không quá 50 lần sức đánh bot); sameMap: phải cùng bản đồ với bot. */
     private static nro.models.boss.Boss liveBoss(Bot b, boolean sameMap) {
         java.util.List<nro.models.boss.Boss> ok = new java.util.ArrayList<>();

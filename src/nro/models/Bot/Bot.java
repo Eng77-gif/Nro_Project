@@ -364,6 +364,57 @@ public class Bot extends Player {
         return ok.get(new java.util.Random().nextInt(lim));
     }
 
+    /** Chiêu đánh quái (Dragon, Kamejoko, Demon, Masenko, Galick, Antomic, Liên hoàn). */
+    private static final java.util.Set<Integer> MOB_SKILLS = java.util.Set.of(0, 1, 2, 3, 4, 5, 17);
+
+    /** KI chiêu tốn (như SkillService.canUseSkillWithMana). */
+    private long manaCost(Skill sk) {
+        return switch (sk.template.manaUseType) {
+            case 0 -> sk.manaUse;
+            case 1 -> this.nPoint.mpMax * sk.manaUse / 100;
+            default -> 1;
+        };
+    }
+
+    /**
+     * Chọn chiêu đánh quái như người chơi: chỉ chiêu đánh đã hồi và đủ KI. Quái sắp chết (1 đòn là hạ) thì dùng chiêu ít tốn KI nhất
+     * đủ kết liễu; quái còn nhiều máu thì theo thứ tự AI thầy khuyên, không có thì chiêu mạnh nhất (bằng nhau thì ít tốn KI).
+     * Chưa chiêu nào dùng được (đang hồi / thiếu KI): chiêu ít tốn KI nhất. Trước đây chọn ngẫu nhiên mọi chiêu đã học, kể cả
+     * chiêu không đánh được quái.
+     */
+    public Skill pickMobSkill(nro.models.mob.Mob m) {
+        java.util.List<Skill> atk = new java.util.ArrayList<>(), ready = new java.util.ArrayList<>();
+        for (Skill sk : this.playerSkill.skills) {
+            if (sk != null && sk.point > 0 && sk.template != null && MOB_SKILLS.contains((int) sk.template.id)) {
+                atk.add(sk);
+                if (nro.models.utils.Util.canDoWithTime(sk.lastTimeUseThisSkill, sk.coolDown - 50) && this.nPoint.mp >= manaCost(sk)) {
+                    ready.add(sk);
+                }
+            }
+        }
+        if (atk.isEmpty()) {
+            return pickSkill(0);
+        }
+        if (ready.isEmpty()) {
+            return atk.stream().min(java.util.Comparator.comparingLong(this::manaCost)).get();
+        }
+        long hp = m == null || m.point == null ? Long.MAX_VALUE : m.point.gethp();
+        Skill finisher = null;
+        for (Skill sk : ready) {
+            if ((long) this.nPoint.dame * Math.max(100, sk.damage) / 100 >= hp && (finisher == null || manaCost(sk) < manaCost(finisher))) {
+                finisher = sk;
+            }
+        }
+        if (finisher != null) {
+            return finisher;
+        }
+        Skill ai = BotAI.skill(this, ready);
+        if (ai != null) {
+            return ai;
+        }
+        return ready.stream().max(java.util.Comparator.comparingInt((Skill sk) -> sk.damage).thenComparing(sk -> -manaCost(sk))).get();
+    }
+
     public void leakSkill() {
         for (NClass n : Manager.gI().NCLASS) {
             if (n.classId == this.gender) {

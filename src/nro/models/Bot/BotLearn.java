@@ -150,6 +150,33 @@ public final class BotLearn {
     }
 
     // ------------------------------------------------------------------ panel
+    /** 3 map tốt nhất và 3 map kém nhất (đã thử ít nhất 2 lượt) của 1 bậc: AI thầy cần cả map nên tránh. */
+    static List<Map<String, Object>> maps(int tier) {
+        List<Map.Entry<Long, double[]>> l = new ArrayList<>(STAT.entrySet().stream()
+                .filter(e -> e.getKey() / 10000 == tier && e.getValue()[1] >= 2)
+                .sorted((a, b) -> Double.compare(b.getValue()[0], a.getValue()[0])).toList());
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (int i = 0; i < l.size(); i++) {
+            if (i < 3 || i >= l.size() - 3) {
+                out.add(row(l.get(i)));
+            }
+        }
+        return out;
+    }
+
+    private static Map<String, Object> row(Map.Entry<Long, double[]> e) {
+        int tier = (int) (e.getKey() / 10000), map = (int) (e.getKey() % 10000);
+        nro.models.map.Map m = nro.models.map.service.MapService.gI().getMapById(map);
+        Map<String, Object> r = new LinkedHashMap<>();
+        r.put("tierId", tier);
+        r.put("tier", BotBrain.tierName(Math.max(0, Math.min(BotBrain.TIERS - 1, tier))));
+        r.put("mapId", map);
+        r.put("map", m != null ? m.mapName : "Map " + map);
+        r.put("score", Math.round(e.getValue()[0] * 10) / 10.0);
+        r.put("n", (int) e.getValue()[1]);
+        return r;
+    }
+
     /** Map tốt nhất của từng bậc sức mạnh (panel). */
     static List<Map<String, Object>> top(int n) {
         List<Map<String, Object>> out = new ArrayList<>();
@@ -157,19 +184,11 @@ public final class BotLearn {
                 .sorted((a, b) -> a.getKey() / 10000 != b.getKey() / 10000 ? Long.compare(b.getKey() / 10000, a.getKey() / 10000)
                 : Double.compare(b.getValue()[0], a.getValue()[0]))
                 .forEach(e -> {
-                    int tier = (int) (e.getKey() / 10000), map = (int) (e.getKey() % 10000);
+                    int tier = (int) (e.getKey() / 10000);
                     if (out.stream().filter(r -> r.get("tierId").equals(tier)).count() >= 3 || out.size() >= n) {
                         return; // mỗi bậc 3 map tốt nhất
                     }
-                    nro.models.map.Map m = nro.models.map.service.MapService.gI().getMapById(map);
-                    Map<String, Object> r = new LinkedHashMap<>();
-                    r.put("tierId", tier);
-                    r.put("tier", BotBrain.tierName(Math.max(0, Math.min(BotBrain.TIERS - 1, tier))));
-                    r.put("mapId", map);
-                    r.put("map", m != null ? m.mapName : "Map " + map);
-                    r.put("score", Math.round(e.getValue()[0] * 10) / 10.0);
-                    r.put("n", (int) e.getValue()[1]);
-                    out.add(r);
+                    out.add(row(e));
                 });
         return out;
     }

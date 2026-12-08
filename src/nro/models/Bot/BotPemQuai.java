@@ -224,7 +224,10 @@ public class BotPemQuai {
             return;
         }
 
-        Skill skill = bot.pickSkill(0);
+        long nowSk = System.currentTimeMillis();
+        // thỉnh thoảng biến khỉ (đã học, hết 5 phút chờ) như trước; còn lại chọn chiêu theo máu quái, hồi chiêu, KI
+        Skill monkey = this.bot.playerSkill.skills.stream().filter(x -> x != null && x.point > 0 && x.template != null && x.template.id == Skill.BIEN_KHI).findFirst().orElse(null);
+        Skill skill = monkey != null && nowSk - lastSpecialSkillTime >= 300_000 && Util.isTrue(1, 5) ? monkey : bot.pickMobSkill(this.mAttack);
         if (skill == null) {
             return; // chưa học chiêu nào
         }

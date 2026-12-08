@@ -244,20 +244,20 @@ public final class BotBrain {
 
     /** Số lần chết trung bình mỗi lượt theo bậc / hành động (lượt gần đây), cho AI thầy. */
     static synchronized Map<String, double[]> deaths() {
-        double[][] d = new double[TIERS][ACTIONS.length], c = new double[TIERS][ACTIONS.length];
+        double[][] d = new double[TIERS][ACTIONS.length], c = new double[TIERS][ACTIONS.length], min = new double[TIERS][ACTIONS.length];
         for (double[] r : RECENT) {
             d[(int) r[1]][(int) r[2]] += r[5];
             c[(int) r[1]][(int) r[2]]++;
+            min[(int) r[1]][(int) r[2]] += r[6];
         }
         Map<String, double[]> m = new LinkedHashMap<>();
         for (int t = 0; t < TIERS; t++) {
             double[] row = new double[ACTIONS.length];
             boolean any = false;
             for (int a = 0; a < ACTIONS.length; a++) {
-                if (c[t][a] > 0) {
-                    row[a] = Math.round(d[t][a] / c[t][a] * 100) / 100.0;
-                    any = true;
-                }
+                // lần chết mỗi giờ (lượt dài ngắn khác nhau); dưới 3 lượt / 30 phút: -1 = chưa đủ dữ liệu
+                row[a] = c[t][a] >= 3 && min[t][a] >= 30 ? Math.round(d[t][a] / min[t][a] * 600) / 10.0 : -1;
+                any |= c[t][a] > 0;
             }
             if (any) {
                 m.put(tierName(t), row);
