@@ -125,14 +125,18 @@ public final class BotBrain {
         int a = b.brainAction;
         b.brainAction = -1;
         long ms = System.currentTimeMillis() - b.brainAt;
-        if (a < 0 || ms < 60_000 || b.nPoint == null) {
-            return; // làm quá ngắn, chưa đủ để chấm
+        if (a < 0 || b.nPoint == null) {
+            return;
         }
-        double min = ms / 60_000.0;
-        double growth = Math.max(0, b.nPoint.power - b.brainPower) / min / Math.max(1_000, b.brainPower) * 1000; // ‰ / phút
-        double gold = Math.max(0, b.inventory.gold - b.brainGold) / min;
-        double gem = Math.max(0, b.inventory.gem - b.brainGem) / min;
-        int died = Math.max(0, b.deaths() - b.brainDeaths);
+        int died0 = Math.max(0, b.deaths() - b.brainDeaths);
+        double[] cur = {ms / 60_000.0, Math.max(0, b.nPoint.power - b.brainPower) * 1000.0 / Math.max(1_000, b.brainPower),
+            Math.max(0, b.inventory.gold - b.brainGold), died0, Math.max(0, b.inventory.gem - b.brainGem)};
+        double[] tot = pool(PENDING, (long) b.brainTier * 10 + a, cur, died0 > 0);
+        if (tot == null) {
+            return; // làm quá ngắn mà không chết: chưa đủ để chấm
+        }
+        double min = tot[0], growth = tot[1] / min, gold = tot[2] / min, gem = tot[4] / min; // ‰ / phút, vàng / phút, ngọc / phút
+        int died = (int) tot[3];
         double r = 8 * Math.log10(1 + growth) + 2 * Math.log10(1 + gold / 1_000_000) + 1.5 * Math.log10(1 + gem / 10)
                 - DEATH_PENALTY * died / min; // phạt theo số lần chết mỗi phút (lượt dài không bị phạt dồn)
         int t = b.brainTier;
@@ -280,6 +284,30 @@ public final class BotBrain {
         }
     }
 
+    private static final Map<Long, double[]> PENDING = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Gộp lượt chơi để chấm: lượt dưới 1 phút trước đây bị bỏ, nên map / việc làm bot chết ngay lại trông như an toàn. Nay lượt ngắn
+     * có chết được cộng dồn (theo key) tới khi đủ 1 phút mới chấm; lượt ngắn không chết vẫn bỏ (đổi việc, bị dịch chuyển, thoát game
+     * không nói lên map khó). Lượt dài thì gộp luôn phần đang cộng dồn. Trả về tổng để chấm, null: chưa chấm.
+     */
+    static double[] pool(Map<Long, double[]> pending, long key, double[] cur, boolean died) {
+        if (cur[0] < 1 && !died) {
+            return null;
+        }
+        double[] p = pending.remove(key);
+        if (p != null) {
+            for (int i = 0; i < cur.length; i++) {
+                cur[i] += p[i];
+            }
+        }
+        if (cur[0] < 1) {
+            pending.put(key, cur);
+            return null;
+        }
+        return cur;
+    }
+
     /** {số lượt săn đệ khi chưa có đệ, số lượt có đệ} của bậc t. */
     static synchronized int[] pet(int t) {
         return PET[t].clone();
@@ -295,11 +323,12 @@ public final class BotBrain {
         }
         Map<String, double[]> m = new LinkedHashMap<>();
         for (int t = 0; t < TIERS; t++) {
-            double[] row = new double[ACTIONS.length];
+            double[] row = new double[ACTIONS.length * 2]; // lần chết mỗi giờ (-1: chưa đủ dữ liệu), rồi số phút quan sát
             boolean any = false;
             for (int a = 0; a < ACTIONS.length; a++) {
                 // lần chết mỗi giờ (lượt dài ngắn khác nhau); dưới 3 lượt / 30 phút: -1 = chưa đủ dữ liệu
                 row[a] = c[t][a] >= 3 && min[t][a] >= 30 ? Math.round(d[t][a] / min[t][a] * 600) / 10.0 : -1;
+                row[ACTIONS.length + a] = Math.round(min[t][a]);
                 any |= c[t][a] > 0;
             }
             if (any) {

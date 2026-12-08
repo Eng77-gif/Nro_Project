@@ -246,11 +246,18 @@ public class BotQuest {
                 // bot dịch chuyển thẳng tới nên phải tự ghi, trước đây bot kẹt mãi ở nhiệm vụ 9
                 TaskService.gI().checkDoneTaskGoToMap(b, b.zone);
                 nro.models.map.ItemMap pick = null;
+                int want = tm.id == 3 && tm.index == 1 ? 78 : -1; // bước 3.1 cần đúng em bé: không nhặt đùi gà / đồ nhiệm vụ khác trước
+                boolean pickQuest = false;
                 for (nro.models.map.ItemMap it : new java.util.ArrayList<>(b.zone.getItemMapsForPlayer(b))) {
                     if (!it.isPickedUp && (it.playerId == -1 || it.playerId == b.id)) { // vật phẩm nhiệm vụ (em bé, ngọc rồng...): đi tới nhặt
-                        if (it.itemTemplate != null && QUEST_ITEMS.contains((int) it.itemTemplate.id)) {
-                            pick = it; // đồ nhiệm vụ trước (vd em bé 78 ở bước 3.1), trước đây nhặt món đầu tiên rồi dừng
+                        int id = it.itemTemplate != null ? it.itemTemplate.id : -1;
+                        if (id == want) {
+                            pick = it;
                             break;
+                        }
+                        if (!pickQuest && QUEST_ITEMS.contains(id)) {
+                            pick = it; // đồ nhiệm vụ trước đồ thường
+                            pickQuest = true;
                         }
                         pick = pick == null ? it : pick;
                     }

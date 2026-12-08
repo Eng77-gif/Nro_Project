@@ -63,16 +63,21 @@ public final class BotLearn {
         int map = b.learnMap;
         b.learnMap = -1;
         long ms = System.currentTimeMillis() - b.learnSince;
-        if (map < 0 || ms < 60_000 || b.nPoint == null) {
-            return; // ở quá ngắn, chưa đủ để chấm
+        if (map < 0 || b.nPoint == null) {
+            return;
         }
-        double min = ms / 60_000.0;
-        double growth = Math.max(0, b.nPoint.power - b.learnPower) / min / Math.max(1_000, b.learnPower) * 1000; // ‰ / phút
-        double gold = Math.max(0, b.inventory.gold - b.learnGold) / min;
         int died = Math.max(0, b.deaths() - b.learnDeaths);
-        double r = 8 * Math.log10(1 + growth) + 2 * Math.log10(1 + gold / 1_000_000) - 4.0 * died / min;
-        record(b.learnTier, map, Math.max(-20, Math.min(30, r)));
+        // {phút, ‰ sức mạnh tăng, vàng, số lần chết}
+        double[] cur = {ms / 60_000.0, Math.max(0, b.nPoint.power - b.learnPower) * 1000.0 / Math.max(1_000, b.learnPower),
+            Math.max(0, b.inventory.gold - b.learnGold), died};
+        double[] t = BotBrain.pool(PENDING, key(b.learnTier, map), cur, died > 0);
+        if (t != null) {
+            double r = 8 * Math.log10(1 + t[1] / t[0]) + 2 * Math.log10(1 + t[2] / t[0] / 1_000_000) - 4.0 * t[3] / t[0];
+            record(b.learnTier, map, Math.max(-20, Math.min(30, r)));
+        }
     }
+
+    private static final Map<Long, double[]> PENDING = new ConcurrentHashMap<>(); // lượt ngắn bị chết đang cộng dồn cho đủ 1 phút
 
     static void record(int tier, int map, double r) {
         STAT.compute(key(tier, map), (k, v) -> {
@@ -150,6 +155,17 @@ public final class BotLearn {
     }
 
     // ------------------------------------------------------------------ panel
+    /** Các map đã có số liệu ở bậc tier. */
+    static List<Integer> mapsOf(int tier) {
+        List<Integer> r = new ArrayList<>();
+        for (long k : STAT.keySet()) {
+            if (k / 10000 == tier) {
+                r.add((int) (k % 10000));
+            }
+        }
+        return r;
+    }
+
     /** 3 map tốt nhất và 3 map kém nhất (đã thử ít nhất 2 lượt) của 1 bậc: AI thầy cần cả map nên tránh. */
     static List<Map<String, Object>> maps(int tier) {
         List<Map.Entry<Long, double[]>> l = new ArrayList<>(STAT.entrySet().stream()

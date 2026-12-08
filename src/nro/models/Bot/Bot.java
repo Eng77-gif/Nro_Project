@@ -380,7 +380,7 @@ public class Bot extends Player {
     /**
      * Chọn chiêu đánh quái như người chơi: chỉ chiêu đánh đã hồi và đủ KI. Quái sắp chết (1 đòn là hạ) thì dùng chiêu ít tốn KI nhất
      * đủ kết liễu; quái còn nhiều máu thì theo thứ tự AI thầy khuyên, không có thì chiêu mạnh nhất (bằng nhau thì ít tốn KI).
-     * Chưa chiêu nào dùng được (đang hồi / thiếu KI): chiêu ít tốn KI nhất. Trước đây chọn ngẫu nhiên mọi chiêu đã học, kể cả
+     * Chưa chiêu nào dùng được (đang hồi / thiếu KI): null, bot chờ. Trước đây chọn ngẫu nhiên mọi chiêu đã học, kể cả
      * chiêu không đánh được quái.
      */
     public Skill pickMobSkill(nro.models.mob.Mob m) {
@@ -397,7 +397,7 @@ public class Bot extends Player {
             return pickSkill(0);
         }
         if (ready.isEmpty()) {
-            return atk.stream().min(java.util.Comparator.comparingLong(this::manaCost)).get();
+            return null; // đang hồi chiêu / hết KI: chờ hồi rồi chọn lại (trước đây vẫn bấm chiêu rẻ nhất, không đánh được)
         }
         long hp = m == null || m.point == null ? Long.MAX_VALUE : m.point.gethp();
         Skill finisher = null;

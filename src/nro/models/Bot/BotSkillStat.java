@@ -18,7 +18,7 @@ final class BotSkillStat {
     static final int MIN_USES = 20; // dưới số lần này chưa đủ để so chiêu
     private static final int KILL = 99; // dòng "cả trận": số mục tiêu hạ, tổng thời gian
     private static final String[] PLANET = {"Trái Đất", "Namếc", "Xayda"};
-    // gender * 1000 + boss * 100 + chiêu -> {số lần, tổng % sức đánh, tổng KI} ; chiêu 99 -> {số mục tiêu hạ, tổng ms, 0}
+    // gender * 1000 + boss * 100 + chiêu -> {số lần chọn, tổng % sức đánh, tổng KI, số lần đánh được} ; chiêu 99 -> {số mục tiêu hạ, tổng ms, 0, 0}
     private static final Map<Integer, long[]> S = new ConcurrentHashMap<>();
     private static volatile boolean loaded;
 
@@ -36,10 +36,13 @@ final class BotSkillStat {
         }
         long pct = Math.min(100_000, Math.max(0, dmg) * 100 / Math.max(1, b.nPoint.dame));
         S.compute(key(b, boss, sk.template.id), (k, v) -> {
-            long[] r = v == null ? new long[3] : v;
+            long[] r = v == null ? new long[4] : v;
             r[0]++;
             r[1] += pct;
             r[2] += Math.max(0, mana);
+            if (dmg > 0 || mana > 0) {
+                r[3]++; // chiêu thực sự ra đòn (chọn mà không đánh được: không mất KI, không gây sát thương)
+            }
             return r;
         });
     }
@@ -50,7 +53,7 @@ final class BotSkillStat {
             return;
         }
         S.compute(key(b, boss, KILL), (k, v) -> {
-            long[] r = v == null ? new long[3] : v;
+            long[] r = v == null ? new long[4] : v;
             r[0]++;
             r[1] += ms;
             return r;
@@ -64,7 +67,7 @@ final class BotSkillStat {
             int sk = k % 100;
             if (k % 1000 < 100 && sk != KILL) {
                 long[] r = sum.computeIfAbsent(sk, x -> new long[2]);
-                r[0] += v[0];
+                r[0] += v[3];
                 r[1] += v[1];
             }
         });
@@ -83,9 +86,9 @@ final class BotSkillStat {
                 for (Map.Entry<Integer, long[]> e : S.entrySet()) {
                     int k = e.getKey(), sk = k % 100;
                     long[] v = e.getValue();
-                    if (k / 1000 == g && (k % 1000) / 100 == boss && sk != KILL && v[0] >= MIN_USES) {
-                        parts.add(skillName.getOrDefault(sk, "chiêu " + sk) + " (id " + sk + "): " + v[0] + " lần, sát thương "
-                                + v[1] / v[0] + "% sức đánh, " + v[2] / v[0] + " KI mỗi lần");
+                    if (k / 1000 == g && (k % 1000) / 100 == boss && sk != KILL && v[3] >= MIN_USES) {
+                        parts.add(skillName.getOrDefault(sk, "chiêu " + sk) + " (id " + sk + "): chọn " + v[0] + " lần, đánh được " + v[3]
+                                + " lần, sát thương " + v[1] / v[3] + "% sức đánh, " + v[2] / v[3] + " KI mỗi lần");
                     }
                 }
                 if (parts.isEmpty()) {
@@ -110,9 +113,11 @@ final class BotSkillStat {
         loaded = true;
         try (java.sql.Connection con = LocalManager.getConnection(); java.sql.Statement st = con.createStatement()) {
             st.executeUpdate("create table if not exists bot_skill_stat (k int primary key, a bigint not null, b bigint not null, c bigint not null)");
-            try (java.sql.ResultSet rs = st.executeQuery("select k, a, b, c from bot_skill_stat")) {
+            st.executeUpdate("alter table bot_skill_stat add column if not exists d bigint not null default -1");
+            try (java.sql.ResultSet rs = st.executeQuery("select k, a, b, c, d from bot_skill_stat")) {
                 while (rs.next()) {
-                    S.put(rs.getInt(1), new long[]{rs.getLong(2), rs.getLong(3), rs.getLong(4)});
+                    long d = rs.getLong(5);
+                    S.put(rs.getInt(1), new long[]{rs.getLong(2), rs.getLong(3), rs.getLong(4), d < 0 ? rs.getLong(2) : d}); // bản cũ chưa đếm riêng
                 }
             }
         } catch (Exception e) {
@@ -125,13 +130,14 @@ final class BotSkillStat {
             return;
         }
         try (java.sql.Connection con = LocalManager.getConnection();
-                java.sql.PreparedStatement ps = con.prepareStatement("replace into bot_skill_stat (k, a, b, c) values (?, ?, ?, ?)")) {
+                java.sql.PreparedStatement ps = con.prepareStatement("replace into bot_skill_stat (k, a, b, c, d) values (?, ?, ?, ?, ?)")) {
             for (Map.Entry<Integer, long[]> e : S.entrySet()) {
                 long[] v = e.getValue();
                 ps.setInt(1, e.getKey());
                 ps.setLong(2, v[0]);
                 ps.setLong(3, v[1]);
                 ps.setLong(4, v[2]);
+                ps.setLong(5, v[3]);
                 ps.addBatch();
             }
             ps.executeBatch();

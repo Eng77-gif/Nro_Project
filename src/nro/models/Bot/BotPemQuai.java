@@ -229,7 +229,7 @@ public class BotPemQuai {
         Skill monkey = this.bot.playerSkill.skills.stream().filter(x -> x != null && x.point > 0 && x.template != null && x.template.id == Skill.BIEN_KHI).findFirst().orElse(null);
         Skill skill = monkey != null && nowSk - lastSpecialSkillTime >= 300_000 && Util.isTrue(1, 5) ? monkey : bot.pickMobSkill(this.mAttack);
         if (skill == null) {
-            return; // chưa học chiêu nào
+            return; // chưa học chiêu nào, hoặc đang hồi chiêu / hết KI: chờ
         }
         bot.playerSkill.skillSelect = skill;
 

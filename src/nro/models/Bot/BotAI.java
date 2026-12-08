@@ -273,11 +273,15 @@ public final class BotAI {
             int t = (int) r.get("t");
             double[] q = (double[]) r.get("q");
             int[] n = (int[]) r.get("n");
-            double[] dd = deaths.getOrDefault(BotBrain.tierName(t), new double[A]);
+            double[] dd = deaths.get(BotBrain.tierName(t));
+            if (dd == null) { // bậc không có lượt gần đây: chưa đủ dữ liệu (trước đây gửi "chết 0 lần" cho model)
+                dd = new double[A * 2];
+                java.util.Arrays.fill(dd, 0, A, -1);
+            }
             StringBuilder u = new StringBuilder("Bậc sức mạnh " + BotBrain.tierName(t) + ".\nĐiểm thưởng trung bình mỗi lượt của 6 việc (cao là tốt):\n");
             for (int a = 0; a < A; a++) {
                 u.append(a + 1).append(". ").append(BotBrain.ACTIONS[a]).append(": ")
-                        .append(n[a] > 0 ? String.format("%.1f điểm, %d lượt, ", q[a], n[a]) + (dd[a] < 0 ? "chưa đủ dữ liệu về chết" : String.format("chết %.1f lần mỗi giờ", dd[a])) + petTxt(t, a) : "chưa thử").append("\n");
+                        .append(n[a] > 0 ? String.format("%.1f điểm, %d lượt, ", q[a], n[a]) + (dd[a] < 0 ? "chưa đủ dữ liệu về chết" : String.format("chết %.1f lần mỗi giờ", dd[a])) + String.format(" (gần đây quan sát %.0f phút)", dd[A + a]) + petTxt(t, a) : "chưa thử").append("\n");
             }
             StringBuilder mp = new StringBuilder();
             JsonArray tried = new JsonArray();
@@ -287,6 +291,10 @@ public final class BotAI {
                 mapName.put((Integer) m.get("mapId"), String.valueOf(m.get("map")));
                 mp.append(mp.length() > 0 ? ", " : "").append(m.get("mapId")).append(" ").append(m.get("map"))
                         .append(" (điểm ").append(m.get("score")).append(", ").append(m.get("n")).append(" lượt)");
+            }
+            StringBuilder mapSig = new StringBuilder(); // đổi điểm / số lượt map thì hỏi lại model
+            for (Map<String, Object> m : BotLearn.maps(t)) {
+                mapSig.append(m.get("mapId")).append(':').append(Math.round(((Number) m.get("score")).doubleValue())).append(':').append(((Number) m.get("n")).intValue() / 3).append(',');
             }
             u.append("Map đã thử, tốt nhất và kém nhất (mapId tên): ").append(mp.length() > 0 ? mp : "chưa có").append("\n");
             u.append("Chiêu đánh (id tên): ").append(skillTxt);
@@ -298,7 +306,7 @@ public final class BotAI {
                 if (last != null) {
                     throw last; // model vừa chậm / lỗi ở bậc trước: các bậc sau dạy luôn theo số liệu, không chờ thêm
                 }
-                StringBuilder sig = new StringBuilder().append(tried).append(java.util.Arrays.toString(skillOrder)).append(petTxt(t, BotBrain.BROLY)); // số liệu thô (làm tròn): không đổi thì dùng lại câu trả lời cũ
+                StringBuilder sig = new StringBuilder(url).append('|').append(model).append('|').append(mapSig).append(java.util.Arrays.toString(skillOrder)).append(petTxt(t, BotBrain.BROLY)); // số liệu thô (làm tròn): không đổi thì dùng lại câu trả lời cũ
                 for (int a = 0; a < A; a++) {
                     sig.append(',').append(Math.round(q[a])).append('/').append(n[a] / 5).append('/').append(Math.round(dd[a]));
                 }
@@ -313,6 +321,7 @@ public final class BotAI {
                 last = e;
                 dataOnly++;
                 o = new JsonObject(); // model không giúp được: vẫn dạy bot theo số liệu thật
+                keepMaps(o, t, mapScore(t));
             }
             {
                 o.addProperty("tier", t);
@@ -321,16 +330,18 @@ public final class BotAI {
                     o.add("skills", GSON.toJsonTree(skillOrder)); // model không khuyên chiêu: theo sát thương thực đo được
                 }
                 for (String k : new String[]{"prefer_maps", "avoid_maps"}) { // model nhỏ hay bịa map: chỉ giữ map bot đã thử ở bậc này
+                    if (!o.has(k) || !o.get(k).isJsonArray()) {
+                        continue; // không có mục này: giữ lời khuyên cũ (chỉ mảng rỗng do model trả mới là xoá)
+                    }
                     JsonArray keep = new JsonArray();
-                    if (o.has(k) && o.get(k).isJsonArray()) {
-                        for (JsonElement e : o.getAsJsonArray(k)) {
-                            if (tried.contains(e)) {
-                                keep.add(e);
-                            }
+                    for (JsonElement e : o.getAsJsonArray(k)) {
+                        if (tried.contains(e) || o.has("kept")) {
+                            keep.add(e);
                         }
                     }
                     o.add(k, keep);
                 }
+                o.remove("kept");
                 tiers.add(o);
                 notes.append(notes.length() > 0 ? " | " : "").append(BotBrain.tierName(t)).append(": ").append(advice(o, mapName));
             }
@@ -347,6 +358,44 @@ public final class BotAI {
         }
         log("day", "Dạy " + tiers.size() + " bậc sức mạnh" + (dataOnly > 0 ? " (" + dataOnly + " bậc theo số liệu)" : "") + (reused > 0 ? " (" + reused + " bậc số liệu không đổi, không hỏi lại model)" : "") + (note.isEmpty() ? "" : ". " + note));
         Logger.success("Bot: AI thầy cập nhật chính sách" + (note.isEmpty() ? "" : ": " + note) + "\n");
+    }
+
+    /** Điểm hiện tại của các map đã có số liệu ở bậc t. */
+    private static Map<Integer, Double> mapScore(int t) {
+        Map<Integer, Double> m = new java.util.HashMap<>();
+        for (int map : BotLearn.mapsOf(t)) {
+            m.put(map, BotLearn.estimate(t, map));
+        }
+        return m;
+    }
+
+    /**
+     * Model lỗi: giữ map nên đi / nên tránh cũ khi số liệu vẫn ủng hộ (map nên đi chưa bị chấm âm, map nên tránh chưa thành dương),
+     * bỏ map số liệu đã đảo chiều và ghi lý do. Trước đây lỗi model làm mất hết lời khuyên map.
+     */
+    static void keepMaps(JsonObject o, int t, Map<Integer, Double> score) {
+        List<String> dropped = new ArrayList<>();
+        for (Object[] k : new Object[][]{{"prefer_maps", prefer[t], 1}, {"avoid_maps", avoid[t], -1}}) {
+            @SuppressWarnings("unchecked")
+            Set<Integer> old = (Set<Integer>) k[1];
+            if (old == null) {
+                continue;
+            }
+            JsonArray keep = new JsonArray();
+            for (int map : old) {
+                Double s = score.get(map);
+                if (s == null || Double.isNaN(s) || s * (int) k[2] >= 0) {
+                    keep.add(map);
+                } else {
+                    dropped.add("map " + map + ((int) k[2] > 0 ? " (điểm âm, thôi ưu tiên)" : " (điểm dương, thôi tránh)"));
+                }
+            }
+            o.add((String) k[0], keep);
+        }
+        o.addProperty("kept", true); // map cũ có thể không nằm trong 6 map gửi model: không lọc lại
+        if (!dropped.isEmpty()) {
+            log("day", BotBrain.tierName(t) + ": model lỗi, giữ lời khuyên map cũ trừ " + String.join(", ", dropped));
+        }
     }
 
     /** Săn đệ: ", có đệ X/Y lượt" (chỉ lượt bắt đầu khi bot chưa có đệ). */
