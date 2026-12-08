@@ -73,6 +73,7 @@ public class Bot extends Player {
     private int deathTotal;
     int brainAction = -1, brainTier, brainDeaths; // lượt đang chạy của BotBrain
     long brainPower, brainAt, brainGold, brainGem;
+    boolean brainNoPet; // lượt này bắt đầu khi chưa có đệ (chấm săn đệ thành công)
 
     int deaths() {
         return deathTotal;

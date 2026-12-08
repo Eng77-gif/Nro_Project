@@ -268,15 +268,34 @@ public class BotPemQuai {
             if (mAttack != null) {
                 int dame = Util.nextInt(10000, 15000);
             }
-            SkillService.gI().useSkillAttack(bot, null, mAttack); // mục tiêu chỉ là quái (trước đây truyền chính bot làm mục tiêu người chơi nên bot tự đánh mình, mất HP)
-            SkillService.gI().useSkillAlone(bot);
+            hitMob(); // mục tiêu chỉ là quái (trước đây truyền chính bot làm mục tiêu người chơi nên bot tự đánh mình, mất HP)
             return;
         }
 
         if (this.bot.UseLastTimeSkill()) {
             PlayerService.gI().playerMove(this.bot, this.mAttack.location.x, this.mAttack.location.y);
-            SkillService.gI().useSkillAttack(bot, null, mAttack); // mục tiêu chỉ là quái (trước đây truyền chính bot làm mục tiêu người chơi nên bot tự đánh mình, mất HP)
-            SkillService.gI().useSkillAlone(bot);
+            hitMob();
+        }
+    }
+
+    private Mob hitTarget;
+    private long hitAt;
+
+    /** Đánh quái đang nhắm và ghi số liệu chiêu (sát thương thực, KI tốn, thời gian hạ quái). */
+    private void hitMob() {
+        Mob m = this.mAttack;
+        Skill sk = bot.playerSkill.skillSelect;
+        long mp = bot.nPoint.mp, hp = m.point.gethp();
+        if (m != hitTarget) {
+            hitTarget = m;
+            hitAt = System.currentTimeMillis();
+        }
+        SkillService.gI().useSkillAttack(bot, null, m);
+        SkillService.gI().useSkillAlone(bot);
+        BotSkillStat.hit(bot, false, sk, m.isDie() ? hp : hp - m.point.gethp(), mp - bot.nPoint.mp);
+        if (m.isDie()) {
+            BotSkillStat.kill(bot, false, System.currentTimeMillis() - hitAt);
+            hitTarget = null;
         }
     }
 

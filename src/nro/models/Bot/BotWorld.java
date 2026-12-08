@@ -82,6 +82,7 @@ public final class BotWorld {
                 }
             }
             BotLearn.load();
+            BotSkillStat.load();
             BotBrain.load();
             BotAI.load();
             st.executeUpdate("create table if not exists bot_account (player_id bigint primary key, account_id int not null default 0)");
@@ -2031,6 +2032,7 @@ public final class BotWorld {
     public void saveAll() {
         BotLearn.save();
         BotBrain.save();
+        BotSkillStat.save();
         for (Bot b : bots()) {
             save(b);
         }

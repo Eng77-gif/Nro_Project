@@ -39,6 +39,9 @@ public final class BotBrain {
     static volatile double epsilon = 0.05, alpha = 0.1;
     static volatile boolean enabled = true;
     private static long episodes;
+    /** Săn đệ theo bậc: {số lượt bắt đầu khi chưa có đệ, số lượt trong đó có đệ}. Chỉ số riêng, không lẫn vào điểm vàng / sức mạnh. */
+    private static final int[][] PET = new int[TIERS][2];
+    private static final double PET_BONUS = 15; // có đệ là đạt mục tiêu: trước đây lượt đó 0 điểm nếu sức mạnh / vàng không tăng
 
     private BotBrain() {
     }
@@ -114,6 +117,7 @@ public final class BotBrain {
         b.brainDeaths = b.deaths();
         b.brainGold = b.inventory.gold;
         b.brainGem = b.inventory.gem;
+        b.brainNoPet = b.pet == null;
     }
 
     /** Kết thúc lượt đang chạy (trước khi đổi việc): chấm thưởng và học. */
@@ -131,8 +135,16 @@ public final class BotBrain {
         int died = Math.max(0, b.deaths() - b.brainDeaths);
         double r = 8 * Math.log10(1 + growth) + 2 * Math.log10(1 + gold / 1_000_000) + 1.5 * Math.log10(1 + gem / 10)
                 - DEATH_PENALTY * died / min; // phạt theo số lần chết mỗi phút (lượt dài không bị phạt dồn)
-        r = Math.max(MIN_REWARD, Math.min(MAX_REWARD, r));
         int t = b.brainTier;
+        if (a == BROLY && b.brainNoPet) {
+            PET[t][0]++;
+            if (b.pet != null) {
+                PET[t][1]++;
+                r += PET_BONUS;
+                nro.models.utils.Logger.success("Bot: " + b.name + " săn đệ thành công\n");
+            }
+        }
+        r = Math.max(MIN_REWARD, Math.min(MAX_REWARD, r));
         Q[t][a] += Math.max(alpha, 1.0 / (N[t][a] + 1)) * (r - Q[t][a]);
         N[t][a]++;
         episodes++;
@@ -147,6 +159,7 @@ public final class BotBrain {
         try (java.sql.Connection con = LocalManager.getConnection(); java.sql.Statement st = con.createStatement()) {
             st.executeUpdate("create table if not exists bot_brain (tier int not null, action int not null, q double not null, n int not null, primary key (tier, action))");
             st.executeUpdate("create table if not exists bot_brain_cfg (k varchar(16) primary key, v varchar(32) not null)");
+            st.executeUpdate("create table if not exists bot_brain_goal (tier int primary key, tries int not null, wins int not null)");
             int ver = 1;
             try (java.sql.ResultSet rs = st.executeQuery("select v from bot_brain_cfg where k = 'version'")) {
                 if (rs.next()) {
@@ -168,6 +181,15 @@ public final class BotBrain {
                             Q[t][a] = rs.getDouble(3);
                             N[t][a] = rs.getInt(4);
                             episodes += N[t][a];
+                        }
+                    }
+                }
+                try (java.sql.ResultSet rs = st.executeQuery("select tier, tries, wins from bot_brain_goal")) {
+                    while (rs.next()) {
+                        int t = rs.getInt(1);
+                        if (t >= 0 && t < TIERS) {
+                            PET[t][0] = rs.getInt(2);
+                            PET[t][1] = rs.getInt(3);
                         }
                     }
                 }
@@ -200,6 +222,17 @@ public final class BotBrain {
                 }
             }
             ps.executeBatch();
+            try (java.sql.PreparedStatement pg = con.prepareStatement("replace into bot_brain_goal (tier, tries, wins) values (?, ?, ?)")) {
+                for (int t = 0; t < TIERS; t++) {
+                    if (PET[t][0] > 0) {
+                        pg.setInt(1, t);
+                        pg.setInt(2, PET[t][0]);
+                        pg.setInt(3, PET[t][1]);
+                        pg.addBatch();
+                    }
+                }
+                pg.executeBatch();
+            }
             for (String[] kv : new String[][]{{"epsilon", String.valueOf(epsilon)}, {"alpha", String.valueOf(alpha)}, {"enabled", String.valueOf(enabled)}, {"version", String.valueOf(VERSION)}}) {
                 pc.setString(1, kv[0]);
                 pc.setString(2, kv[1]);
@@ -235,11 +268,21 @@ public final class BotBrain {
         episodes = 0;
         RECENT.clear();
         BotLearn.reset(); // học lại cả kinh nghiệm chọn map
+        BotSkillStat.reset();
+        for (int[] p : PET) {
+            java.util.Arrays.fill(p, 0);
+        }
         try {
             LocalManager.executeUpdate("delete from bot_brain");
+            LocalManager.executeUpdate("delete from bot_brain_goal");
         } catch (Exception e) {
             Logger.error("Bot: không xoá được bot_brain: " + e.getMessage() + "\n");
         }
+    }
+
+    /** {số lượt săn đệ khi chưa có đệ, số lượt có đệ} của bậc t. */
+    static synchronized int[] pet(int t) {
+        return PET[t].clone();
     }
 
     /** Số lần chết trung bình mỗi lượt theo bậc / hành động (lượt gần đây), cho AI thầy. */

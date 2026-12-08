@@ -176,6 +176,9 @@ public class BotSanBoss {
         }
     }
 
+    private Boss hitTarget;
+    private long hitAt;
+
     public void GetSkil() {
         nro.models.skill.Skill pick = this.bot.pickSkill(2);
         if (pick != null) {
@@ -236,7 +239,19 @@ public class BotSanBoss {
                     y = 312;
                 }
                 PlayerService.gI().playerMove(this.bot, this.bossAttack.location.x, this.bossAttack.location.y);
-                SkillService.gI().useSkill(this.bot, this.bossAttack, null, 0, null);
+                Boss boss = this.bossAttack;
+                nro.models.skill.Skill sk = this.bot.playerSkill.skillSelect;
+                long mp = this.bot.nPoint.mp, hp = boss.nPoint.hp;
+                if (boss != hitTarget) {
+                    hitTarget = boss;
+                    hitAt = System.currentTimeMillis();
+                }
+                SkillService.gI().useSkill(this.bot, boss, null, 0, null);
+                BotSkillStat.hit(this.bot, true, sk, boss.isDie() ? hp : hp - boss.nPoint.hp, mp - this.bot.nPoint.mp); // số liệu chiêu đánh boss
+                if (boss.isDie()) {
+                    BotSkillStat.kill(this.bot, true, System.currentTimeMillis() - hitAt);
+                    hitTarget = null;
+                }
             }
         }
     }

@@ -43,6 +43,7 @@ public final class BotAI {
     private static final AtomicBoolean CHAT_BUSY = new AtomicBoolean(), COACH_BUSY = new AtomicBoolean();
 
     static volatile boolean enabled, chat;
+    static volatile boolean paused; // tạm dừng cập nhật: không hỏi model, bot vẫn dùng lời khuyên cũ (tắt hẳn = chỉ số liệu game)
     static volatile String url = "http://127.0.0.1:11434", model = "qwen3:4b-instruct-2507-q4_K_M";
     static volatile int minutes = 15;
     private static volatile long lastCoach, nextCoach;
@@ -162,7 +163,7 @@ public final class BotAI {
     // ------------------------------------------------------------------ huấn luyện
     /** Gọi mỗi phút (BotWorld): tới hẹn thì hỏi AI thầy ở luồng nền. */
     static void tick() {
-        if (enabled && System.currentTimeMillis() >= nextCoach) {
+        if (enabled && !paused && System.currentTimeMillis() >= nextCoach) {
             coachAsync();
         }
     }
@@ -188,7 +189,7 @@ public final class BotAI {
     private static final String COACH_SYS = "Bạn là huấn luyện viên cho bot chơi game Ngọc Rồng Online. Đọc số liệu 1 bậc sức mạnh rồi trả JSON gồm:"
             + " actions: 6 số từ -3 đến 3 theo đúng thứ tự 6 việc trong số liệu, dương là nên làm nhiều hơn, việc điểm thấp hoặc chết nhiều thì số âm;"
             + " prefer_maps, avoid_maps: mapId nên đi / nên tránh, chỉ dùng mapId có trong số liệu;"
-            + " skills: id chiêu theo thứ tự ưu tiên, chỉ dùng id có trong số liệu;"
+            + " skills: id chiêu theo thứ tự ưu tiên, chỉ dùng id có trong số liệu, có số liệu chiêu thì chiêu sát thương cao, ít KI lên trước;"
             + " style: 3 tỉ lệ lối lên đồ (sức đánh, trâu, cân bằng), chết nhiều thì tăng trâu. Chỉ trả JSON, không giải thích.";
 
     /** Khuôn JSON ép model viết đúng mẫu (Ollama structured outputs); Ollama cũ không hiểu thì dùng "json". */
@@ -240,9 +241,11 @@ public final class BotAI {
         Map<String, Object> p = BotBrain.panel();
         Map<String, double[]> deaths = BotBrain.deaths();
         StringBuilder skillTxt = new StringBuilder();
+        Map<Integer, String> skillName = new java.util.HashMap<>();
         for (nro.models.skill.NClass n : nro.models.server.Manager.gI().NCLASS) {
             for (nro.models.player_system.Template.SkillTemplate st : n.skillTemplatess) {
                 if (SAFE_SKILLS.contains((int) st.id)) {
+                    skillName.put((int) st.id, st.name);
                     skillTxt.append(skillTxt.length() > 0 ? ", " : "").append(st.id).append(" ").append(st.name).append(" (").append(n.name).append(")");
                 }
             }
@@ -260,6 +263,8 @@ public final class BotAI {
             log("day", "Bot chưa chơi đủ để dạy (cần ít nhất 5 lượt ở 1 bậc sức mạnh), lần sau dạy lại");
             return;
         }
+        String skillStat = BotSkillStat.text(skillName);
+        int[] skillOrder = BotSkillStat.order();
         JsonArray tiers = new JsonArray();
         StringBuilder notes = new StringBuilder();
         Exception last = null;
@@ -272,7 +277,7 @@ public final class BotAI {
             StringBuilder u = new StringBuilder("Bậc sức mạnh " + BotBrain.tierName(t) + ".\nĐiểm thưởng trung bình mỗi lượt của 6 việc (cao là tốt):\n");
             for (int a = 0; a < A; a++) {
                 u.append(a + 1).append(". ").append(BotBrain.ACTIONS[a]).append(": ")
-                        .append(n[a] > 0 ? String.format("%.1f điểm, %d lượt, ", q[a], n[a]) + (dd[a] < 0 ? "chưa đủ dữ liệu về chết" : String.format("chết %.1f lần mỗi giờ", dd[a])) : "chưa thử").append("\n");
+                        .append(n[a] > 0 ? String.format("%.1f điểm, %d lượt, ", q[a], n[a]) + (dd[a] < 0 ? "chưa đủ dữ liệu về chết" : String.format("chết %.1f lần mỗi giờ", dd[a])) + petTxt(t, a) : "chưa thử").append("\n");
             }
             StringBuilder mp = new StringBuilder();
             JsonArray tried = new JsonArray();
@@ -285,12 +290,15 @@ public final class BotAI {
             }
             u.append("Map đã thử, tốt nhất và kém nhất (mapId tên): ").append(mp.length() > 0 ? mp : "chưa có").append("\n");
             u.append("Chiêu đánh (id tên): ").append(skillTxt);
+            if (!skillStat.isEmpty()) {
+                u.append("\nSố liệu chiêu theo hành tinh (chỉ chiêu đủ ").append(BotSkillStat.MIN_USES).append(" lần):\n").append(skillStat);
+            }
             JsonObject o;
             try {
                 if (last != null) {
                     throw last; // model vừa chậm / lỗi ở bậc trước: các bậc sau dạy luôn theo số liệu, không chờ thêm
                 }
-                StringBuilder sig = new StringBuilder().append(tried); // số liệu thô (làm tròn): không đổi thì dùng lại câu trả lời cũ
+                StringBuilder sig = new StringBuilder().append(tried).append(java.util.Arrays.toString(skillOrder)).append(petTxt(t, BotBrain.BROLY)); // số liệu thô (làm tròn): không đổi thì dùng lại câu trả lời cũ
                 for (int a = 0; a < A; a++) {
                     sig.append(',').append(Math.round(q[a])).append('/').append(n[a] / 5).append('/').append(Math.round(dd[a]));
                 }
@@ -309,6 +317,9 @@ public final class BotAI {
             {
                 o.addProperty("tier", t);
                 o.add("actions", blend(o.get("actions"), q, n));
+                if (skillOrder != null && !(o.get("skills") instanceof JsonArray sa && sa.size() > 0)) {
+                    o.add("skills", GSON.toJsonTree(skillOrder)); // model không khuyên chiêu: theo sát thương thực đo được
+                }
                 for (String k : new String[]{"prefer_maps", "avoid_maps"}) { // model nhỏ hay bịa map: chỉ giữ map bot đã thử ở bậc này
                     JsonArray keep = new JsonArray();
                     if (o.has(k) && o.get(k).isJsonArray()) {
@@ -336,6 +347,12 @@ public final class BotAI {
         }
         log("day", "Dạy " + tiers.size() + " bậc sức mạnh" + (dataOnly > 0 ? " (" + dataOnly + " bậc theo số liệu)" : "") + (reused > 0 ? " (" + reused + " bậc số liệu không đổi, không hỏi lại model)" : "") + (note.isEmpty() ? "" : ". " + note));
         Logger.success("Bot: AI thầy cập nhật chính sách" + (note.isEmpty() ? "" : ": " + note) + "\n");
+    }
+
+    /** Săn đệ: ", có đệ X/Y lượt" (chỉ lượt bắt đầu khi bot chưa có đệ). */
+    private static String petTxt(int t, int a) {
+        int[] p = a == BotBrain.BROLY ? BotBrain.pet(t) : null;
+        return p == null || p[0] == 0 ? "" : ", " + p[1] + "/" + p[0] + " lượt bot chưa có đệ săn được đệ";
     }
 
     /** Lời dạy 1 bậc viết từ điểm đã chấm (không dùng lời model nhỏ, hay chung chung): "ưu tiên X, Y; tránh Z; map A". */
@@ -995,7 +1012,7 @@ public final class BotAI {
     static void save() {
         try (java.sql.Connection con = LocalManager.getConnection();
                 java.sql.PreparedStatement ps = con.prepareStatement("replace into bot_ai_cfg (k, v) values (?, ?)")) {
-            for (String[] kv : new String[][]{{"enabled", "" + enabled}, {"chat", "" + chat}, {"url", url}, {"model", model},
+            for (String[] kv : new String[][]{{"enabled", "" + enabled}, {"chat", "" + chat}, {"paused", "" + paused}, {"url", url}, {"model", model},
             {"minutes", "" + minutes}, {"policy", policyJson}, {"last", "" + lastCoach}}) {
                 ps.setString(1, kv[0]);
                 ps.setString(2, kv[1]);
@@ -1011,6 +1028,7 @@ public final class BotAI {
         switch (k) {
             case "enabled" -> enabled = Boolean.parseBoolean(v);
             case "chat" -> chat = Boolean.parseBoolean(v);
+            case "paused" -> paused = Boolean.parseBoolean(v);
             case "url" -> {
                 if (!v.matches("https?://[^\\s]{1,200}")) {
                     throw new IllegalArgumentException("Địa chỉ phải bắt đầu bằng http:// hoặc https://");
@@ -1030,8 +1048,8 @@ public final class BotAI {
 
     /** Panel lưu cài đặt. */
     public static void setAll(Map<String, Object> b) {
-        boolean was = enabled, chatWas = chat;
-        for (String k : new String[]{"url", "model", "minutes", "enabled", "chat"}) {
+        boolean was = enabled, chatWas = chat, pausedWas = paused;
+        for (String k : new String[]{"url", "model", "minutes", "enabled", "chat", "paused"}) {
             Object v = b.get(k);
             if (k.equals("enabled") && !enabled && Boolean.parseBoolean(String.valueOf(v))) {
                 continue; // bật chỉ qua ai/setup (có cảnh báo), mặc định luôn tắt
@@ -1042,6 +1060,9 @@ public final class BotAI {
         }
         if (was && !enabled) {
             log("bat", "Tắt AI thầy");
+        }
+        if (pausedWas != paused) {
+            log("bat", paused ? "Tạm dừng cập nhật lời khuyên (bot vẫn dùng lời khuyên cũ)" : "Tiếp tục cập nhật lời khuyên");
         }
         if (chatWas != chat) {
             log("bat", (chat ? "Bật" : "Tắt") + " chat bằng AI");
@@ -1068,6 +1089,7 @@ public final class BotAI {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("enabled", enabled);
         m.put("chat", chat);
+        m.put("paused", paused);
         m.put("url", url);
         m.put("model", model);
         m.put("minutes", minutes);

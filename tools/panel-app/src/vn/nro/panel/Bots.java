@@ -498,6 +498,9 @@ final class Bots extends Screen {
                 on.setChecked(false); // chỉ bật sau khi đồng ý cảnh báo, máy chủ cài xong mới bật
                 get("ai/check", r -> warnOn((JSONObject) r));
             });
+            add(c, line("Tắt AI thầy: bot chỉ chơi theo số liệu game, không dùng lời khuyên nào (mốc để so khi thử model).", 12, SUB, false), 4);
+            final CheckBox pa = check(c, "Tạm dừng cập nhật (bot vẫn dùng lời khuyên cũ, không hỏi model)", k.optBoolean("paused"));
+            pa.setOnCheckedChangeListener((v, checked) -> act("ai/coach", Api.o("paused", checked), checked ? "Đã tạm dừng cập nhật" : "Tiếp tục cập nhật", null));
             final CheckBox ch = check(c, "Bot chat bằng AI (lỗi thì dùng câu mẫu)", k.optBoolean("chat"));
             ch.setOnCheckedChangeListener((v, checked) -> act("ai/coach", Api.o("chat", checked), checked ? "Đã bật chat AI" : "Đã tắt chat AI", null));
             final CheckBox nt = check(c, "Thông báo về điện thoại (dạy bot, lỗi, cài model)", AiNotify.on(a));
