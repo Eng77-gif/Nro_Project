@@ -2056,6 +2056,53 @@ public class SeasonEventService implements Runnable {
         }
     }
 
+    /**
+     * Bot chơi sự kiện như người chơi: đủ nguyên liệu nhặt được thì đổi quà (mỗi công thức tối đa 5 lần một lượt).
+     * Chỉ công thức đổi bằng nguyên liệu (+ vàng); bỏ qua mua bằng ngọc / hồng ngọc / điểm, nồi bánh, sấy trà. Trả số lần đã đổi.
+     */
+    public int botExchange(Player bot) {
+        int done = 0;
+        for (Season s : activeSeasons()) {
+            for (Exchange e : s.exchanges) {
+                if (e.need == null || e.need.length == 0 || e.gem > 0 || e.ruby > 0 || e.costPoint > 0 || isCook(e)
+                        || isShopGroup(e.group) || e.rewardItem == TUI_TRA_KHO) {
+                    continue;
+                }
+                int t = Math.min(maxTimes(bot, e), 5);
+                if (t > 0 && InventoryService.gI().getCountEmptyBag(bot) > 1) {
+                    exchange(bot, e, t);
+                    done += t;
+                }
+            }
+        }
+        return done;
+    }
+
+    /** Vật phẩm sự kiện (rơi ra / nguyên liệu đổi quà): active = của sự kiện đang chạy, ngược lại = chỉ của sự kiện đã hết (bot vứt trước khi đầy túi). */
+    public Set<Integer> eventItems(boolean active) {
+        Set<Integer> on = new HashSet<>(), off = new HashSet<>();
+        for (Season s : seasons.values()) {
+            Set<Integer> to = s.active ? on : off;
+            for (Drop d : s.drops) {
+                for (int id = d.itemId; id <= Math.max(d.itemId, d.itemTo) && id - d.itemId < 50; id++) { // rơi ngẫu nhiên trong khoảng itemId - itemTo
+                    to.add(id);
+                }
+                if (d.needItem > 0) {
+                    to.add(d.needItem);
+                }
+            }
+            for (Exchange e : s.exchanges) {
+                if (e.need != null) {
+                    for (int[] n : e.need) {
+                        to.add(n[0]);
+                    }
+                }
+            }
+        }
+        off.removeAll(on);
+        return active ? on : off;
+    }
+
     /** Bot cộng điểm đua top của sự kiện đang chạy (hiện trong bảng xếp hạng, không nhận quà). */
     public void addBotTopPoint(Player bot, int pts) {
         for (Top t : currentTops()) {

@@ -148,8 +148,8 @@ public class BotEndgame {
 
     private static java.util.Set<Integer> boxes;
 
-    /** Mở hộp quà / capsule / túi mù có trong hành trang (item_box_reward) như người chơi. */
-    private static void useBoxes(Bot b) {
+    /** Mã các hộp quà / capsule / túi mù (item_box_reward); nạp 1 lần. */
+    static synchronized java.util.Set<Integer> boxIds() {
         if (boxes == null) {
             java.util.Set<Integer> s = new java.util.HashSet<>();
             try (java.sql.Connection con = nro.models.data.LocalManager.getConnection(); java.sql.Statement st = con.createStatement();
@@ -161,6 +161,12 @@ public class BotEndgame {
             }
             boxes = s;
         }
+        return boxes;
+    }
+
+    /** Mở hộp quà / capsule / túi mù có trong hành trang (item_box_reward) như người chơi. */
+    private static void useBoxes(Bot b) {
+        boxIds();
         if (InventoryService.gI().getCountEmptyBag(b) < 3) {
             return;
         }

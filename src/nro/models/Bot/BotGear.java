@@ -2,6 +2,7 @@ package nro.models.Bot;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import nro.models.item.Item;
 import nro.models.player_system.Template.ItemTemplate;
 import nro.models.server.Manager;
@@ -42,6 +43,8 @@ final class BotGear {
         wearBest(b);
         wearBestLook(b);
         tidyBag(b);
+        playEvent(b);
+        dropJunk(b);
         buyLook(b, 5);  // cải trang
         buyLook(b, 7);  // pet
         buyLook(b, 8);  // đeo lưng
@@ -409,6 +412,54 @@ final class BotGear {
             } else if (rank(it) < 1) {
                 b.inventory.itemsBag.set(i, ItemService.gI().createItemNull());
             }
+        }
+        InventoryService.gI().sortItems(b.inventory.itemsBag);
+    }
+
+    /** Sự kiện đang chạy: đủ nguyên liệu nhặt được thì đổi quà ở Santa như người chơi. */
+    private static void playEvent(Bot b) {
+        int n = nro.models.services.SeasonEventService.gI().botExchange(b);
+        if (n > 0 && Util.isTrue(1, 4)) {
+            Service.gI().chat(b, "vừa đổi " + n + " lần quà sự kiện");
+        }
+    }
+
+    /** Loại vật phẩm không vứt: ngọc rồng, vàng / ngọc, đá nâng cấp, mảnh đá vỡ, bình nước phép, sao pha lê, mảnh thú cưỡi, hồng ngọc, đậu thần. */
+    private static final Set<Integer> KEEP_TYPE = Set.of(6, 9, 10, 12, 14, 15, 16, 30, 33, 34);
+    /** Vật phẩm nhiệm vụ / chế tạo mà code game tìm trong hành trang (InventoryService.findItemBag), thỏi vàng, máy dò capsule. */
+    private static final Set<Integer> KEEP_ID = Set.of(14, 73, 78, 379, 400, 457, 570, 611, 649, 718, 726, 874, 1229, 1283, 1285, 1375,
+            1505, 1506, 1507, 1508, 1509, 1544, 1545, 1546, 1547, 1548, 1549, 1569, 1575, 1576, 1608, 1634, 1808, 1809, 1852, 1890, 2002);
+
+    /**
+     * Hành trang sắp đầy (dưới 5 ô trống) vì vật phẩm linh tinh nhặt được: vứt bớt như người chơi, mỗi lượt tới khi đủ 5 ô.
+     * Vứt trước đồ của sự kiện đã hết, rồi tới món rẻ nhất; không vứt đồ mặc (tidyBag lo), hộp quà (sẽ mở), nguyên liệu sự kiện đang chạy,
+     * vật phẩm nhiệm vụ / chế tạo và các loại quý (KEEP_TYPE).
+     */
+    static void dropJunk(Bot b) {
+        Set<Integer> boxes = BotEndgame.boxIds(), live = nro.models.services.SeasonEventService.gI().eventItems(true),
+                dead = nro.models.services.SeasonEventService.gI().eventItems(false);
+        for (int guard = 0; guard < 40 && InventoryService.gI().getCountEmptyBag(b) < 5; guard++) {
+            int pick = -1;
+            long pickCost = Long.MAX_VALUE;
+            for (int i = 0; i < b.inventory.itemsBag.size(); i++) {
+                Item it = b.inventory.itemsBag.get(i);
+                if (it == null || !it.isNotNullItem() || slotOf(it) != -1) {
+                    continue;
+                }
+                int id = it.template.id;
+                if (KEEP_TYPE.contains((int) it.template.type) || KEEP_ID.contains(id) || boxes.contains(id) || live.contains(id)) {
+                    continue;
+                }
+                long cost = dead.contains(id) ? -1 : (long) Math.max(it.template.gold, it.template.gem * 10_000L) * Math.max(1, it.quantity);
+                if (cost < pickCost) {
+                    pick = i;
+                    pickCost = cost;
+                }
+            }
+            if (pick < 0) {
+                return; // toàn đồ cần giữ
+            }
+            b.inventory.itemsBag.set(pick, ItemService.gI().createItemNull());
         }
         InventoryService.gI().sortItems(b.inventory.itemsBag);
     }
