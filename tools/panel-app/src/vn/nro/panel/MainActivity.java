@@ -326,8 +326,10 @@ public class MainActivity extends Activity {
         form.setPadding(dp(16), dp(4), dp(16), dp(16));
         add(box, form, 16);
         final EditText u = field(form, "Tài khoản", prefs.getString("user", ""), null, TXT);
-        final EditText p = field(form, "Mật khẩu", null, null, TXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        final String saved = Vault.load(prefs, Api.base, prefs.getString("user", ""));
+        final EditText p = field(form, "Mật khẩu", saved, null, TXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
         p.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        final android.widget.CheckBox keep = Vault.ok() ? check(form, "Lưu mật khẩu", saved != null || !prefs.contains("pw_off")) : null;
         final TextView er = text("", 13.5f, BAD, false);
         er.setVisibility(View.GONE);
         add(form, er, 8);
@@ -337,7 +339,17 @@ public class MainActivity extends Activity {
             er.setText("");
             enable(go[0], false);
             prefs.edit().putString("user", u.getText().toString().trim()).apply();
-            Api.call("login", Api.o("user", u.getText().toString().trim(), "pass", p.getText().toString()), r -> tab("home"), msg -> {
+            final String us = u.getText().toString().trim(), pw = p.getText().toString();
+            Api.call("login", Api.o("user", us, "pass", pw), r -> {
+                if (keep != null && keep.isChecked()) {
+                    Vault.save(prefs, Api.base, us, pw);
+                    prefs.edit().remove("pw_off").apply();
+                } else {
+                    Vault.clear(prefs);
+                    prefs.edit().putBoolean("pw_off", true).apply();
+                }
+                tab("home");
+            }, msg -> {
                 enable(go[0], true);
                 er.setText(msg);
                 er.setVisibility(View.VISIBLE);
@@ -351,7 +363,7 @@ public class MainActivity extends Activity {
         add(form, go[0], 8);
         add(box, btn("Đổi máy chủ", "swap", OUT, () -> showSetup(null)), 14);
         setContentView(scroll(box));
-        (u.getText().length() == 0 ? u : p).requestFocus();
+        (u.getText().length() == 0 ? u : saved != null ? go[0] : p).requestFocus();
     }
 
     void logout() {

@@ -510,7 +510,7 @@ final class Bots extends Screen {
                 toast(checked ? "Đã bật thông báo, app kiểm tra mỗi 15 phút" : "Đã tắt thông báo");
             });
             final EditText url = field(c, "Địa chỉ model", k.optString("url"), "http://127.0.0.1:11434", TXT);
-            final EditText md = field(c, "Tên model", k.optString("model"), "qwen2.5:3b", TXT);
+            final EditText md = field(c, "Tên model", k.optString("model"), "qwen3:4b-instruct-2507-q4_K_M", TXT);
             add(c, btn("Chọn model", null, OUT, () -> get("ai/models", r -> models((JSONObject) r, md))), 8);
             if (!k.optString("pullStatus").isEmpty()) {
                 int pct = k.optInt("pullPct");
