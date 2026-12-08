@@ -20,7 +20,7 @@ import nro.models.utils.Logger;
 public final class JarSignatureCheck {
 
     /** Vân tay SHA-256 chứng chỉ "CN=noxbyte" (tools/codesign/noxbyte-codesign.cer). */
-    private static final String SIGNER_SHA256 = "C6A6CA598C2BAB9F7559B17C00E78DFFAB55E6607630698DFB793C6952CCBC6A";
+    private static final String SIGNER_SHA256 = "E5A15F37F308895CCE5784B4AA62352B5B1E955F09A332E8A9322EDD73168D41";
 
     /** Trạng thái để panel hiển thị. */
     public static volatile String status = "chưa kiểm tra";

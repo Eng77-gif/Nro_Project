@@ -1,9 +1,9 @@
 # Chữ ký số "noxbyte" (Code Signing)
 
 `20.jar` được ký bằng chữ ký số riêng **noxbyte** (thay chữ ký "Việt" cũ từ 04/12/2026).
-- Chứng chỉ: CN=noxbyte, O=noxbyte, C=VN, RSA 3072, SHA-256, hạn 10 năm (đến 01/12/2036).
+- Chứng chỉ: CN=noxbyte, O=noxbyte, C=VN, RSA 3072, SHA-256, hạn 10 năm (đến 05/12/2036).
 - File công khai: `noxbyte-codesign.cer` (ai cũng xem được, dùng để kiểm tra chữ ký).
-- Vân tay SHA-256: `C6:A6:CA:59:8C:2B:AB:9F:75:59:B1:7C:00:E7:8D:FF:AB:55:E6:60:76:30:69:8D:FB:79:3C:69:52:CC:BC:6A`
+- Vân tay SHA-256: `E5:A1:5F:37:F3:08:89:5C:CE:57:84:B4:AA:62:35:2B:5B:1E:95:5F:09:A3:32:E8:A9:32:2E:DD:73:16:8D:41`
 
 ## Kiểm tra jar có đúng chữ ký noxbyte không
 ```
