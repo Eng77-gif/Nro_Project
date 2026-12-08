@@ -107,7 +107,8 @@ public final class BotAI {
 
     /** Nói 1 câu thế giới: AI viết (chạy nền); model bận / lỗi / chưa bật thì nói câu mẫu. */
     static void say(Bot b, String heardFrom, String heard, String fallback) {
-        if (!enabled || !chat || COACH_BUSY.get() || !CHAT_BUSY.compareAndSet(false, true)) { // đang dạy bot: nhường CPU, nói câu mẫu
+        // bot tự nói: câu mẫu đã đúng boss / map thật, model nhỏ viết lại hay bịa -> chỉ dùng AI khi đáp người chơi thật
+        if (heard == null || !enabled || !chat || COACH_BUSY.get() || !CHAT_BUSY.compareAndSet(false, true)) { // đang dạy bot: nhường CPU, nói câu mẫu
             nro.models.services.ChatGlobalService.gI().chat(b, fallback);
             return;
         }
@@ -115,12 +116,11 @@ public final class BotAI {
             String out = null;
             try {
                 String map = b.zone != null ? b.zone.map.mapName : "";
-                String sys = "Bạn là người chơi game Ngọc Rồng Online tên " + b.name + ", sức mạnh " + b.nPoint.power + ", đang ở " + map
-                        + ". Viết đúng 1 câu chat kênh thế giới bằng tiếng Việt kiểu game thủ, tự nhiên, có thể viết tắt, dưới 80 ký tự."
-                        + " Không emoji, không link, không nhắc mình là AI hay bot. Chỉ trả về câu chat.";
-                String user = heard != null
-                        ? "Người chơi " + heardFrom + " vừa nói: \"" + clip(heard, 150) + "\". Đáp lại họ. Ý gợi ý: " + fallback
-                        : "Nói 1 câu theo ý này nhưng bằng lời của bạn: " + fallback;
+                String sys = "Bạn là người chơi game Ngọc Rồng Online tên " + b.name + ", đang ở " + map
+                        + ". Trả lời tin nhắn kênh thế giới: 1 câu ngắn tiếng Việt kiểu game thủ, đúng ý người kia hỏi, dưới 60 ký tự."
+                        + " Không bịa tên boss, map, số liệu. Không emoji, không link, không nhắc mình là AI hay bot. Chỉ trả về câu chat.\n"
+                        + "Ví dụ: \"ai đi săn boss không\" -> \"cho mình theo với\"; \"bán ngọc 7 sao\" -> \"bao nhiêu vậy bạn\"; \"chào ae\" -> \"chào bạn nha\"";
+                String user = heardFrom + " nói: \"" + clip(heard, 150) + "\"\nGợi ý ý trả lời: " + fallback;
                 out = clean(ask(sys, user, false, 120_000)); // chạy nền, máy yếu cần lâu
             } catch (Exception e) {
                 error = "Chat: " + e.getMessage();
@@ -183,15 +183,14 @@ public final class BotAI {
             + " actions: 6 số từ -3 đến 3 theo đúng thứ tự 6 việc trong số liệu, dương là nên làm nhiều hơn, việc điểm thấp hoặc chết nhiều thì số âm;"
             + " prefer_maps, avoid_maps: mapId nên đi / nên tránh, chỉ dùng mapId có trong số liệu;"
             + " skills: id chiêu theo thứ tự ưu tiên, chỉ dùng id có trong số liệu;"
-            + " style: 3 tỉ lệ lối lên đồ (sức đánh, trâu, cân bằng), chết nhiều thì tăng trâu;"
-            + " note: 1 câu tiếng Việt do bạn tự viết, nói vì sao khuyên như vậy.";
+            + " style: 3 tỉ lệ lối lên đồ (sức đánh, trâu, cân bằng), chết nhiều thì tăng trâu. Chỉ trả JSON, không giải thích.";
 
     /** Khuôn JSON ép model viết đúng mẫu (Ollama structured outputs); Ollama cũ không hiểu thì dùng "json". */
     private static final String COACH_SCHEMA = "{\"type\":\"object\",\"properties\":{"
             + "\"actions\":{\"type\":\"array\",\"items\":{\"type\":\"number\"}},"
             + "\"prefer_maps\":{\"type\":\"array\",\"items\":{\"type\":\"integer\"}},\"avoid_maps\":{\"type\":\"array\",\"items\":{\"type\":\"integer\"}},"
-            + "\"skills\":{\"type\":\"array\",\"items\":{\"type\":\"integer\"}},\"style\":{\"type\":\"array\",\"items\":{\"type\":\"number\"}},"
-            + "\"note\":{\"type\":\"string\"}},\"required\":[\"actions\",\"note\"]}";
+            + "\"skills\":{\"type\":\"array\",\"items\":{\"type\":\"integer\"}},\"style\":{\"type\":\"array\",\"items\":{\"type\":\"number\"}}"
+            + "},\"required\":[\"actions\"]}";
 
     /** JSON bị cắt giữa chừng (model hết lượt viết): giữ tới giá trị trọn vẹn cuối cùng rồi đóng ngoặc. */
     static String repair(String s) {
@@ -271,9 +270,11 @@ public final class BotAI {
             }
             StringBuilder mp = new StringBuilder();
             JsonArray tried = new JsonArray();
+            Map<Integer, String> mapName = new LinkedHashMap<>();
             for (Map<String, Object> m : BotLearn.top(36)) {
                 if (((Integer) m.get("tierId")) == t) {
                     tried.add((Integer) m.get("mapId"));
+                    mapName.put((Integer) m.get("mapId"), String.valueOf(m.get("map")));
                     mp.append(mp.length() > 0 ? ", " : "").append(m.get("mapId")).append(" ").append(m.get("map")).append(" (điểm ").append(m.get("score")).append(")");
                 }
             }
@@ -305,10 +306,7 @@ public final class BotAI {
                     o.add(k, keep);
                 }
                 tiers.add(o);
-                String nt = o.has("note") && o.get("note").isJsonPrimitive() ? o.get("note").getAsString().trim() : "";
-                if (nt.length() >= 8) {
-                    notes.append(notes.length() > 0 ? " " : "").append(BotBrain.tierName(t)).append(": ").append(clip(nt, 140));
-                }
+                notes.append(notes.length() > 0 ? " | " : "").append(BotBrain.tierName(t)).append(": ").append(advice(o, mapName));
             }
         }
         JsonObject all = new JsonObject();
@@ -323,6 +321,35 @@ public final class BotAI {
         }
         log("day", "Dạy " + tiers.size() + " bậc sức mạnh" + (dataOnly > 0 ? " (" + dataOnly + " bậc theo số liệu)" : "") + (note.isEmpty() ? "" : ". " + note));
         Logger.success("Bot: AI thầy cập nhật chính sách" + (note.isEmpty() ? "" : ": " + note) + "\n");
+    }
+
+    /** Lời dạy 1 bậc viết từ điểm đã chấm (không dùng lời model nhỏ, hay chung chung): "ưu tiên X, Y; tránh Z; map A". */
+    static String advice(JsonObject o, Map<Integer, String> mapName) {
+        double[] act = nums(o.get("actions"), A, -3, 3);
+        if (act == null) {
+            return "giữ như cũ";
+        }
+        Integer[] idx = {0, 1, 2, 3, 4, 5};
+        java.util.Arrays.sort(idx, (x, y) -> Double.compare(act[y], act[x]));
+        StringBuilder sb = new StringBuilder("ưu tiên ").append(BotBrain.ACTIONS[idx[0]]);
+        if (act[idx[1]] >= 0.5) {
+            sb.append(", ").append(BotBrain.ACTIONS[idx[1]]);
+        }
+        if (act[idx[A - 1]] <= -0.5) {
+            sb.append("; tránh ").append(BotBrain.ACTIONS[idx[A - 1]]);
+        }
+        for (String[] k : new String[][]{{"prefer_maps", "; nên đi "}, {"avoid_maps", "; né "}}) {
+            List<String> names = new ArrayList<>();
+            if (o.get(k[0]) instanceof JsonArray arr) {
+                for (JsonElement e : arr) {
+                    names.add(mapName.getOrDefault(e.getAsInt(), "map " + e.getAsInt()));
+                }
+            }
+            if (!names.isEmpty()) {
+                sb.append(k[1]).append(String.join(", ", names));
+            }
+        }
+        return sb.toString();
     }
 
     private static String stripThink(String s) {
