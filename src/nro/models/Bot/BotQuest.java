@@ -47,6 +47,13 @@ public class BotQuest {
         return actionable.getOrDefault(b.id, true);
     }
 
+    /** Đang mở đăng ký đại hội võ thuật mà bot ở bước 17.1: bỏ việc tự chọn đang làm (săn boss, săn đệ...) để đi đăng ký, mỗi giờ chỉ mở 25 phút. */
+    private static boolean dhvtOpen(Bot b) {
+        TaskMain tm = b.playerTask == null ? null : b.playerTask.taskMain;
+        return tm != null && tm.id == 17 && tm.index == 1 && !BotArena.inArena(b) && b.pkTarget == null
+                && nro.models.matches.giai_dau.WorldMartialArtsTournamentManager.gI().canReg;
+    }
+
     public void tick(List<Bot> accountBots) {
         long now = System.currentTimeMillis();
         for (Bot b : accountBots) {
@@ -83,7 +90,7 @@ public class BotQuest {
                     BotGear.step(b);
                 } // mặc đồ tốt nhất, sắm cải trang / pet / đeo lưng / ván bay, nâng chiêu đệ tử
                 String job = BotWorld.jobOf(b.id);
-                if (((job == null && BotWorld.allow(b, "quest")) || "quest".equals(job)) && ("Luyện tập".equals(b.activity) || "Làm nhiệm vụ".equals(b.activity))) { // giao việc khác thì không tự đi làm nhiệm vụ
+                if (((job == null && BotWorld.allow(b, "quest")) || "quest".equals(job)) && ("Luyện tập".equals(b.activity) || "Làm nhiệm vụ".equals(b.activity) || dhvtOpen(b))) { // giao việc khác thì không tự đi làm nhiệm vụ
                     quest(b);
                 }
             } catch (Exception e) {
@@ -115,6 +122,15 @@ public class BotQuest {
             sk[2] = st.count;
         }
         long age = now - sk[1];
+        if (tm.id == 17 && tm.index == 1 && !BotArena.inArena(b)) {
+            // đại hội võ thuật chỉ đăng ký phút 0 - 25 mỗi giờ: chờ giờ là chờ hợp lệ, không tính kẹt. Trước đây kẹt quá 30 phút thì
+            // nghỉ / thử luân phiên 30 phút theo nhịp 60 phút tính từ lúc kẹt: lệch pha với giờ đăng ký là không bao giờ đăng ký được
+            actionable.put(b.id, false);
+            if (!BotArena.startDhvt(b)) {
+                b.activity = trainLabel(b); // chưa tới giờ đăng ký / chưa đủ ngọc, vàng: luyện tiếp rồi thử lại
+            }
+            return;
+        }
         if (age > 30 * 60_000L && age % (60 * 60_000L) > 30 * 60_000L) {
             b.activity = trainLabel(b); // kẹt bước này quá 30 phút: chơi bình thường 30 phút rồi thử lại
             actionable.put(b.id, false);
@@ -122,13 +138,6 @@ public class BotQuest {
         }
         actionable.put(b.id, true);
         if (BotArena.inArena(b)) {
-            return;
-        }
-        if (tm.id == 17 && tm.index == 1) { // nhiệm vụ thử thách: đấu giải đại hội võ thuật (Nhi đồng, Siêu cấp, Ngoại hạng) như người chơi
-            if (!BotArena.startDhvt(b)) {
-                b.activity = trainLabel(b); // chưa tới giờ đăng ký / chưa đủ ngọc: luyện tiếp rồi thử lại
-                actionable.put(b.id, false);
-            }
             return;
         }
         if (tm.id == 18 && tm.index >= 7 && tm.index <= 9) { // nhiệm vụ cam go: dùng mảnh giấy, hạ đệ tử Ma Vương và Pôcôlô

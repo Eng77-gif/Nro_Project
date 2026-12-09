@@ -3066,3 +3066,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Máy chủ: Học lại xoá cả lượt ngắn đang cộng dồn, lượt mở trước lúc học lại không được ghi về sau.
 - Máy chủ: bot cộng tiềm năng +1 khi không đủ cho +10 như người chơi (trước đây chỉ +10: bot 40 nghìn sức mạnh giữ 10 nghìn tiềm năng mà sức đánh gốc vẫn 15, đánh quái rất chậm). Thử 9 phút: gohan99 cộng hết tiềm năng và qua bước 6.0 đang kẹt; kinhdauvan2k6 tăng khoảng 60 nghìn sức mạnh (trước khoảng 6 nghìn).
 - Máy chủ: bot dưới 50 nghìn ngọc vẫn làm nhiệm vụ chính trước khi nhiệm vụ đó còn làm được, nhiệm vụ hằng ngày làm lúc nhiệm vụ chính phải chờ (trước đây bot mới luôn thiếu ngọc nên kẹt ở nhiệm vụ hằng ngày).
+- Bot ở bước 17.1 (đại hội võ thuật) luôn thử đăng ký đúng giờ, không còn lệch pha với nhịp nghỉ khi kẹt; đang mở đăng ký thì bỏ việc tự chọn để đi đăng ký.
