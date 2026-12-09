@@ -81,6 +81,26 @@ final class BotSkillStat {
         return r.length == 0 ? null : r;
     }
 
+    /**
+     * Khoá số liệu chiêu cho bộ nhớ đệm AI thầy: theo hành tinh, quái / boss, chiêu; mỗi chiêu chỉ ghi nhóm số lần chọn (gấp đôi mới
+     * đổi nhóm), nhóm sát thương mỗi lần chọn và nhóm KI mỗi lần ra đòn (chênh khoảng 25% mới đổi nhóm). Số liệu đổi nhóm đáng kể thì
+     * hỏi lại model, số lần chọn tăng dần thì không. Trước đây khoá chỉ có thứ tự chiêu đánh quái, đánh boss kém đi cũng không hỏi lại.
+     */
+    static String sig() {
+        StringBuilder sb = new StringBuilder();
+        new java.util.TreeMap<>(S).forEach((k, v) -> {
+            if (k % 100 != KILL && v[3] >= MIN_USES) {
+                sb.append(k).append(':').append(63 - Long.numberOfLeadingZeros(v[0])).append(':').append(bucket(v[1] / v[0]))
+                        .append(':').append(bucket(v[2] / v[3])).append(',');
+            }
+        });
+        return sb.toString();
+    }
+
+    private static long bucket(long x) {
+        return Math.round(Math.log(x + 1) / Math.log(1.25));
+    }
+
     /** Số liệu viết thành chữ cho AI thầy, mỗi hành tinh 1 dòng; rỗng: chưa chiêu nào đủ lượt. */
     static String text(Map<Integer, String> skillName) {
         StringBuilder out = new StringBuilder();

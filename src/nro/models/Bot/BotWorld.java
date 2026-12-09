@@ -1111,6 +1111,7 @@ public final class BotWorld {
             if (!"Làm nhiệm vụ".equals(b.activity)) {
                 train(b); // ưu tiên nhiệm vụ (BotQuest dẫn đi); bước cần sức mạnh thì đánh quái lên sức mạnh cho nhiệm vụ
                 b.activity = "Làm nhiệm vụ";
+                BotBrain.switchTo(b, BotBrain.TRAIN); // làm nhiệm vụ = đánh quái: chốt việc trước đó
             }
             return;
         }
@@ -1444,6 +1445,7 @@ public final class BotWorld {
         b.stayMap = false;
         b.setMode(2);
         b.activity = "Săn đệ (Broly)";
+        BotBrain.switchTo(b, BotBrain.BROLY); // chốt việc cũ: vàng kiếm lúc săn đệ trước đây cộng nhầm cho luyện tập
     }
 
     static final String DAILY = "Nhiệm vụ hằng ngày";
@@ -1806,8 +1808,7 @@ public final class BotWorld {
         b.pkTarget = o;
         o.pkTarget = b;
         if (o.accountBot) { // bị kéo đi PK giữa chừng: đóng lượt cũ ngay lúc chuyển, mở lượt PK
-            BotBrain.end(o);
-            BotBrain.begin(o, BotBrain.PK);
+            BotBrain.switchTo(o, BotBrain.PK);
         }
         nro.models.services.Service.gI().chat(b, Util.isTrue(50, 100) ? "solo không " + o.name : "lại đây PK nào");
     }

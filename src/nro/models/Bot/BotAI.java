@@ -266,6 +266,7 @@ public final class BotAI {
         }
         String skillStat = BotSkillStat.text(skillName);
         int[] skillOrder = BotSkillStat.order();
+        String skillSig = BotSkillStat.sig();
         JsonArray tiers = new JsonArray();
         StringBuilder notes = new StringBuilder();
         Exception last = null;
@@ -305,7 +306,7 @@ public final class BotAI {
             if (!skillStat.isEmpty()) {
                 u.append("\nSố liệu chiêu theo hành tinh (chỉ chiêu đủ ").append(BotSkillStat.MIN_USES).append(" lần):\n").append(skillStat);
             }
-            StringBuilder sig = new StringBuilder(url).append('|').append(model).append('|').append(mapSig).append(java.util.Arrays.toString(skillOrder)).append(petTxt(t, BotBrain.BROLY)); // số liệu thô (làm tròn): không đổi thì dùng lại câu trả lời cũ
+            StringBuilder sig = new StringBuilder(url).append('|').append(model).append('|').append(mapSig).append(skillSig).append(petTxt(t, BotBrain.BROLY)); // số liệu thô (làm tròn): không đổi thì dùng lại câu trả lời cũ
             for (int a = 0; a < A; a++) {
                 sig.append(',').append(Math.round(q[a])).append('/').append(n[a] / 5).append('/').append(Math.round(dd[a]));
             }
@@ -507,6 +508,18 @@ public final class BotAI {
                 both.retainAll(v);
                 p.removeAll(both); // map vừa nên đi vừa nên tránh: bỏ cả hai, không cộng trừ lẫn lộn
                 v.removeAll(both);
+            }
+            // chỉ 1 phía cập nhật: lời mới thắng, bỏ map trùng ở phía cũ (chép ra bộ mới, không sửa chính sách đang chạy).
+            // Trước đây map vừa được khuyên đi vẫn còn trong danh sách tránh cũ: +6 - 15 = -9, nạp lại thì thành 0.
+            if (p != null && v == null && nv[tier] != null) {
+                Set<Integer> old = new java.util.LinkedHashSet<>(nv[tier]);
+                old.removeAll(p);
+                nv[tier] = old;
+            }
+            if (v != null && p == null && np[tier] != null) {
+                Set<Integer> old = new java.util.LinkedHashSet<>(np[tier]);
+                old.removeAll(v);
+                np[tier] = old;
             }
             if (p != null) {
                 np[tier] = p;

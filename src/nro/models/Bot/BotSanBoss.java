@@ -178,9 +178,11 @@ public class BotSanBoss {
 
     private Boss hitTarget;
     private long hitAt;
+    boolean canHit;
 
     public void GetSkil() {
-        nro.models.skill.Skill pick = this.bot.pickSkill(2);
+        nro.models.skill.Skill pick = this.bot.pickBossSkill();
+        this.canHit = pick != null; // hết KI / đang hồi: lượt này không đánh (giữ chiêu cũ, chỗ khác còn đọc skillSelect)
         if (pick != null) {
             this.bot.playerSkill.skillSelect = pick;
         }
@@ -225,7 +227,7 @@ public class BotSanBoss {
             return; // đã có đệ: đánh Super Broly còn 20% thì dừng tay, đứng đó nhường cú kết liễu cho bot chưa có đệ
         }
         if (this.bossAttack != null && !this.bossAttack.isDie()) {
-            if (this.bot.UseLastTimeSkill()) {
+            if (this.canHit && this.bot.UseLastTimeSkill()) {
                 int y = 0;
                 int x = 0;
                 for (Mob m : this.bot.zone.mobs) {

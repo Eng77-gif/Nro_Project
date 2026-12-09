@@ -118,6 +118,7 @@ public final class BotBrain {
         b.brainGold = b.inventory.gold;
         b.brainGem = b.inventory.gem;
         b.brainNoPet = b.pet == null;
+        b.brainEpoch = epoch;
     }
 
     /** Kết thúc lượt đang chạy (trước khi đổi việc): chấm thưởng và học. */
@@ -125,12 +126,22 @@ public final class BotBrain {
         int a = b.brainAction;
         b.brainAction = -1;
         long ms = System.currentTimeMillis() - b.brainAt;
-        if (a < 0 || b.nPoint == null) {
-            return;
+        if (a < 0 || b.nPoint == null || b.brainEpoch != epoch) {
+            return; // lượt mở trước lúc Học lại: bỏ
         }
         int died0 = Math.max(0, b.deaths() - b.brainDeaths);
         double[] cur = {ms / 60_000.0, Math.max(0, b.nPoint.power - b.brainPower) * 1000.0 / Math.max(1_000, b.brainPower),
             Math.max(0, b.inventory.gold - b.brainGold), died0, Math.max(0, b.inventory.gem - b.brainGem)};
+        int t = b.brainTier;
+        boolean petWin = false;
+        if (a == BROLY && b.brainNoPet) { // đếm săn đệ trước khi lọc lượt ngắn: nhận đệ sau 30 giây vẫn là 1 lần thành công
+            PET[t][0]++;
+            if (b.pet != null) {
+                PET[t][1]++;
+                petWin = true;
+                nro.models.utils.Logger.success("Bot: " + b.name + " săn đệ thành công\n");
+            }
+        }
         double[] tot = pool(PENDING, (long) b.brainTier * 10 + a, cur, died0 > 0);
         if (tot == null) {
             return; // làm quá ngắn mà không chết: chưa đủ để chấm
@@ -139,14 +150,8 @@ public final class BotBrain {
         int died = (int) tot[3];
         double r = 8 * Math.log10(1 + growth) + 2 * Math.log10(1 + gold / 1_000_000) + 1.5 * Math.log10(1 + gem / 10)
                 - DEATH_PENALTY * died / min; // phạt theo số lần chết mỗi phút (lượt dài không bị phạt dồn)
-        int t = b.brainTier;
-        if (a == BROLY && b.brainNoPet) {
-            PET[t][0]++;
-            if (b.pet != null) {
-                PET[t][1]++;
-                r += PET_BONUS;
-                nro.models.utils.Logger.success("Bot: " + b.name + " săn đệ thành công\n");
-            }
+        if (petWin) {
+            r += PET_BONUS; // lượt quá ngắn (chưa chấm) thì không cộng: tránh tốc độ kiếm tài nguyên ảo của lượt vài giây
         }
         r = Math.max(MIN_REWARD, Math.min(MAX_REWARD, r));
         Q[t][a] += Math.max(alpha, 1.0 / (N[t][a] + 1)) * (r - Q[t][a]);
@@ -271,6 +276,8 @@ public final class BotBrain {
         }
         episodes = 0;
         RECENT.clear();
+        PENDING.clear(); // lượt ngắn đang cộng dồn (lần chết cũ) không được cộng vào lượt sau khi học lại
+        epoch++; // lượt bắt đầu trước lúc học lại không ghi về sau
         BotLearn.reset(); // học lại cả kinh nghiệm chọn map
         BotSkillStat.reset();
         for (int[] p : PET) {
@@ -285,6 +292,16 @@ public final class BotBrain {
     }
 
     private static final Map<Long, double[]> PENDING = new java.util.concurrent.ConcurrentHashMap<>();
+    static volatile int epoch; // phiên học, tăng mỗi lần Học lại
+
+    /** Bot bị điều sang việc a giữa chừng (nhóm săn đệ, bị rủ PK, dẫn đi nhiệm vụ): chốt lượt cũ, mở lượt a; đang làm a rồi thì giữ. */
+    static void switchTo(Bot b, int a) {
+        if (!b.accountBot || b.brainAction == a) {
+            return;
+        }
+        end(b);
+        begin(b, a);
+    }
 
     /**
      * Gộp lượt chơi để chấm: lượt dưới 1 phút trước đây bị bỏ, nên map / việc làm bot chết ngay lại trông như an toàn. Nay lượt ngắn

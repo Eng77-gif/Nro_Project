@@ -280,7 +280,7 @@ public class BotQuest {
         }
         Zone z = b.zoneIn(mapId); // đúng map nhiệm vụ: map đầy thì chờ khu, không sang map khác
         if (z == null) {
-            b.activity = "Làm nhiệm vụ (chờ khu)";
+            // giữ tên việc "Làm nhiệm vụ" (tick, BotWorld, BotLearn đọc tên này): tên khác làm bot không thử lại khi khu vừa có chỗ
             return false;
         }
         ChangeMapService.gI().goToMap(b, z);

@@ -55,6 +55,7 @@ public final class BotLearn {
             b.learnGold = b.inventory.gold;
             b.learnSince = System.currentTimeMillis();
             b.learnDeaths = b.deaths();
+            b.learnEpoch = BotBrain.epoch;
         }
     }
 
@@ -63,8 +64,8 @@ public final class BotLearn {
         int map = b.learnMap;
         b.learnMap = -1;
         long ms = System.currentTimeMillis() - b.learnSince;
-        if (map < 0 || b.nPoint == null) {
-            return;
+        if (map < 0 || b.nPoint == null || b.learnEpoch != BotBrain.epoch) {
+            return; // lượt mở trước lúc Học lại: bỏ
         }
         int died = Math.max(0, b.deaths() - b.learnDeaths);
         // {phút, ‰ sức mạnh tăng, vàng, số lần chết}
@@ -249,6 +250,7 @@ public final class BotLearn {
     /** Xoá hết kinh nghiệm chọn map (nút Học lại trên panel). */
     static void reset() {
         STAT.clear();
+        PENDING.clear();
         try {
             LocalManager.executeUpdate("delete from bot_map_learn");
         } catch (Exception e) {

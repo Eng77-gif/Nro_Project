@@ -75,7 +75,8 @@ public class Bot extends Player {
     private int deathTotal;
     int brainAction = -1, brainTier, brainDeaths; // lượt đang chạy của BotBrain
     long brainPower, brainAt, brainGold, brainGem;
-    boolean brainNoPet; // lượt này bắt đầu khi chưa có đệ (chấm săn đệ thành công)
+    boolean brainNoPet;
+    int brainEpoch, learnEpoch; // phiên học lúc mở lượt (BotBrain.epoch) // lượt này bắt đầu khi chưa có đệ (chấm săn đệ thành công)
 
     int deaths() {
         return deathTotal;
@@ -392,6 +393,30 @@ public class Bot extends Player {
         };
     }
 
+    /** Chiêu dùng được ngay: đã hồi theo cả đồng hồ kỹ năng lẫn đồng hồ riêng của bot (UseLastTimeSkill), đủ KI. */
+    private boolean ready(Skill sk) {
+        return nro.models.utils.Util.canDoWithTime(sk.lastTimeUseThisSkill, sk.coolDown - 50)
+                && sk.lastTimeUseThisSkillbot < System.currentTimeMillis() - sk.coolDown && this.nPoint.mp >= manaCost(sk);
+    }
+
+    /**
+     * Chọn chiêu đánh boss: chỉ trong các chiêu đánh đã học, đã hồi, đủ KI; AI thầy và nhánh ngẫu nhiên đều chọn trong danh sách này.
+     * null: chưa chiêu nào dùng được, bot chờ. Trước đây pickSkill(2) đưa cả chiêu thiếu KI / đang hồi cho AI và nhánh ngẫu nhiên.
+     */
+    public Skill pickBossSkill() {
+        java.util.List<Skill> ok = new java.util.ArrayList<>();
+        for (Skill sk : this.playerSkill.skills) {
+            if (sk != null && sk.point > 0 && sk.template != null && MOB_SKILLS.contains((int) sk.template.id) && ready(sk)) {
+                ok.add(sk);
+            }
+        }
+        if (ok.isEmpty()) {
+            return null;
+        }
+        Skill ai = BotAI.skill(this, ok);
+        return ai != null ? ai : ok.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(ok.size()));
+    }
+
     /**
      * Chọn chiêu đánh quái như người chơi: chỉ chiêu đánh đã hồi và đủ KI. Quái sắp chết (1 đòn là hạ) thì dùng chiêu ít tốn KI nhất
      * đủ kết liễu; quái còn nhiều máu thì theo thứ tự AI thầy khuyên, không có thì chiêu mạnh nhất (bằng nhau thì ít tốn KI).
@@ -403,7 +428,7 @@ public class Bot extends Player {
         for (Skill sk : this.playerSkill.skills) {
             if (sk != null && sk.point > 0 && sk.template != null && MOB_SKILLS.contains((int) sk.template.id)) {
                 atk.add(sk);
-                if (nro.models.utils.Util.canDoWithTime(sk.lastTimeUseThisSkill, sk.coolDown - 50) && this.nPoint.mp >= manaCost(sk)) {
+                if (ready(sk)) {
                     ready.add(sk);
                 }
             }
@@ -448,6 +473,9 @@ public class Bot extends Player {
     }
 
     public boolean UseLastTimeSkill() {
+        if (this.playerSkill.skillSelect == null) {
+            return false; // chưa có chiêu dùng được: bỏ lượt đánh
+        }
         if (this.playerSkill.skillSelect.lastTimeUseThisSkillbot < (System.currentTimeMillis() - this.playerSkill.skillSelect.coolDown)) {
             this.playerSkill.skillSelect.lastTimeUseThisSkillbot = System.currentTimeMillis();
             return true;
