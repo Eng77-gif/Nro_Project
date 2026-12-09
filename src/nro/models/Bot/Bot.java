@@ -495,27 +495,33 @@ public class Bot extends Player {
             // như người chơi bấm cộng 10 điểm (NPoint.increasePoint): HP / KI +20 mỗi điểm, sức đánh +1 mỗi điểm; ưu tiên HP để sống được
             // cân bằng như người chơi cày: HP gốc ~20 lần sức đánh gốc, KI ~ nửa HP, còn lại dồn sức đánh
             // (trước đây cộng ngẫu nhiên, 65% vào HP / KI: 2,8 triệu sức mạnh mà sức đánh gốc 70, không qua nổi map thứ 3)
-            int point = 10;
             boolean needHp = this.nPoint.hpg < this.nPoint.dameg * 20, needKi = !needHp && this.nPoint.mpg < this.nPoint.hpg / 2;
             // chỉ số ưu tiên chạm trần / không đủ tiềm năng thì thử chỉ số khác (trước đây dừng luôn: bot mạnh kẹt mãi ở nhiệm vụ "Sử dụng tiềm năng")
             int[] order = needHp ? new int[]{0, 1, 2} : needKi ? new int[]{1, 0, 2} : new int[]{2, 0, 1};
             boolean ok = false;
-            for (int stat : order) {
-                if (stat == 0) {
-                    int add = point * 20;
-                    if (this.nPoint.hpg + add <= this.nPoint.getHpMpLimit() && doUseTiemNang((long) point * (2L * (this.nPoint.hpg + 1000L) + add - 20) / 2)) {
-                        this.nPoint.hpg += add;
+            // bấm +10, không đủ tiềm năng thì +1 như người chơi (trước đây chỉ +10: bot 40k sức mạnh còn 10k tiềm năng
+            // mà sức đánh gốc vẫn 15, đánh quái rất chậm)
+            for (int point : new int[]{10, 1}) {
+                for (int stat : order) {
+                    if (stat == 0) {
+                        int add = point * 20;
+                        if (this.nPoint.hpg + add <= this.nPoint.getHpMpLimit() && doUseTiemNang((long) point * (2L * (this.nPoint.hpg + 1000L) + add - 20) / 2)) {
+                            this.nPoint.hpg += add;
+                            ok = true;
+                        }
+                    } else if (stat == 1) {
+                        int add = point * 20;
+                        if (this.nPoint.mpg + add <= this.nPoint.getHpMpLimit() && doUseTiemNang((long) point * (2L * (this.nPoint.mpg + 1000L) + add - 20) / 2)) {
+                            this.nPoint.mpg += add;
+                            ok = true;
+                        }
+                    } else if (this.nPoint.dameg + point <= this.nPoint.getDameLimit() && doUseTiemNang((long) point * (2L * this.nPoint.dameg + point - 1) / 2 * 100)) {
+                        this.nPoint.dameg += point;
                         ok = true;
                     }
-                } else if (stat == 1) {
-                    int add = point * 20;
-                    if (this.nPoint.mpg + add <= this.nPoint.getHpMpLimit() && doUseTiemNang((long) point * (2L * (this.nPoint.mpg + 1000L) + add - 20) / 2)) {
-                        this.nPoint.mpg += add;
-                        ok = true;
+                    if (ok) {
+                        break;
                     }
-                } else if (this.nPoint.dameg + point <= this.nPoint.getDameLimit() && doUseTiemNang((long) point * (2L * this.nPoint.dameg + point - 1) / 2 * 100)) {
-                    this.nPoint.dameg += point;
-                    ok = true;
                 }
                 if (ok) {
                     break;

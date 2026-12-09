@@ -1458,6 +1458,10 @@ public final class BotWorld {
         if (!b.accountBot || !allow(b, "daily") || b.playerTask == null || b.playerTask.sideTask == null) {
             return false;
         }
+        if (urgent && allow(b, "quest") && b.playerTask.taskMain != null && BotQuest.gI().pending(b)) {
+            // nhiệm vụ chính đang làm được thì làm trước: bot mới luôn dưới 50k ngọc nên trước đây kẹt mãi ở NVHN, không lên nhiệm vụ
+            return false;
+        }
         nro.models.task.SideTask st = b.playerTask.sideTask;
         st.renew();
         if (st.template != null && st.isDone()) {
