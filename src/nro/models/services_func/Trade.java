@@ -376,7 +376,7 @@ public class Trade {
             }
             if (player2 != null && player2.isBot && pl.equals(player1)) {
                 if (player2 instanceof Bot && ((Bot) player2).accountBot) {
-                    nro.models.Bot.BotTrade.gI().onPlayerLock(this, (Bot) player2, itemsTrade1, goldTrade1); // tài khoản bot ra giá bằng đồ / vàng thật
+                    nro.models.Bot.BotTrade.gI().onPlayerLock(this, player1, (Bot) player2, itemsTrade1, goldTrade1); // tài khoản bot ra giá bằng đồ / vàng thật
                 } else {
                     ((Bot) player2).shop.CheckTraDe(itemsTrade1);
                 }
@@ -506,6 +506,9 @@ public class Trade {
                     HistoryTransactionDAO.insert(player1, player2, goldTrade1, goldTrade2, itemsTrade1, itemsTrade2,
                             bag1Before, bag2Before, this.player1.inventory.itemsBag, this.player2.inventory.itemsBag,
                             gold1Before, gold2Before, this.player1.inventory.gold, this.player2.inventory.gold);
+                    if (player2 instanceof Bot && ((Bot) player2).accountBot) {
+                        nro.models.Bot.BotShop.onDone((Bot) player2, player1); // chỉ báo xong đơn khi server đã giao dịch thành công
+                    }
                 }
                 sendNotifyTrade(tradeStatus);
             }

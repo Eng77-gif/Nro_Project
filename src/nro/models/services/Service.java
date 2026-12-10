@@ -1770,28 +1770,32 @@ public class Service {
             msg.writer().writeUTF("|5|" + text);
             msg.writer().writeInt((int) plChat.id);
             msg.writer().writeShort(plChat.getHead());
-            if (plChat.getSession().version > 214) {
+            if (plChat.getSession() == null || plChat.getSession().version > 214) {
                 msg.writer().writeShort(-1);
             }
             msg.writer().writeShort(plChat.getBody());
             msg.writer().writeShort(plChat.getFlagBag());
             msg.writer().writeShort(plChat.getLeg());
             msg.writer().writeByte(1);
-            plChat.sendMessage(msg);
+            if (plChat.getSession() != null) { // tài khoản bot không có phiên kết nối
+                plChat.sendMessage(msg);
+            }
             // Receive
             msg = new Message(92);
             msg.writer().writeUTF(plChat.name);
             msg.writer().writeUTF("|5|" + text);
             msg.writer().writeInt((int) plChat.id);
             msg.writer().writeShort(plChat.getHead());
-            if (plReceive.getSession().version > 214) {
+            if (plReceive.getSession() == null || plReceive.getSession().version > 214) {
                 msg.writer().writeShort(-1);
             }
             msg.writer().writeShort(plChat.getBody());
             msg.writer().writeShort(plChat.getFlagBag());
             msg.writer().writeShort(plChat.getLeg());
             msg.writer().writeByte(1);
-            plReceive.sendMessage(msg);
+            if (plReceive.getSession() != null) {
+                plReceive.sendMessage(msg);
+            }
         } catch (Exception e) {
             e.printStackTrace();
 

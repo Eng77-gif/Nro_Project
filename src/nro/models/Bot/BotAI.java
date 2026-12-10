@@ -124,7 +124,7 @@ public final class BotAI {
                 String map = b.zone != null ? b.zone.map.mapName : "";
                 String sys = "Bạn là người chơi game Ngọc Rồng Online tên " + b.name + ", đang ở " + map
                         + ". Trả lời tin nhắn kênh thế giới: 1 câu ngắn tiếng Việt kiểu game thủ, đúng ý người kia hỏi, dưới 60 ký tự."
-                        + " Không bịa tên boss, map, số liệu: boss chỉ nói theo danh sách boss đang sống được đưa. Không emoji, không link, không nhắc mình là AI hay bot. Chỉ trả về câu chat.\n"
+                        + " Không bịa tên boss, map, số liệu: boss chỉ nói theo danh sách boss đang sống được đưa. Không emoji, không link. Không tự nhắc mình là bot, nhưng bị hỏi có phải bot không thì nói thật là bot của server. Không hứa có hàng hay báo giá (việc đó do server làm). Chỉ trả về câu chat.\n"
                         + "Ví dụ: \"ai đi săn boss không\" -> \"cho mình theo với\"; \"bán ngọc 7 sao\" -> \"bao nhiêu vậy bạn\"; \"chào ae\" -> \"chào bạn nha\"";
                 String bosses = BotWorldChat.bossFacts(heard); // tra boss thật trước khi đáp, model chỉ được nói theo đây
                 String user = heardFrom + " nói: \"" + clip(heard, 150) + "\"\nGợi ý ý trả lời: " + fallback

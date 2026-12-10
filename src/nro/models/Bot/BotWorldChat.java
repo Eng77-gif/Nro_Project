@@ -29,7 +29,8 @@ public final class BotWorldChat {
         {"cần người up đệ cùng", "ai up bông tai cùng không", "đi NRSD tối nay không", "{clan}ai đi doanh trại với bang mình không",
             "rủ ae đi kho báu dưới biển", "ai đi khí gas không", "lập pt luyện tập ở {map} nè"},
         // mua bán
-        {"bán {item} giá mềm, ib", "mua {item}, ai có ib mình", "có ai bán {item} không", "đổi {item} lấy {item2} không", "{item} giá bao nhiêu vậy",
+        // {sell}: món giao dịch được đang có thật trong túi bot (không rao món không có)
+        {"bán {sell} giá mềm, ib", "mua {item}, ai có ib mình", "có ai bán {item} không", "đổi {sell} lấy {item} không", "{item} giá bao nhiêu vậy",
             "thu mua {item} số lượng lớn"},
         // bang hội
         {"{recruit}bang {clan} tuyển thành viên, ae vào chơi cùng", "{recruit}bang {clan} còn chỗ nha", "{recruit}ai chưa có bang vào {clan} đi",
@@ -48,7 +49,6 @@ public final class BotWorldChat {
         {"bang", "{recruit}{n} vào bang {clan} đi", "{recruit}{n} bang mình còn chỗ", "{noclan}{n} mình cũng đang tìm bang"},
         {"nrsd", "{n} tối nay đi chứ", "{n} cho mình theo với"},
         {"bán", "{n} bao nhiêu vậy", "{n} ib mình xem", "{n} đắt quá à"},
-        {"mua", "{n} mình có nè", "{n} giá bao nhiêu"},
         {"pk", "{n} sợ quá :v", "{n} ra {map} solo", "{n} thôi tha mình"},
         {"chào", "chào {n}", "hello {n}", "{n} chào nha"},
         {"", "{n} đúng rồi", "{n} :))", "{n} chuẩn", "{n} ok", "{n} thế à", "{n} nghe hay đó", "{n} ai biết đâu", "{n} hỏi admin đi bạn"}};
@@ -57,12 +57,25 @@ public final class BotWorldChat {
     private static long nextAt;
     private static volatile String replyTo, replyText;
     private static volatile long replyAt;
+    private static volatile Bot sellerFor; // bot có hàng được chọn đáp câu hỏi mua (replyText là câu đáp sẵn)
 
     /** Người chơi thật vừa chat thế giới: một bot có thể đáp lại sau vài giây. */
     public static void onPlayerChat(Player p, String text) {
-        if (p == null || p instanceof Bot || p.isPet || text == null || !Util.isTrue(35, 100)) {
+        if (p == null || p instanceof Bot || p.isPet || text == null) {
             return;
         }
+        Bot seller = BotShop.worldSeller(p, text);
+        if (seller != null) { // hỏi mua ngọc: đúng 1 bot đang có hàng đáp, mời nhắn riêng (không giữ hàng công khai)
+            sellerFor = seller;
+            replyTo = p.name;
+            replyText = BotShop.worldLine(seller, p, text);
+            replyAt = System.currentTimeMillis() + Util.nextInt(5, 15) * 1000L;
+            return;
+        }
+        if (!Util.isTrue(35, 100) || text.toLowerCase().matches(".*\\b(mua|thu mua)\\b.*")) {
+            return; // hỏi mua mà không bot nào có hàng: không đáp "mình có nè"
+        }
+        sellerFor = null;
         replyTo = p.name;
         replyText = text.toLowerCase();
         replyAt = System.currentTimeMillis() + Util.nextInt(5, 25) * 1000L;
@@ -71,7 +84,18 @@ public final class BotWorldChat {
     /** Gọi mỗi lượt cập nhật của bot (BotEndgame.step). */
     static synchronized void tick(Bot b) {
         long now = System.currentTimeMillis();
-        if (b.nPoint.power <= 1_500_000 || b.zone == null || now < nextAt) {
+        if (sellerFor != null && now > replyAt + 60_000) {
+            sellerFor = null; // bot có hàng không tới lượt kịp (rời mạng, hết ngọc): bỏ
+            replyTo = null;
+        }
+        if (sellerFor != null && sellerFor == b && now >= replyAt && b.zone != null) { // khách đang chờ câu trả lời: không theo nhịp chung
+            nro.models.services.ChatGlobalService.gI().chat(b, replyText);
+            replyTo = null;
+            sellerFor = null;
+            nextAt = Math.max(nextAt, now + Util.nextInt(60, 180) * 1000L);
+            return;
+        }
+        if (b.nPoint.power <= 1_500_000 || b.zone == null || now < nextAt || sellerFor != null) {
             return;
         }
         String text = null, heardFrom = null, heard = null;
@@ -170,6 +194,13 @@ public final class BotWorldChat {
             }
             t = t.replace("{boss}", boss.name).replace("{bmap}", boss.zone.map.mapName);
         }
+        if (t.contains("{sell}")) {
+            String sell = sellable(b);
+            if (sell == null) {
+                return null;
+            }
+            t = t.replace("{sell}", sell);
+        }
         int h = java.time.LocalTime.now().getHour();
         String item = ITEM[Util.nextInt(0, ITEM.length - 1)], item2;
         do {
@@ -182,6 +213,20 @@ public final class BotWorldChat {
                 .replace("{act}", b.activity == null ? "luyện tập" : b.activity.toLowerCase())
                 .replace("{power}", nro.models.utils.Util.numberToMoney(b.nPoint.power))
                 .replace("{greet}", h < 11 ? "chào buổi sáng" : h < 14 ? "trưa rồi ae ăn cơm chưa" : h < 18 ? "chiều rảnh vào up tí" : h < 23 ? "tối rồi vào đông ghê" : "khuya rồi còn ai on không");
+    }
+
+    /** Tên 1 món bot đang có, giao dịch được, khi bot bật buôn bán; null nếu không có. */
+    private static String sellable(Bot b) {
+        if (!b.accountBot || !BotWorld.allow(b, "trade")) {
+            return null;
+        }
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (nro.models.item.Item it : new java.util.ArrayList<>(b.inventory.itemsBag)) {
+            if (BotTrade.tradeable(it)) {
+                out.add(it.template.name.toLowerCase());
+            }
+        }
+        return out.isEmpty() ? null : out.get(Util.nextInt(0, out.size() - 1));
     }
 
     /** Boss đang sống thật, cho AI chat dựa vào (không bịa): "Tên ở Map khu N", tối đa 6 con, người hỏi nhắc tên thì đưa lên đầu. */

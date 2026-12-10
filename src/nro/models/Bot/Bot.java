@@ -315,6 +315,9 @@ public class Bot extends Player {
         if (this.accountBot && nro.models.services_func.TransactionService.gI().check(this)) {
             return; // đang giao dịch: đứng yên như người chơi mở bảng giao dịch (nhặt đồ sẽ làm huỷ giao dịch)
         }
+        if (this.accountBot && BotShop.holding(this)) {
+            return; // đang giữ hàng hẹn khách (90 giây): đứng yên chờ khách mời giao dịch, không tự đổi map
+        }
         super.update();
         this.increasePoint();
         if (this.accountBot && System.currentTimeMillis() - this.lastLearnTick > 15_000) {

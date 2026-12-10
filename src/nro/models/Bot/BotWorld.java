@@ -1000,6 +1000,10 @@ public final class BotWorld {
         if (near.isEmpty()) {
             return;
         }
+        Bot seller = BotShop.zoneBot(pl, text, near, called); // hỏi hàng / trả giá / boss / nhiệm vụ: đáp theo dữ liệu thật, chỉ người hỏi thấy
+        if (seller != null && BotShop.onChat(seller, pl, text, false)) {
+            return;
+        }
         Bot b = called;
         if (b == null) {
             if (!Util.isTrue(45, 100) || !(t.matches(".*\\b(hi|hello|alo|chào|chao|hế lô|helo|ae|mọi người|bot)\\b.*") || t.endsWith("?"))) {
@@ -1024,7 +1028,7 @@ public final class BotWorld {
     static String reply(String t, String name) {
         String[] r;
         if (t.contains("bot")) {
-            r = new String[]{"bot đâu mà bot", "người thật 100% nhé", "bot gì tầm này", "=))"};
+            r = new String[]{"mình là bot của server nè", "đúng rồi, mình là bot hỗ trợ", "mình là bot, cần gì cứ hỏi"}; // không giả làm người thật
         } else if (t.matches(".*\\b(hi|hello|alo|chào|chao|hế lô|helo)\\b.*")) {
             r = new String[]{"chào " + name, "hi bạn", "alo", "chào nha", "hế lô " + name};
         } else if (t.contains("bang") || t.contains("clan")) {

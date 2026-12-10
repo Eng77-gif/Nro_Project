@@ -38,19 +38,25 @@ public class BotTrade {
     private final Map<Long, Long> nextBuy = new HashMap<>();
 
     // ------------------------------------------------------------------ giá
-    /** Giá 1 món (thỏi vàng): theo giá thấp nhất người khác đang bán trên ký gửi, chưa ai bán thì theo bảng giá mặc định. */
+    /** Giá 1 món (thỏi vàng): theo trung vị giá người chơi đang bán trên ký gửi, chưa ai bán thì theo bảng giá mặc định. */
     double unitPrice(Item it) {
-        double best = -1;
+        java.util.Set<Long> bots = new java.util.HashSet<>();
+        for (Bot b : BotWorld.gI().bots()) {
+            bots.add(b.id);
+        }
+        List<Double> u = new ArrayList<>();
         for (ConsignItem c : new ArrayList<>(ConsignShopManager.gI().listItem)) {
-            if (c != null && !c.isBuy && c.itemId == it.template.id && c.goldSell > 0 && c.quantity > 0) {
-                double u = (double) c.goldSell / c.quantity;
-                if (best < 0 || u < best) {
-                    best = u;
-                }
+            if (c != null && !c.isBuy && c.itemId == it.template.id && c.goldSell > 0 && c.quantity > 0 && !bots.contains((long) c.player_sell)) {
+                u.add((double) c.goldSell / c.quantity);
             }
         }
         double base = basePrice(it);
-        return best > 0 ? Math.max(base * 0.5, Math.min(best, base * 2)) : base; // giá chợ trong khoảng 0.5x - 2x giá thường, người chơi không ép giá được
+        if (u.isEmpty()) {
+            return base;
+        }
+        java.util.Collections.sort(u);
+        double mid = u.size() % 2 == 1 ? u.get(u.size() / 2) : (u.get(u.size() / 2 - 1) + u.get(u.size() / 2)) / 2;
+        return Math.max(base * 0.5, Math.min(mid, base * 2)); // trung vị tin người chơi (bỏ tin của bot): 1 tin rẻ không kéo giá; trong khoảng 0.5x - 2x giá thường
     }
 
     static double basePrice(Item it) {
@@ -81,6 +87,12 @@ public class BotTrade {
             return false; // không thể giao dịch
         }
         return ConsignShopService.gI().itemCanConsign(it);
+    }
+
+    /** Món chỉ ký gửi bằng ngọc (theo luật ConsignShopService.KiGui). */
+    static boolean ngocOnly(Item it) {
+        int tid = it.template.id;
+        return it.getOptionById(87) != null || (tid >= 702 && tid <= 708) || tid == 1377 || tid == 1366;
     }
 
     private static int thoiVang(Player b) {
@@ -127,7 +139,7 @@ public class BotTrade {
         }
         List<Integer> idx = new ArrayList<>();
         for (int i = 0; i < b.inventory.itemsBag.size(); i++) {
-            if (tradeable(b.inventory.itemsBag.get(i))) {
+            if (tradeable(b.inventory.itemsBag.get(i)) && !ngocOnly(b.inventory.itemsBag.get(i))) { // giá bot tính bằng thỏi: bỏ món chỉ ký gửi bằng ngọc
                 idx.add(i);
             }
         }
@@ -138,9 +150,11 @@ public class BotTrade {
         Item it = b.inventory.itemsBag.get(i);
         int qty = it.quantity > 1 ? Util.nextInt(1, Math.min(it.quantity, 99)) : 1;
         int price = (int) Math.max(1, Math.min(2_000_000_000L, Math.round(unitPrice(it) * qty * (0.9 + rnd.nextDouble() * 0.3))));
+        String name = it.template.name;
         ConsignShopService.gI().KiGui(b, i, price, (byte) 0, qty);
-        if (mine == 0 && Util.isTrue(30, 100)) {
-            Service.gI().chat(b, "vừa ký gửi " + it.template.name + ", ae ghé mua nhé");
+        long after = ConsignShopManager.gI().listItem.stream().filter(c -> c != null && !c.isBuy && c.player_sell == b.id).count();
+        if (after > mine && mine == 0 && Util.isTrue(30, 100)) { // chỉ rao khi chợ đã nhận tin
+            Service.gI().chat(b, "vừa ký gửi " + name + ", ae ghé mua nhé");
         }
     }
 
@@ -151,15 +165,19 @@ public class BotTrade {
         }
         int tv = thoiVang(b);
         ConsignItem pick = null;
+        double bestProfit = 0;
         for (ConsignItem c : new ArrayList<>(ConsignShopManager.gI().listItem)) {
             if (c == null || c.isBuy || c.player_sell == b.id || c.goldSell <= 0 || c.goldSell > tv / 2 || c.quantity <= 0) {
                 continue;
             }
             Item tmp = nro.models.services.ItemService.gI().createNewItem((short) c.itemId);
             tmp.itemOptions.addAll(c.options);
-            if ((double) c.goldSell / c.quantity < basePrice(tmp) * 0.7) {
+            double base = basePrice(tmp);
+            // lãi dự kiến khi bán lại theo giá thường: trừ 1 thỏi phí đăng + 10% phí nhận tiền (ConsignShopService)
+            double profit = base * c.quantity * 0.9 - 1 - c.goldSell;
+            if ((double) c.goldSell / c.quantity < base * 0.7 && profit > bestProfit) {
                 pick = c;
-                break;
+                bestProfit = profit;
             }
         }
         if (pick != null) {
@@ -174,18 +192,26 @@ public class BotTrade {
             Service.gI().chat(bot, "mình không giao dịch đâu");
             return;
         }
-        if (bot.isDie() || BotClan.inDungeon(bot) || nro.models.services_func.TransactionService.gI().check(bot) || !Util.isTrue(85, 100)) {
+        boolean booked = BotShop.deal(bot, pl) != null; // đã hẹn đúng khách này: không từ chối ngẫu nhiên
+        if (bot.isDie() || BotClan.inDungeon(bot) || nro.models.services_func.TransactionService.gI().check(bot) || (!booked && !Util.isTrue(85, 100))) {
             Service.gI().chat(bot, "đang bận, lát nhé");
             return;
         }
         Trade t = new Trade(pl, bot);
         t.openTabTrade();
-        Service.gI().chat(bot, "đưa đồ thì mình trả vàng, đưa vàng thì mình bán đồ");
+        Service.gI().chat(bot, booked ? "mời bạn đặt theo đơn đã chốt nhé" : "đưa đồ thì mình trả vàng, đưa vàng thì mình bán đồ");
     }
 
     /** Người chơi khoá giao dịch: bot ra giá rồi khoá và đồng ý; không hợp lý thì huỷ. */
-    public void onPlayerLock(Trade t, Bot bot, List<Item> theirItems, int theirGold) {
+    public void onPlayerLock(Trade t, Player pl, Bot bot, List<Item> theirItems, int theirGold) {
         try {
+            if (!theirItems.isEmpty() && theirGold > 0) {
+                decline(t, bot, "Bạn muốn mua bằng vàng hay bán đồ cho mình? Mời lại rồi đặt một bên thôi nhé.");
+                return;
+            }
+            if (BotShop.onLock(t, pl, bot, theirItems, theirGold)) {
+                return; // có đơn đã chốt qua chat: chỉ đặt đúng món / đúng tiền
+            }
             if (!theirItems.isEmpty()) {
                 double val = 0;
                 for (Item it : theirItems) {

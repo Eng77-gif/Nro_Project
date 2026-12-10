@@ -251,6 +251,9 @@ public class FriendAndEnemyService {
                 Player pl = online(playerId);
                 if (pl != null) {
                     Service.gI().chatPrivate(player, pl, text);
+                    if (pl instanceof nro.models.Bot.Bot && ((nro.models.Bot.Bot) pl).accountBot) {
+                        nro.models.Bot.BotShop.onPrivate(player, (nro.models.Bot.Bot) pl, text); // tài khoản bot đọc tin riêng và trả lời
+                    }
                 }
             } catch (Exception e) {
             }
