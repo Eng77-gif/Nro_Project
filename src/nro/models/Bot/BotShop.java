@@ -87,9 +87,9 @@ public final class BotShop {
     private static final Map<Long, Map<Long, Conv>> CONV = new HashMap<>();
 
     // ------------------------------------------------------------------ hiểu câu
-    private static final Pattern STAR = Pattern.compile("\\b([1-7])\\s*(s|sao)\\b");
+    private static final Pattern STAR = Pattern.compile("(?:\\b|nr)([1-7])\\s*(s|sao)\\b");
     private static final Pattern BALL = Pattern.compile("ngoc|\\bnr\\b|\\bvien\\b|\\b\\d{1,3}v\\b");
-    private static final Pattern QTY1 = Pattern.compile("\\b(\\d{1,3})\\s*(v|vien|cai|mon)\\b");
+    private static final Pattern QTY1 = Pattern.compile("\\b(\\d{1,3})\\s*(v|vien|cai|mon|cuc|hot)\\b");
     private static final Pattern QTY2 = Pattern.compile("\\b(lay|mua|ban|thu|cho minh|cho)\\s+(\\d{1,3})\\b(?!\\s*(s|sao|tr|trieu|cu|k|ty|ti|m)\\b)");
     private static final Pattern QTY3 = Pattern.compile("\\bca (2|hai|3|ba|4|bon)\\b");
     private static final Pattern MONEY = Pattern.compile("\\b(\\d+(?:[.,]\\d+)?)\\s*(tr|trieu|cu|m|ty|ti|k)\\b");
@@ -111,8 +111,16 @@ public final class BotShop {
     /** Chữ thường, bỏ dấu (đ -> d), gộp khoảng trắng. */
     static String norm(String s) {
         String n = Normalizer.normalize(s == null ? "" : s.toLowerCase(), Normalizer.Form.NFD).replaceAll("\\p{M}", "").replace('đ', 'd');
-        return n.replaceAll("[^a-z0-9.,?\\s]", " ").replaceAll("\\s+", " ").trim();
+        n = n.replaceAll("[^a-z0-9.,?\\s]", " ").replaceAll("\\s+", " ").trim();
+        Matcher m = WORDNUM.matcher(n); // "ba vien", "sau sao" -> "3 vien", "6 sao"; chỉ đổi khi có đơn vị đi sau để không đụng "bay gio", "sau do"
+        StringBuilder b = new StringBuilder();
+        while (m.find()) {
+            m.appendReplacement(b, String.valueOf(1 + java.util.Arrays.asList("mot", "hai", "ba", "bon", "nam", "sau", "bay").indexOf(m.group(1))));
+        }
+        return m.appendTail(b).toString();
     }
+
+    private static final Pattern WORDNUM = Pattern.compile("\\b(mot|hai|ba|bon|nam|sau|bay)\\b(?=\\s+(v|vien|cai|mon|cuc|hot|s|sao)\\b)");
 
     static int star(String n) {
         Matcher m = STAR.matcher(n);
@@ -127,6 +135,9 @@ public final class BotShop {
         m = QTY2.matcher(n);
         if (m.find()) {
             return Integer.parseInt(m.group(2));
+        }
+        if (n.matches(".*\\bcap\\b.*")) { // "cap ngoc 7s" = 2 vien
+            return 2;
         }
         m = QTY3.matcher(n);
         if (m.find()) {
@@ -595,26 +606,32 @@ public final class BotShop {
             send(bot, pl, reply, priv, t0, g);
             return true;
         }
-        int turn = turn(bot.id, pl.id);
         BotAI.run(() -> { // nhóm B: model chạy nền, Java vẫn quyết định món / giá / kho
-            String out = reply;
-            if (out == null || asks(out)) { // luật không hiểu hoặc chỉ hỏi lại: nhờ model đọc câu
-                String canon = understand(clean);
-                String got = canon == null ? null : decide(bot.id, pl.id, canon, of(bot, pl), System.currentTimeMillis(), ch, g);
-                if (got != null && !asks(got)) {
-                    BotShopLog.add(g, ch, "model hiểu câu", 1);
-                    out = got;
-                } else if (out == null && turn(bot.id, pl.id) == turn + (canon == null ? 0 : 1)) {
-                    out = BotWorld.reply(text.toLowerCase(), pl.name); // model cũng không hiểu: đáp kiểu tán gẫu
-                }
-            } else {
-                out = reword(out);
-            }
+            String out = answerB(bot, pl, clean, reply, ch);
             if (out != null) {
                 send(bot, pl, out, priv, t0, g);
             }
         });
         return true;
+    }
+
+    /** Nhóm B: luật không hiểu hoặc chỉ hỏi lại thì model đọc câu (Java kiểm tra lại), có câu trả lời thì model viết lại cho tự nhiên. */
+    static String answerB(Bot bot, Player pl, String clean, String reply, int ch) {
+        int turn = turn(bot.id, pl.id);
+        String out = reply;
+        if (out == null || asks(out) || wordMoney(clean)) {
+            String canon = understand(clean);
+            String got = canon == null ? null : decide(bot.id, pl.id, canon, of(bot, pl), System.currentTimeMillis(), ch, "B");
+            if (got != null && !asks(got)) {
+                BotShopLog.add("B", ch, "model hiểu câu", 1);
+                return reword(got);
+            }
+            if (out == null && turn(bot.id, pl.id) == turn + (canon == null ? 0 : 1)) {
+                out = BotWorld.reply(clean.toLowerCase(), pl.name); // model cũng không hiểu: đáp kiểu tán gẫu
+            }
+            return out;
+        }
+        return reword(out);
     }
 
     static void send(Bot bot, Player pl, String reply, boolean priv) {
@@ -640,6 +657,12 @@ public final class BotShop {
     }
 
     /** Câu luật chỉ hỏi lại (chưa hiểu món / tiền). */
+    /** Giá viết bằng chữ ("hai trăm mười củ") luật không đọc được -> để model hiểu. */
+    static boolean wordMoney(String text) {
+        String n = norm(text);
+        return money(n) <= 0 && n.matches(".*\\b(tram|muoi|chuc)\\b.*");
+    }
+
     static boolean asks(String r) {
         return r.contains("mấy sao?") || r.contains("món nào?") || r.contains("món gì?") || r.contains("phải không?") || r.startsWith("Ý bạn là");
     }
@@ -721,6 +744,9 @@ public final class BotShop {
 
     /** Nhóm B: model viết lại cho tự nhiên; câu mới phải giữ đủ mọi con số và tên địa điểm, không thì dùng câu mẫu. */
     static String reword(String reply) {
+        if (nums(reply).isEmpty()) { // câu hỏi lại không có số liệu: giữ nguyên, model nhỏ hay viết thành câu vô nghĩa
+            return reply;
+        }
         try {
             String sys = "Viết lại câu của người bán trong game cho tự nhiên kiểu game thủ Việt. Giữ nguyên mọi con số, đơn vị (tr, vàng, viên, sao, giây), tên món,"
                     + " tên map, số khu. Không thêm thông tin, không emoji. 1 câu dưới 110 ký tự. Chỉ trả câu viết lại.";
@@ -731,16 +757,23 @@ public final class BotShop {
         }
     }
 
+    static java.util.List<String> nums(String t) {
+        java.util.List<String> r = new java.util.ArrayList<>();
+        Matcher m = NUMS.matcher(t);
+        while (m.find()) {
+            r.add(m.group());
+        }
+        java.util.Collections.sort(r);
+        return r;
+    }
+
     /** Câu viết lại giữ đủ số liệu của câu gốc (số, "khu N", "N sao"). */
     static boolean keepsFacts(String orig, String out) {
         if (out == null || out.length() > 140) {
             return false;
         }
-        Matcher m = NUMS.matcher(orig);
-        while (m.find()) {
-            if (!out.contains(m.group())) {
-                return false;
-            }
+        if (!nums(orig).equals(nums(out))) { // đủ số và không thêm số lạ (vd "222.3 triệu", "222.000")
+            return false;
         }
         for (String w : new String[]{"tr", "vàng", "sao", "khu", "giây", "tỷ"}) {
             if (orig.contains(w) && !out.contains(w)) {
