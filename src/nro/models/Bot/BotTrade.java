@@ -41,14 +41,15 @@ public class BotTrade {
     private final Map<Long, Long> nextBuy = new HashMap<>();
 
     // ------------------------------------------------------------------ giá
-    /** Giá 1 món (thỏi vàng): theo trung vị giá người chơi đang bán trên ký gửi, chưa ai bán thì theo bảng giá mặc định. */
+    /** Giá 1 món (quy ra thỏi vàng, 1 thỏi = GOLD_PER_TV vàng): theo trung vị giá người chơi đang bán trên ký gửi, chưa ai bán thì theo bảng giá mặc định. */
     double unitPrice(Item it) {
         double base = basePrice(it);
         double mid = median(it.template.id, false);
+        mid = mid < 0 ? mid : mid / GOLD_PER_TV; // tin vàng tính bằng vàng trong ví
         return mid < 0 ? base : Math.max(base * 0.5, Math.min(mid, base * 2)); // 1 tin rẻ không kéo giá; trong khoảng 0.5x - 2x giá thường
     }
 
-    /** Trung vị đơn giá (thỏi hoặc ngọc) của tin người chơi đang bán cùng món, bỏ tin của bot; -1 nếu chưa có tin nào. */
+    /** Trung vị đơn giá (vàng hoặc ngọc) của tin người chơi đang bán cùng món, bỏ tin của bot; -1 nếu chưa có tin nào. */
     static double median(int itemId, boolean gem) {
         java.util.Set<Long> bots = new java.util.HashSet<>();
         for (Bot b : BotWorld.gI().bots()) {
@@ -68,10 +69,10 @@ public class BotTrade {
         return u.size() % 2 == 1 ? u.get(u.size() / 2) : (u.get(u.size() / 2 - 1) + u.get(u.size() / 2)) / 2;
     }
 
-    /** Giá lô nhỏ nhất mà sau khi chợ trừ 10% (chia nguyên) vẫn thu về đủ vốn + 1 thỏi phí đăng. */
+    /** Giá lô nhỏ nhất mà sau khi chợ trừ 5% (chia nguyên) vẫn thu về đủ vốn (phí đăng trả bằng ngọc, tính riêng). */
     static int breakEven(long cost) {
-        long p = cost + 1;
-        while (p - p * 10 / 100 < cost + 1) {
+        long p = Math.max(1, (long) Math.ceil(cost * 100.0 / (100 - ConsignShopService.CUT_PERCENT)) - 2);
+        while (ConsignShopService.received((int) Math.min(p, 2_000_000_000L)) < cost && p < 2_000_000_000L) {
             p++;
         }
         return (int) Math.min(p, 2_000_000_000L);
@@ -112,9 +113,9 @@ public class BotTrade {
         return it != null && it.isNotNullItem() && it.template.id != THOI_VANG && ConsignShopService.gI().consignable(it);
     }
 
-    private static int thoiVang(Player b) {
-        Item tv = InventoryService.gI().findItemBag(b, THOI_VANG);
-        return tv == null ? 0 : tv.quantity;
+    /** Đủ ngọc làm phí đăng (ngọc hồng hoặc ngọc xanh). */
+    private static boolean feeOk(Player b) {
+        return b.inventory.ruby >= ConsignShopService.FEE || b.inventory.gem >= ConsignShopService.FEE;
     }
 
     // ------------------------------------------------------------------ ký gửi
@@ -152,8 +153,8 @@ public class BotTrade {
     /** Có việc ở chợ: tin đã bán chờ nhận tiền, hoặc tới lượt đăng / mua và đủ điều kiện làm. */
     boolean marketDue(Bot b) {
         long now = System.currentTimeMillis();
-        boolean canSell = thoiVang(b) >= 1 && b.inventory.itemsBag.stream().anyMatch(it -> consignable(it) && free(b, it) > 0);
-        boolean canBuy = b.nPoint.power >= 17_000_000_000L && thoiVang(b) >= 2 && InventoryService.gI().getCountEmptyBag(b) > 2;
+        boolean canSell = feeOk(b) && b.inventory.itemsBag.stream().anyMatch(it -> consignable(it) && free(b, it) > 0);
+        boolean canBuy = b.nPoint.power >= 17_000_000_000L && b.inventory.gold >= 2_000_000 && InventoryService.gI().getCountEmptyBag(b) > 2;
         return (canSell && now >= nextSell.getOrDefault(b.id, Long.MAX_VALUE)) || (canBuy && now >= nextBuy.getOrDefault(b.id, Long.MAX_VALUE))
                 || ConsignShopManager.gI().listItem.stream().anyMatch(c -> c != null && c.isBuy && c.player_sell == b.id); // chỉ đi khi làm được việc: không thỏi phí đăng thì khỏi ra chợ
     }
@@ -177,10 +178,10 @@ public class BotTrade {
         for (ConsignItem c : new ArrayList<>(ConsignShopManager.gI().listItem)) {
             if (c != null && c.isBuy && c.player_sell == b.id) {
                 boolean gem = c.gemSell > 0;
-                long before = gem ? b.inventory.gem : thoiVang(b);
+                long before = gem ? b.inventory.ruby : b.inventory.gold; // tin ngọc: nhận ngọc hồng
                 ConsignShopService.gI().claimOrDel(b, (byte) 2, c.id);
                 if (!ConsignShopManager.gI().listItem.contains(c)) { // còn trong chợ = chưa nhận được (túi đầy), lần sau thử lại
-                    BotShopLog.consignSold(b.id, c.id, c.itemId, c.quantity, (gem ? b.inventory.gem : thoiVang(b)) - before, gem);
+                    BotShopLog.consignSold(b.id, c.id, c.itemId, c.quantity, (gem ? b.inventory.ruby : b.inventory.gold) - before, gem);
                 }
             }
         }
@@ -193,7 +194,7 @@ public class BotTrade {
 
     /** Giá cả lô theo loại tiền chợ bắt buộc; -1 nếu chưa có cơ sở giá (món bán bằng ngọc mà chưa người chơi nào treo). */
     int lotPrice(Bot b, Item it, int qty, boolean gem) {
-        double unit = gem ? median(it.template.id, true) : unitPrice(it);
+        double unit = gem ? median(it.template.id, true) : unitPrice(it) * GOLD_PER_TV; // vàng / món hoặc ngọc / món
         if (unit <= 0) {
             return -1;
         }
@@ -204,7 +205,7 @@ public class BotTrade {
 
     private void sell(Bot b) {
         long mine = ConsignShopManager.gI().listItem.stream().filter(c -> c != null && !c.isBuy && c.player_sell == b.id).count();
-        if (mine >= MAX_LISTING || thoiVang(b) < 1) {
+        if (mine >= MAX_LISTING || !feeOk(b)) {
             return;
         }
         java.util.Set<Long> bots = botIds();
@@ -252,23 +253,23 @@ public class BotTrade {
         }
     }
 
-    /** Săn đồ ký gửi rẻ (dưới 70% giá thường) như người chơi buôn đồ, cần đủ sức mạnh và thỏi vàng như người chơi. */
+    /** Săn đồ ký gửi rẻ (dưới 70% giá thường) bằng vàng trong ví như người chơi buôn đồ, cần đủ sức mạnh như người chơi. */
     private void buy(Bot b) {
         if (b.nPoint.power < 17_000_000_000L || InventoryService.gI().getCountEmptyBag(b) <= 2) {
             return;
         }
-        int tv = thoiVang(b);
+        long budget = b.inventory.gold / 2; // mỗi lô tối đa nửa số vàng đang có
         ConsignItem pick = null;
         double bestProfit = 0;
         for (ConsignItem c : new ArrayList<>(ConsignShopManager.gI().listItem)) {
-            if (c == null || c.isBuy || c.player_sell == b.id || c.goldSell <= 0 || c.goldSell > tv / 2 || c.quantity <= 0) {
+            if (c == null || c.isBuy || c.player_sell == b.id || c.goldSell <= 0 || c.goldSell > budget || c.quantity <= 0) {
                 continue;
             }
             Item tmp = nro.models.services.ItemService.gI().createNewItem((short) c.itemId);
             tmp.itemOptions.addAll(c.options);
-            double base = basePrice(tmp);
-            // lãi dự kiến khi bán lại theo giá thường: trừ 1 thỏi phí đăng + 10% phí nhận tiền (ConsignShopService)
-            double profit = base * c.quantity * 0.9 - 1 - c.goldSell;
+            double base = basePrice(tmp) * GOLD_PER_TV; // vàng / món
+            // lãi dự kiến khi bán lại theo giá thường: chợ giữ 5% khi nhận tiền (phí đăng 1 ngọc tính riêng)
+            double profit = base * c.quantity * (100 - ConsignShopService.CUT_PERCENT) / 100.0 - c.goldSell;
             profit *= 1 + Math.min(BotShopLog.demand(c.itemId), 10) / 5.0; // món nhiều người hỏi lúc hết hàng: ưu tiên nhập lại
             if ((double) c.goldSell / c.quantity < base * 0.7 && profit > bestProfit) {
                 pick = c;
@@ -276,11 +277,11 @@ public class BotTrade {
             }
         }
         if (pick != null) {
-            int before = thoiVang(b);
+            long before = b.inventory.gold;
             b.kyGuiEvent = ConsignShopService.eventMarket(pick.itemId);
             ConsignShopService.gI().buyItem(b, pick.id);
-            if (thoiVang(b) < before) {
-                BotShopLog.consignBought(b.id, pick.itemId, pick.quantity, before - thoiVang(b));
+            if (b.inventory.gold < before) {
+                BotShopLog.consignBought(b.id, pick.itemId, pick.quantity, before - b.inventory.gold);
             }
         }
     }

@@ -61,7 +61,7 @@ public final class BotShop {
     record Lot(int id, int itemId, String name, int qty, int gold, int gem, String place, boolean sold) {
 
         String line() {
-            return place + ". Mình đang treo lô " + qty + " " + name + ", cả lô " + (gold > 0 ? gold + " thỏi vàng" : gem + " ngọc xanh") + ".";
+            return place + ". Mình đang treo lô " + qty + " " + name + ", cả lô " + (gold > 0 ? fmt(gold) + " vàng" : gem + " ngọc xanh") + ".";
         }
     }
 

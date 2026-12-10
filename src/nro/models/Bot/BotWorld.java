@@ -1112,6 +1112,9 @@ public final class BotWorld {
         if ((allow(b, "train") || allow(b, "quest")) && petWeak(b) && Util.isTrue(80, 100) && upDe(b)) {
             return; // đệ còn yếu (mới săn được): đưa đệ về map vừa sức đệ, bot đứng yên cho đệ đánh lên sức mạnh
         }
+        if (b.accountBot && allow(b, "trade") && BotTrade.gI().marketDue(b) && Util.isTrue(50, 100) && goMarket(b)) {
+            return; // có tin đã bán chờ nhận tiền / tới lượt đăng, mua: ghé Siêu thị (3 - 10 phút tới lần chọn việc sau) rồi làm tiếp nhiệm vụ / luyện tập
+        }
         if (allow(b, "quest") && b.accountBot && b.playerTask != null && b.playerTask.taskMain != null
                 && (b.playerTask.taskMain.id <= 10 || BotQuest.gI().pending(b) || !allowAction(b, BotBrain.TRAIN))) {
             if (!"Làm nhiệm vụ".equals(b.activity)) {
@@ -1159,10 +1162,6 @@ public final class BotWorld {
         if (a == BotBrain.TRAIN && allow(b, "upvang") && b.accountBot && b.inventory.gold < 2_000_000_000L && Util.isTrue(35, 100) && upVang(b)) {
             BotBrain.begin(b, a);
             return; // thiếu vàng: đi úp vàng ở Ngục tù may mắn (Phiếu sao vàng may mắn)
-        }
-        if (a == BotBrain.TRAIN && b.accountBot && allow(b, "trade") && BotTrade.gI().marketDue(b) && Util.isTrue(50, 100) && goMarket(b)) {
-            BotBrain.begin(b, a);
-            return; // có tin đã bán chờ nhận tiền / tới lượt đăng, mua: ra Siêu thị đứng cạnh NPC ký gửi như người chơi
         }
         startAction(b, a);
     }

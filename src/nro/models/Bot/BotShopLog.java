@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import nro.models.data.LocalManager;
 import nro.models.utils.Logger;
+import nro.models.utils.Util;
 
 /**
  * Sổ buôn bán của tài khoản bot (kho thật, không tính bot giả lập BotGiaoDich / BotWorld.consign): theo nhóm A (luật + câu mẫu)
@@ -76,7 +77,7 @@ public final class BotShopLog {
         note("bán " + qty + " món " + item + " giá " + gold);
     }
 
-    private static final Map<Long, long[]> TV_COST = new java.util.HashMap<>(); // botId * 10000 + món -> {số lượng, tổng thỏi}
+    private static final Map<Long, long[]> TV_COST = new java.util.HashMap<>(); // botId * 10000 + món -> {số lượng, tổng vàng}
     private static final Map<Integer, Long> LOT_AT = new java.util.HashMap<>(); // mã tin ký gửi của bot -> lúc đăng
     private static final TreeMap<Long, Long> SOLD = new TreeMap<>(); // lúc bot nhận tiền -> thời gian từ lúc đăng (ms)
     private static final Map<Integer, java.util.Set<Long>> WANT = new java.util.HashMap<>(); // món -> người chơi hỏi lúc hết hàng (từ lần khởi động)
@@ -101,24 +102,24 @@ public final class BotShopLog {
         dirty = true;
     }
 
-    /** Bot mua lô ở chợ bằng thỏi: ghi giá vốn theo thỏi (không trộn với vàng của giao dịch tay). */
-    static synchronized void consignBought(long botId, int item, int qty, int thoi) {
+    /** Bot mua lô ở chợ bằng vàng: ghi giá vốn riêng cho hàng ký gửi (không trộn với giá vốn giao dịch tay). */
+    static synchronized void consignBought(long botId, int item, int qty, long thoi) {
         long[] c = TV_COST.computeIfAbsent(botId * 10000 + item, k -> new long[2]);
         c[0] += qty;
         c[1] += thoi;
-        consign("thỏi mua", thoi);
-        note("chợ: mua " + qty + " món " + item + " giá " + thoi + " thỏi");
+        consign("vàng mua", thoi);
+        note("chợ: mua " + qty + " món " + item + " giá " + Util.numberToMoney(thoi) + " vàng");
     }
 
-    /** Giá vốn (thỏi) của qty món, -1 nếu chưa rõ. */
+    /** Giá vốn (vàng) của qty món, -1 nếu chưa rõ. */
     static synchronized long consignCost(long botId, int item, int qty) {
         long[] c = TV_COST.get(botId * 10000 + item);
         return c == null || c[0] < qty ? -1 : (long) Math.ceil((double) c[1] * qty / c[0]);
     }
 
-    /** Lô ký gửi đã bán và bot đã nhận tiền: ghi riêng từng loại tiền; lô thỏi rõ giá vốn thì tính lãi sau phí đăng 1 thỏi. */
+    /** Lô ký gửi đã bán và bot đã nhận tiền: tin vàng nhận vàng, tin ngọc nhận ngọc hồng (ghi riêng); lô vàng rõ giá vốn thì tính lãi sau 5% chợ giữ. */
     static synchronized void consignSold(long botId, int lotId, int item, int qty, long got, boolean gem) {
-        consign(gem ? "ngọc nhận" : "thỏi nhận", got);
+        consign(gem ? "ngọc hồng nhận" : "vàng nhận", got);
         Long at = LOT_AT.remove(lotId);
         long now = System.currentTimeMillis();
         if (at != null) {
@@ -130,10 +131,10 @@ public final class BotShopLog {
             long[] c = TV_COST.get(botId * 10000 + item);
             c[0] -= qty;
             c[1] -= cost;
-            consign("lãi lô", got - 1 - cost);
+            consign("lãi lô", got - cost);
             consign("lô rõ giá vốn", 1);
         }
-        note("chợ: bán " + qty + " món " + item + ", nhận " + got + (gem ? " ngọc" : " thỏi") + (cost >= 0 ? ", lãi " + (got - 1 - cost) + " thỏi" : ""));
+        note("chợ: bán " + qty + " món " + item + ", nhận " + (gem ? got + " ngọc hồng" : Util.numberToMoney(got) + " vàng") + (cost >= 0 ? ", lãi " + Util.numberToMoney(got - cost) + " vàng" : ""));
     }
 
     /** Ký gửi (thỏi vàng): phí đăng, thỏi thực nhận khi đồ bán được. */
@@ -190,13 +191,14 @@ public final class BotShopLog {
                 why.merge(e.getKey().substring(i + 5), e.getValue(), Long::sum);
             }
         }
-        long fee = N.getOrDefault("ký gửi|phí đăng", 0L), got = N.getOrDefault("ký gửi|thỏi nhận", 0L);
+        long fee = N.getOrDefault("ký gửi|phí đăng", 0L), got = N.getOrDefault("ký gửi|vàng nhận", 0L);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("lines", lines);
         out.put("cancel", why);
         out.put("consign", "Ký gửi: " + N.getOrDefault("ký gửi|tin đăng", 0L) + " tin (bị từ chối " + N.getOrDefault("ký gửi|bị từ chối", 0L) + "), phí đăng " + fee
-                + " thỏi, thực nhận " + got + " thỏi và " + N.getOrDefault("ký gửi|ngọc nhận", 0L) + " ngọc (tính riêng, không quy đổi), mua vào " + N.getOrDefault("ký gửi|thỏi mua", 0L)
-                + " thỏi; lãi sau phí " + N.getOrDefault("ký gửi|lãi lô", 0L) + " thỏi trên " + N.getOrDefault("ký gửi|lô rõ giá vốn", 0L) + " lô rõ giá vốn\n" + market());
+                + " ngọc, thực nhận " + Util.numberToMoney(got) + " vàng và " + N.getOrDefault("ký gửi|ngọc hồng nhận", 0L) + " ngọc hồng (tính riêng, không quy đổi), mua vào "
+                + Util.numberToMoney(N.getOrDefault("ký gửi|vàng mua", 0L)) + " vàng; lãi sau 5% chợ giữ " + Util.numberToMoney(N.getOrDefault("ký gửi|lãi lô", 0L)) + " vàng trên "
+                + N.getOrDefault("ký gửi|lô rõ giá vốn", 0L) + " lô rõ giá vốn\n" + market());
         out.put("recent", new ArrayList<>(RECENT));
         out.put("note", "Nhóm B chỉ chạy khi bật AI chat; tắt AI thì mọi bot dùng nhóm A. So sánh trên cùng kho, giá, luật giao dịch và khung giờ.");
         return out;
@@ -251,7 +253,7 @@ public final class BotShopLog {
                     while (rs.next()) {
                         String k = rs.getString(1);
                         String[] q = k.split("\\|");
-                        if (k.startsWith("tvcost|")) {
+                        if (k.startsWith("vcost|")) {
                             TV_COST.computeIfAbsent(Long.parseLong(q[1]), x -> new long[2])[q[2].equals("q") ? 0 : 1] = rs.getLong(2);
                         } else if (k.startsWith("lotat|")) {
                             LOT_AT.put(Integer.parseInt(q[1]), rs.getLong(2));
@@ -280,8 +282,8 @@ public final class BotShopLog {
             dirty = false;
             all.putAll(N);
             for (Map.Entry<Long, long[]> e : TV_COST.entrySet()) {
-                all.put("tvcost|" + e.getKey() + "|q", e.getValue()[0]);
-                all.put("tvcost|" + e.getKey() + "|g", e.getValue()[1]);
+                all.put("vcost|" + e.getKey() + "|q", e.getValue()[0]);
+                all.put("vcost|" + e.getKey() + "|g", e.getValue()[1]);
             }
             for (Map.Entry<Integer, Long> e : LOT_AT.entrySet()) {
                 all.put("lotat|" + e.getKey(), e.getValue());
@@ -299,7 +301,7 @@ public final class BotShopLog {
                 java.sql.PreparedStatement ps = con.prepareStatement("replace into bot_shop_stat (k, v) values (?, ?)")) {
             con.setAutoCommit(false); // xoá + ghi lại trong 1 giao dịch: lỗi giữa chừng không mất số cũ
             try (java.sql.Statement st = con.createStatement()) { // giá vốn / tin / lô bán đã dùng hết thì xoá khỏi bảng, không nạp lại khi khởi động
-                st.executeUpdate("delete from bot_shop_stat where k like 'tvcost|%' or k like 'lotat|%' or k like 'sold|%'");
+                st.executeUpdate("delete from bot_shop_stat where k like 'tvcost|%' or k like 'vcost|%' or k like 'lotat|%' or k like 'sold|%'");
             }
             for (Map.Entry<String, Long> e : all.entrySet()) {
                 ps.setString(1, e.getKey());

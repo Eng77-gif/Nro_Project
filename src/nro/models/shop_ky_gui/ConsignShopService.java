@@ -87,17 +87,12 @@ public class ConsignShopService {
         return false;
     }
 
-    private boolean SubThoiVang(Player pl, int quatity) {
-        if (quatity <= 0) {
-            return false;
-        }
-        for (Item item : pl.inventory.itemsBag) {
-            if (item.isNotNullItem() && item.template.id == 457 && item.quantity >= quatity) {
-                nro.models.services.InventoryService.gI().subQuantityItemsBag(pl, item, quatity);
-                return true;
-            }
-        }
-        return false;
+    /** Phí đăng mỗi tin (ngọc hồng, thiếu thì ngọc xanh) và phần chợ giữ lại khi người bán nhận tiền. */
+    public static final int FEE = 1, CUT_PERCENT = 5;
+
+    /** Số người bán thực nhận khi tin bán được price (vàng hoặc ngọc). */
+    public static long received(int price) {
+        return price - (long) price * CUT_PERCENT / 100;
     }
 
     public synchronized void buyItem(Player pl, int id) {
@@ -121,15 +116,15 @@ public class ConsignShopService {
             return;
         }
         boolean isBuy = false;
-        if (it.goldSell > 0) {
-            // Người bán nhận thỏi vàng (457) khi rút tiền, nên người mua cũng phải trả bằng thỏi vàng
-            if (SubThoiVang(pl, it.goldSell)) {
+        if (it.goldSell > 0) { // tin vàng: trả bằng vàng trong ví
+            if (pl.inventory.gold >= it.goldSell) {
+                pl.inventory.gold -= it.goldSell;
                 isBuy = true;
             } else {
-                Service.gI().sendThongBao(pl, "Bạn không đủ thỏi vàng để mua vật phẩm");
+                Service.gI().sendThongBao(pl, "Bạn không đủ vàng để mua vật phẩm");
                 isBuy = false;
             }
-        } else if (it.gemSell > 0) {
+        } else if (it.gemSell > 0) { // tin ngọc: chỉ trả bằng ngọc xanh
             if (pl.inventory.gem >= it.gemSell) {
                 pl.inventory.gem -= it.gemSell;
                 isBuy = true;
@@ -284,21 +279,13 @@ public class ConsignShopService {
                     openShopKyGui(pl);
                     return;
                 }
-                if (it.goldSell > 0 && InventoryService.gI().getCountEmptyBag(pl) <= 0
-                        && InventoryService.gI().findItemBag(pl, 457) == null) {
-                    Service.gI().sendThongBao(pl, "Hành trang không còn chỗ trống");
-                    return;
-                }
                 if (!ConsignShopManager.gI().listItem.remove(it)) {
                     return;
                 }
-                if (it.goldSell > 0) {
-                    Item tvAdd = ItemService.gI().createNewItem((short) 457);
-                    tvAdd.quantity = it.goldSell - it.goldSell * 10 / 100;
-                    InventoryService.gI().addItemBag(pl, tvAdd);
-                    InventoryService.gI().sendItemBags(pl);
-                } else if (it.gemSell > 0) {
-                    pl.inventory.gem += it.gemSell - it.gemSell * 10L / 100;
+                if (it.goldSell > 0) { // tin vàng: nhận vàng vào ví, trừ 5%
+                    pl.inventory.addGold(received(it.goldSell));
+                } else if (it.gemSell > 0) { // tin ngọc: người mua trả ngọc xanh, người bán nhận ngọc hồng, trừ 5%
+                    pl.inventory.ruby += received(it.gemSell);
                 }
                 {
                     Service.gI().sendMoney(pl);
@@ -332,7 +319,7 @@ public class ConsignShopService {
         return nro.models.services.SeasonEventService.gI().isEventMaterial(itemId) || EVENT_CONSIGN.contains(itemId);
     }
 
-    /** Tiền bắt buộc khi ký gửi: 0 = thỏi vàng, 1 = ngọc xanh, -1 = người bán chọn. */
+    /** Tiền bắt buộc khi ký gửi: 0 = vàng, 1 = ngọc, -1 = người bán chọn. */
     public static int moneyFor(Item it) {
         int tid = it.template.id;
         if (KY_GUI_VANG.contains(tid)) { // King Furry: Kẹo bàn tay, đồ làm thiệp 20/11
@@ -501,15 +488,13 @@ public class ConsignShopService {
             if (moneyType != 0 && moneyType != 1) {
                 return fail(pl, "Có lỗi xảy ra");
             }
-            if (!SubThoiVang(pl, 1)) {
-                Service.gI().sendThongBao(pl, "Bạn cần có ít nhất 1 thỏi vàng để làm phí đăng bán");
-                return new Posted(null, "thiếu thỏi vàng phí đăng");
-            }
-            if (!pl.inventory.itemsBag.contains(itemBag)) {
-                // stack thỏi vàng vừa bị trừ phí chính là vật phẩm đem gửi
-                InventoryService.gI().sendItemBags(pl);
-                openShopKyGui(pl);
-                return new Posted(null, "món đem gửi là thỏi vàng phí đăng");
+            if (pl.inventory.ruby >= FEE) { // phí đăng: trừ ngọc hồng trước, không có thì trừ ngọc xanh
+                pl.inventory.ruby -= FEE;
+            } else if (pl.inventory.gem >= FEE) {
+                pl.inventory.gem -= FEE;
+            } else {
+                Service.gI().sendThongBao(pl, "Bạn cần có ít nhất " + FEE + " ngọc (hồng hoặc xanh) để làm phí đăng bán");
+                return new Posted(null, "thiếu ngọc phí đăng");
             }
             if (quantity > itemBag.quantity) {
                 quantity = itemBag.quantity;
