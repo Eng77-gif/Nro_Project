@@ -124,16 +124,18 @@ public class BotTrade {
             if (b.zone == null || b.isDie() || BotClan.inDungeon(b) || nro.models.services_func.TransactionService.gI().check(b)) {
                 continue; // đang giao dịch: không động vào hành trang (tránh nhân bản đồ)
             }
+            nextSell.computeIfAbsent(b.id, k -> now + Util.nextInt(60, 600) * 1000L); // hẹn lượt đầu cả khi chưa ở chợ, để marketDue biết lúc cần ra chợ
+            nextBuy.computeIfAbsent(b.id, k -> now + Util.nextInt(120, 900) * 1000L);
             if (!atMarket(b) && b.canGo(MAP_SIEU_THI)) {
                 continue; // mua bán / nhận tiền như người chơi: phải đứng ở Siêu thị (BotWorld.goMarket đưa bot tới khi có việc)
             }
             try {
                 claim(b);
-                if (now >= nextSell.computeIfAbsent(b.id, k -> now + Util.nextInt(60, 600) * 1000L)) {
+                if (now >= nextSell.get(b.id)) {
                     nextSell.put(b.id, now + Util.nextInt(8, 20) * 60_000L);
                     sell(b);
                 }
-                if (now >= nextBuy.computeIfAbsent(b.id, k -> now + Util.nextInt(120, 900) * 1000L)) {
+                if (now >= nextBuy.get(b.id)) {
                     nextBuy.put(b.id, now + Util.nextInt(10, 30) * 60_000L);
                     buy(b);
                 }
