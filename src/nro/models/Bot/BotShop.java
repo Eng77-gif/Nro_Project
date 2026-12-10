@@ -95,7 +95,7 @@ public final class BotShop {
     private static final Pattern MONEY = Pattern.compile("\\b(\\d+(?:[.,]\\d+)?)\\s*(tr|trieu|cu|m|ty|ti|k)\\b");
     private static final Pattern BARE = Pattern.compile("(?<!khu |nv |lay |mua |ban |thu )\\b(\\d{2,4})\\b(?!\\s*(s|sao|v|vien|cai|mon|tr|trieu|cu|m|ty|ti|k)\\b)(?![.,]\\d)");
     private static final Pattern BOT_Q = Pattern.compile("\\b(la|phai|co phai) bot\\b|\\bbot (a|ha|ak|k|ko|khong|hk)\\b");
-    private static final Pattern CANCEL = Pattern.compile("\\b(k|ko|khong|hong|hok) (mua|lay|can) nua\\b|\\bthoi (k|ko|khong) (mua|lay)\\b|^huy\\b|\\bhuy (don|giu|giao dich)\\b|\\bthoi khoi\\b|^thoi$");
+    private static final Pattern CANCEL = Pattern.compile("\\b(k|ko|khong|hong|hok) (mua|lay|can) nua\\b|\\bthoi (k|ko|khong) (mua|lay)\\b|^huy\\b|\\bhuy (don|giu|giao dich)\\b|\\bthoi khoi\\b|^thoi$|\\bthoi (de|hen) (mai|sau|bua khac)\\b|\\bde (mai|hom khac|bua khac) (mua|lay)\\b");
     private static final Pattern SELLS = Pattern.compile("\\b(minh|toi|em|tao|t) (dang |muon |can )?ban\\b|\\bthu (mua )?(k|ko|khong|hong)\\b|^thu\\b|\\bthu (\\d|mot|hai|ba)\\b|\\bban (lai )?cho (ban|shop|cau|ong)\\b");
     private static final Pattern CONFIRM = Pattern.compile("\\bchot\\b|\\bok lay\\b|\\blay luon\\b|\\bdong y\\b|\\bdeal\\b|^(ok|oke|okay)\\b");
     private static final Pattern YES = Pattern.compile("^(dung|phai|u|uh|uk|um|ok|oke|okay|chuan|vang|da|yes|y|chot)\\b");
