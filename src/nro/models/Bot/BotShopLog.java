@@ -76,8 +76,30 @@ public final class BotShopLog {
         note("bán " + qty + " món " + item + " giá " + gold);
     }
 
-    // shortcut: giá vốn món mua ở chợ chỉ giữ trong bộ nhớ, khởi động lại thì lô cũ thành "chưa rõ giá vốn"; lưu bảng nếu cần lãi lô qua nhiều ngày
     private static final Map<Long, long[]> TV_COST = new java.util.HashMap<>(); // botId * 10000 + món -> {số lượng, tổng thỏi}
+    private static final Map<Integer, Long> LOT_AT = new java.util.HashMap<>(); // mã tin ký gửi của bot -> lúc đăng
+    private static final TreeMap<Long, Long> SOLD = new TreeMap<>(); // lúc bot nhận tiền -> thời gian từ lúc đăng (ms)
+    private static final Map<Integer, java.util.Set<Long>> WANT = new java.util.HashMap<>(); // món -> người chơi hỏi lúc hết hàng (từ lần khởi động)
+    private static final long WEEK = 7 * 86_400_000L;
+
+    /** Khách hỏi mua món bot đang hết: đếm mỗi người 1 lần. */
+    static synchronized void wanted(int item, long plId) {
+        if (WANT.computeIfAbsent(item, k -> new java.util.HashSet<>()).add(plId)) {
+            N.merge("cần|" + item, 1L, Long::sum);
+            dirty = true;
+        }
+    }
+
+    /** Số người khác nhau đã hỏi món này lúc bot hết hàng. */
+    static synchronized long demand(int item) {
+        return N.getOrDefault("cần|" + item, 0L);
+    }
+
+    /** Chợ vừa nhận tin của bot: ghi lúc đăng để đo thời gian bán. */
+    static synchronized void posted(int lotId, long now) {
+        LOT_AT.put(lotId, now);
+        dirty = true;
+    }
 
     /** Bot mua lô ở chợ bằng thỏi: ghi giá vốn theo thỏi (không trộn với vàng của giao dịch tay). */
     static synchronized void consignBought(long botId, int item, int qty, int thoi) {
@@ -95,8 +117,14 @@ public final class BotShopLog {
     }
 
     /** Lô ký gửi đã bán và bot đã nhận tiền: ghi riêng từng loại tiền; lô thỏi rõ giá vốn thì tính lãi sau phí đăng 1 thỏi. */
-    static synchronized void consignSold(long botId, int item, int qty, long got, boolean gem) {
+    static synchronized void consignSold(long botId, int lotId, int item, int qty, long got, boolean gem) {
         consign(gem ? "ngọc nhận" : "thỏi nhận", got);
+        Long at = LOT_AT.remove(lotId);
+        long now = System.currentTimeMillis();
+        if (at != null) {
+            SOLD.put(SOLD.containsKey(now) ? now + 1 : now, now - at);
+            SOLD.headMap(now - WEEK).clear();
+        }
         long cost = gem ? -1 : consignCost(botId, item, qty);
         if (cost >= 0) {
             long[] c = TV_COST.get(botId * 10000 + item);
@@ -168,10 +196,27 @@ public final class BotShopLog {
         out.put("cancel", why);
         out.put("consign", "Ký gửi: " + N.getOrDefault("ký gửi|tin đăng", 0L) + " tin (bị từ chối " + N.getOrDefault("ký gửi|bị từ chối", 0L) + "), phí đăng " + fee
                 + " thỏi, thực nhận " + got + " thỏi và " + N.getOrDefault("ký gửi|ngọc nhận", 0L) + " ngọc (tính riêng, không quy đổi), mua vào " + N.getOrDefault("ký gửi|thỏi mua", 0L)
-                + " thỏi; lãi sau phí " + N.getOrDefault("ký gửi|lãi lô", 0L) + " thỏi trên " + N.getOrDefault("ký gửi|lô rõ giá vốn", 0L) + " lô rõ giá vốn");
+                + " thỏi; lãi sau phí " + N.getOrDefault("ký gửi|lãi lô", 0L) + " thỏi trên " + N.getOrDefault("ký gửi|lô rõ giá vốn", 0L) + " lô rõ giá vốn\n" + market());
         out.put("recent", new ArrayList<>(RECENT));
         out.put("note", "Nhóm B chỉ chạy khi bật AI chat; tắt AI thì mọi bot dùng nhóm A. So sánh trên cùng kho, giá, luật giao dịch và khung giờ.");
         return out;
+    }
+
+    /** Lô bán trong 24 giờ, thời gian bán trung vị, tin đã bán chờ nhận tiền, món khách hỏi lúc hết hàng. */
+    private static String market() {
+        long now = System.currentTimeMillis();
+        List<Long> d = new ArrayList<>(SOLD.tailMap(now - 86_400_000L).values());
+        java.util.Collections.sort(d);
+        java.util.Set<Long> bots = new java.util.HashSet<>();
+        for (Bot b : BotWorld.gI().bots()) {
+            bots.add(b.id);
+        }
+        long wait = nro.models.shop_ky_gui.ConsignShopManager.gI().listItem.stream().filter(c -> c != null && c.isBuy && bots.contains((long) c.player_sell)).count();
+        StringBuilder want = new StringBuilder();
+        N.entrySet().stream().filter(e -> e.getKey().startsWith("cần|")).sorted((x, y) -> Long.compare(y.getValue(), x.getValue())).limit(5)
+                .forEach(e -> want.append(want.length() == 0 ? "" : ", ").append("món ").append(e.getKey().substring(4)).append(": ").append(e.getValue()));
+        return "Chợ: bán " + d.size() + " lô trong 24 giờ" + (d.isEmpty() ? "" : ", thời gian bán trung vị " + Math.round(d.get(d.size() / 2) / 60000.0) + " phút (tính tới lúc bot nhận tiền)")
+                + "; đã bán chờ nhận tiền " + wait + " tin" + (want.length() == 0 ? "" : "; khách hỏi lúc hết hàng: " + want);
     }
 
     private static String pct(long a, long b) {
@@ -180,6 +225,10 @@ public final class BotShopLog {
 
     public static synchronized void reset() {
         N.clear();
+        TV_COST.clear();
+        LOT_AT.clear();
+        SOLD.clear();
+        WANT.clear();
         RT.clear();
         RECENT.clear();
         dirty = true;
@@ -201,7 +250,14 @@ public final class BotShopLog {
                 synchronized (BotShopLog.class) {
                     while (rs.next()) {
                         String k = rs.getString(1);
-                        if (k.startsWith("cost|")) {
+                        String[] q = k.split("\\|");
+                        if (k.startsWith("tvcost|")) {
+                            TV_COST.computeIfAbsent(Long.parseLong(q[1]), x -> new long[2])[q[2].equals("q") ? 0 : 1] = rs.getLong(2);
+                        } else if (k.startsWith("lotat|")) {
+                            LOT_AT.put(Integer.parseInt(q[1]), rs.getLong(2));
+                        } else if (k.startsWith("sold|")) {
+                            SOLD.put(Long.parseLong(q[1]), rs.getLong(2));
+                        } else if (k.startsWith("cost|")) {
                             String[] p = k.split("\\|");
                             COST.computeIfAbsent(Long.parseLong(p[1]), x -> new long[2])[p[2].equals("q") ? 0 : 1] = rs.getLong(2);
                         } else {
@@ -223,6 +279,17 @@ public final class BotShopLog {
             }
             dirty = false;
             all.putAll(N);
+            for (Map.Entry<Long, long[]> e : TV_COST.entrySet()) {
+                all.put("tvcost|" + e.getKey() + "|q", e.getValue()[0]);
+                all.put("tvcost|" + e.getKey() + "|g", e.getValue()[1]);
+            }
+            for (Map.Entry<Integer, Long> e : LOT_AT.entrySet()) {
+                all.put("lotat|" + e.getKey(), e.getValue());
+            }
+            SOLD.headMap(System.currentTimeMillis() - WEEK).clear();
+            for (Map.Entry<Long, Long> e : SOLD.entrySet()) {
+                all.put("sold|" + e.getKey(), e.getValue());
+            }
             for (Map.Entry<Long, long[]> e : COST.entrySet()) {
                 all.put("cost|" + e.getKey() + "|q", e.getValue()[0]);
                 all.put("cost|" + e.getKey() + "|g", e.getValue()[1]);
@@ -230,12 +297,17 @@ public final class BotShopLog {
         }
         try (java.sql.Connection con = LocalManager.getConnection();
                 java.sql.PreparedStatement ps = con.prepareStatement("replace into bot_shop_stat (k, v) values (?, ?)")) {
+            con.setAutoCommit(false); // xoá + ghi lại trong 1 giao dịch: lỗi giữa chừng không mất số cũ
+            try (java.sql.Statement st = con.createStatement()) { // giá vốn / tin / lô bán đã dùng hết thì xoá khỏi bảng, không nạp lại khi khởi động
+                st.executeUpdate("delete from bot_shop_stat where k like 'tvcost|%' or k like 'lotat|%' or k like 'sold|%'");
+            }
             for (Map.Entry<String, Long> e : all.entrySet()) {
                 ps.setString(1, e.getKey());
                 ps.setLong(2, e.getValue());
                 ps.addBatch();
             }
             ps.executeBatch();
+            con.commit();
         } catch (Exception e) {
             Logger.error("Bot: không lưu được bot_shop_stat: " + e.getMessage() + "\n");
         }

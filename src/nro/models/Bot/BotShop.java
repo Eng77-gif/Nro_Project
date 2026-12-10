@@ -471,6 +471,7 @@ public final class BotShop {
         int stock = stock(botId, plId, item, s.bag(item), now);
         if (stock <= 0) {
             c.dropQuote();
+            BotShopLog.wanted(item, plId); // nhu cầu thật: món khách hỏi lúc hết hàng, ưu tiên nhập lại
             return greet + "Mình hết " + what(s, item, 0) + " rồi.";
         }
         if (qn <= 0) {

@@ -32,6 +32,9 @@ public class BotTrade {
     static final long GOLD_PER_TV = 37_000_000L; // giá bán thỏi vàng cho cửa hàng (Đợt 96)
     private static final int THOI_VANG = 457;
     private static final int MAX_LISTING = 3;
+    static final int MAP_SIEU_THI = 84;
+    /** Hạn mức toàn server để chừa chỗ cho người chơi: mỗi món tối đa 3 tin của bot, tổng tối đa 30 tin của bot. */
+    static final int BOT_ITEM_CAP = 3, BOT_TOTAL_CAP = 30;
 
     private final Random rnd = new Random();
     private final Map<Long, Long> nextSell = new HashMap<>();
@@ -121,6 +124,9 @@ public class BotTrade {
             if (b.zone == null || b.isDie() || BotClan.inDungeon(b) || nro.models.services_func.TransactionService.gI().check(b)) {
                 continue; // đang giao dịch: không động vào hành trang (tránh nhân bản đồ)
             }
+            if (!atMarket(b) && b.canGo(MAP_SIEU_THI)) {
+                continue; // mua bán / nhận tiền như người chơi: phải đứng ở Siêu thị (BotWorld.goMarket đưa bot tới khi có việc)
+            }
             try {
                 claim(b);
                 if (now >= nextSell.computeIfAbsent(b.id, k -> now + Util.nextInt(60, 600) * 1000L)) {
@@ -137,6 +143,31 @@ public class BotTrade {
         }
     }
 
+    static boolean atMarket(Bot b) {
+        return b.zone != null && b.zone.map.mapId == MAP_SIEU_THI;
+    }
+
+    /** Có việc ở chợ: tin đã bán chờ nhận tiền, hoặc tới lượt đăng / mua. */
+    boolean marketDue(Bot b) {
+        long now = System.currentTimeMillis();
+        return now >= nextSell.getOrDefault(b.id, Long.MAX_VALUE) || now >= nextBuy.getOrDefault(b.id, Long.MAX_VALUE)
+                || ConsignShopManager.gI().listItem.stream().anyMatch(c -> c != null && c.isBuy && c.player_sell == b.id);
+    }
+
+    /** Bot đang muốn đứng ở King Furry (có tin / hàng đồ sự kiện) hay cửa hàng ký gửi thường. */
+    static boolean wantsEventMarket(Bot b) {
+        return ConsignShopManager.gI().listItem.stream().anyMatch(c -> c != null && c.player_sell == b.id && ConsignShopService.eventMarket(c.itemId))
+                || b.inventory.itemsBag.stream().anyMatch(it -> consignable(it) && ConsignShopService.eventMarket(it.template.id));
+    }
+
+    private static java.util.Set<Long> botIds() {
+        java.util.Set<Long> ids = new java.util.HashSet<>();
+        for (Bot b : BotWorld.gI().bots()) {
+            ids.add(b.id);
+        }
+        return ids;
+    }
+
     /** Đồ đã bán: nhận tiền (thỏi vàng hoặc ngọc, chợ trừ 10%), ghi đúng số thực nhận và chỉ ghi khi nhận thành công. */
     private void claim(Bot b) {
         for (ConsignItem c : new ArrayList<>(ConsignShopManager.gI().listItem)) {
@@ -145,7 +176,7 @@ public class BotTrade {
                 long before = gem ? b.inventory.gem : thoiVang(b);
                 ConsignShopService.gI().claimOrDel(b, (byte) 2, c.id);
                 if (!ConsignShopManager.gI().listItem.contains(c)) { // còn trong chợ = chưa nhận được (túi đầy), lần sau thử lại
-                    BotShopLog.consignSold(b.id, c.itemId, c.quantity, (gem ? b.inventory.gem : thoiVang(b)) - before, gem);
+                    BotShopLog.consignSold(b.id, c.id, c.itemId, c.quantity, (gem ? b.inventory.gem : thoiVang(b)) - before, gem);
                 }
             }
         }
@@ -172,10 +203,23 @@ public class BotTrade {
         if (mine >= MAX_LISTING || thoiVang(b) < 1) {
             return;
         }
+        java.util.Set<Long> bots = botIds();
+        bots.add(b.id);
+        Map<Integer, Integer> perItem = new HashMap<>();
+        int botAll = 0;
+        for (ConsignItem c : new ArrayList<>(ConsignShopManager.gI().listItem)) {
+            if (c != null && !c.isBuy && bots.contains((long) c.player_sell)) {
+                botAll++;
+                perItem.merge((int) c.itemId, 1, Integer::sum);
+            }
+        }
+        if (botAll >= BOT_TOTAL_CAP) {
+            return;
+        }
         List<Integer> idx = new ArrayList<>();
         for (int i = 0; i < b.inventory.itemsBag.size(); i++) {
             Item it = b.inventory.itemsBag.get(i);
-            if (consignable(it) && free(b, it) > 0 && lotPrice(b, it, 1, ConsignShopService.moneyFor(it) == 1) > 0) {
+            if (consignable(it) && free(b, it) > 0 && perItem.getOrDefault((int) it.template.id, 0) < BOT_ITEM_CAP && lotPrice(b, it, 1, ConsignShopService.moneyFor(it) == 1) > 0) {
                 idx.add(i);
             }
         }
@@ -198,6 +242,7 @@ public class BotTrade {
         }
         BotShopLog.consign("tin đăng", 1);
         BotShopLog.consign("phí đăng", 1);
+        BotShopLog.posted(r.item().id, System.currentTimeMillis());
         if (mine == 0 && Util.isTrue(30, 100)) { // chỉ rao khi chợ đã trả về tin vừa mở
             Service.gI().chat(b, "vừa ký gửi " + name + " ở " + (b.kyGuiEvent ? "King Furry" : "cửa hàng ký gửi") + " Siêu thị, ae ghé mua nhé");
         }
@@ -220,6 +265,7 @@ public class BotTrade {
             double base = basePrice(tmp);
             // lãi dự kiến khi bán lại theo giá thường: trừ 1 thỏi phí đăng + 10% phí nhận tiền (ConsignShopService)
             double profit = base * c.quantity * 0.9 - 1 - c.goldSell;
+            profit *= 1 + Math.min(BotShopLog.demand(c.itemId), 10) / 5.0; // món nhiều người hỏi lúc hết hàng: ưu tiên nhập lại
             if ((double) c.goldSell / c.quantity < base * 0.7 && profit > bestProfit) {
                 pick = c;
                 bestProfit = profit;

@@ -1160,6 +1160,10 @@ public final class BotWorld {
             BotBrain.begin(b, a);
             return; // thiếu vàng: đi úp vàng ở Ngục tù may mắn (Phiếu sao vàng may mắn)
         }
+        if (a == BotBrain.TRAIN && b.accountBot && allow(b, "trade") && BotTrade.gI().marketDue(b) && Util.isTrue(50, 100) && goMarket(b)) {
+            BotBrain.begin(b, a);
+            return; // có tin đã bán chờ nhận tiền / tới lượt đăng, mua: ra Siêu thị đứng cạnh NPC ký gửi như người chơi
+        }
         startAction(b, a);
     }
 
@@ -1700,6 +1704,33 @@ public final class BotWorld {
             b.location.y = npc.cy;
         }
         z.load_Me_To_Another(b);
+    }
+
+    /** Ra Siêu thị (map 84), đứng cạnh King Furry hoặc NPC ký gửi thường tuỳ hàng của bot; false nếu chưa vào được map. */
+    private boolean goMarket(Bot b) {
+        nro.models.map.Map m = nro.models.map.service.MapService.gI().getMapById(BotTrade.MAP_SIEU_THI);
+        if (m == null || m.zones.isEmpty() || !b.canGo(m.mapId) || BotTrade.atMarket(b)) {
+            return false;
+        }
+        nro.models.map.Zone z = m.zones.get(Util.nextInt(0, m.zones.size() - 1));
+        if (z.isFullPlayer()) {
+            z = m.zones.get(0);
+            if (z.isFullPlayer()) {
+                return false;
+            }
+        }
+        int want = BotTrade.wantsEventMarket(b) ? nro.models.consts.ConstNpc.KY_GUI_SU_KIEN : nro.models.consts.ConstNpc.CUA_HANG_KY_GUI;
+        nro.models.npc.Npc npc = m.npcs.stream().filter(n -> n.tempId == want).findFirst().orElse(null);
+        b.setMode(-1); // không đánh quái
+        b.stayMap = true;
+        b.activity = "Đi chợ ký gửi (Siêu thị)";
+        ChangeMapService.gI().goToMap(b, z);
+        if (npc != null) {
+            b.location.x = npc.cx + Util.nextInt(-60, 60);
+            b.location.y = npc.cy;
+        }
+        z.load_Me_To_Another(b);
+        return true;
     }
 
     private void train(Bot b) {
