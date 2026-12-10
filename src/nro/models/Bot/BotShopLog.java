@@ -76,6 +76,38 @@ public final class BotShopLog {
         note("bán " + qty + " món " + item + " giá " + gold);
     }
 
+    // shortcut: giá vốn món mua ở chợ chỉ giữ trong bộ nhớ, khởi động lại thì lô cũ thành "chưa rõ giá vốn"; lưu bảng nếu cần lãi lô qua nhiều ngày
+    private static final Map<Long, long[]> TV_COST = new java.util.HashMap<>(); // botId * 10000 + món -> {số lượng, tổng thỏi}
+
+    /** Bot mua lô ở chợ bằng thỏi: ghi giá vốn theo thỏi (không trộn với vàng của giao dịch tay). */
+    static synchronized void consignBought(long botId, int item, int qty, int thoi) {
+        long[] c = TV_COST.computeIfAbsent(botId * 10000 + item, k -> new long[2]);
+        c[0] += qty;
+        c[1] += thoi;
+        consign("thỏi mua", thoi);
+        note("chợ: mua " + qty + " món " + item + " giá " + thoi + " thỏi");
+    }
+
+    /** Giá vốn (thỏi) của qty món, -1 nếu chưa rõ. */
+    static synchronized long consignCost(long botId, int item, int qty) {
+        long[] c = TV_COST.get(botId * 10000 + item);
+        return c == null || c[0] < qty ? -1 : (long) Math.ceil((double) c[1] * qty / c[0]);
+    }
+
+    /** Lô ký gửi đã bán và bot đã nhận tiền: ghi riêng từng loại tiền; lô thỏi rõ giá vốn thì tính lãi sau phí đăng 1 thỏi. */
+    static synchronized void consignSold(long botId, int item, int qty, long got, boolean gem) {
+        consign(gem ? "ngọc nhận" : "thỏi nhận", got);
+        long cost = gem ? -1 : consignCost(botId, item, qty);
+        if (cost >= 0) {
+            long[] c = TV_COST.get(botId * 10000 + item);
+            c[0] -= qty;
+            c[1] -= cost;
+            consign("lãi lô", got - 1 - cost);
+            consign("lô rõ giá vốn", 1);
+        }
+        note("chợ: bán " + qty + " món " + item + ", nhận " + got + (gem ? " ngọc" : " thỏi") + (cost >= 0 ? ", lãi " + (got - 1 - cost) + " thỏi" : ""));
+    }
+
     /** Ký gửi (thỏi vàng): phí đăng, thỏi thực nhận khi đồ bán được. */
     static synchronized void consign(String k, long thoi) {
         N.merge("ký gửi|" + k, thoi, Long::sum);
@@ -134,7 +166,9 @@ public final class BotShopLog {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("lines", lines);
         out.put("cancel", why);
-        out.put("consign", "Ký gửi: " + N.getOrDefault("ký gửi|tin đăng", 0L) + " tin, phí đăng " + fee + " thỏi, thực nhận " + got + " thỏi, chênh " + (got - fee) + " thỏi");
+        out.put("consign", "Ký gửi: " + N.getOrDefault("ký gửi|tin đăng", 0L) + " tin (bị từ chối " + N.getOrDefault("ký gửi|bị từ chối", 0L) + "), phí đăng " + fee
+                + " thỏi, thực nhận " + got + " thỏi và " + N.getOrDefault("ký gửi|ngọc nhận", 0L) + " ngọc (tính riêng, không quy đổi), mua vào " + N.getOrDefault("ký gửi|thỏi mua", 0L)
+                + " thỏi; lãi sau phí " + N.getOrDefault("ký gửi|lãi lô", 0L) + " thỏi trên " + N.getOrDefault("ký gửi|lô rõ giá vốn", 0L) + " lô rõ giá vốn");
         out.put("recent", new ArrayList<>(RECENT));
         out.put("note", "Nhóm B chỉ chạy khi bật AI chat; tắt AI thì mọi bot dùng nhóm A. So sánh trên cùng kho, giá, luật giao dịch và khung giờ.");
         return out;

@@ -38,6 +38,7 @@ public final class BotShop {
         String group = "A"; // nhóm thử nghiệm của bot khi bắt đầu hội thoại (BotShopLog)
         int ch; // kênh của tin gần nhất: 0 khu, 1 riêng, 2 thế giới
         boolean moved; // đã báo khách bot phải rời chỗ hẹn
+        int lot = -1; // mã tin ký gửi vừa nói tới
 
         boolean quoted(long now) {
             return total > 0 && now < quoteUntil;
@@ -53,6 +54,14 @@ public final class BotShop {
             holdUntil = 0;
             offer = 0;
             quoteQty = 0;
+        }
+    }
+
+    /** Một tin ký gửi của bot: gold > 0 là giá cả lô bằng thỏi vàng, gem > 0 là ngọc xanh. */
+    record Lot(int id, int itemId, String name, int qty, int gold, int gem, String place, boolean sold) {
+
+        String line() {
+            return place + ". Mình đang treo lô " + qty + " " + name + ", cả lô " + (gold > 0 ? gold + " thỏi vàng" : gem + " ngọc xanh") + ".";
         }
     }
 
@@ -77,6 +86,14 @@ public final class BotShop {
 
         String mapName();
 
+        default List<Lot> lots() { // tin ký gửi bot đang treo
+            return List.of();
+        }
+
+        default Lot lot(int id) { // tra lại 1 tin; null nếu đã gỡ / đã nhận tiền
+            return null;
+        }
+
         String bossAt(String boss); // "Map khu N" nếu boss còn sống, null nếu không
 
         String bossIn(String norm); // tên boss đang sống được nhắc trong câu
@@ -89,7 +106,9 @@ public final class BotShop {
     // ------------------------------------------------------------------ hiểu câu
     private static final Pattern STAR = Pattern.compile("(?:\\b|nr)([1-7])\\s*(s|sao)\\b");
     private static final Pattern BALL = Pattern.compile("ngoc|\\bnr\\b|\\bvien\\b|\\b\\d{1,3}v\\b");
-    private static final Pattern QTY1 = Pattern.compile("\\b(\\d{1,3})\\s*(v|vien|cai|mon|cuc|hot)\\b");
+    private static final Pattern QTY1 = Pattern.compile("\\b(\\d{1,3})\\s*(v|vien|cai|mon|cuc|hot|qua)\\b");
+    private static final Pattern HOLD_ASK = Pattern.compile("\\bgiu (ho|giup|cho|lai)\\b|\\bde danh\\b");
+    private static final Pattern NOT_FOUND = Pattern.compile("\\b(tim|kiem|thay)\\b.*\\b(k|ko|khong|hong|chua)\\b.*\\bthay\\b|\\b(k|ko|khong|hong|chua) (tim |kiem )?thay\\b");
     private static final Pattern QTY2 = Pattern.compile("\\b(lay|mua|ban|thu|cho minh|cho)\\s+(\\d{1,3})\\b(?!\\s*(s|sao|tr|trieu|cu|k|ty|ti|m)\\b)");
     private static final Pattern QTY3 = Pattern.compile("\\bca (2|hai|3|ba|4|bon)\\b");
     private static final Pattern MONEY = Pattern.compile("\\b(\\d+(?:[.,]\\d+)?)\\s*(tr|trieu|cu|m|ty|ti|k)\\b");
@@ -197,6 +216,64 @@ public final class BotShop {
         return total < 10_000_000 ? total : (long) Math.ceil(total * 0.97 / 1e6) * 1_000_000L;
     }
 
+    /** Số món bot đang giữ cho khách (không đem ký gửi phần này). */
+    static synchronized int held(long botId, int item) {
+        return CONV.getOrDefault(botId, Map.of()).values().stream().filter(o -> o.item == item && o.holding(System.currentTimeMillis())).mapToInt(o -> o.qty).sum();
+    }
+
+    /** Tin ký gửi có tên món trong câu: chữ đầu tên món đứng riêng, món "N sao" phải đúng số sao. Ngọc rồng đi luồng bán trực tiếp. */
+    static Lot matchLot(List<Lot> lots, String n) {
+        for (Lot l : lots) {
+            if (l.sold() || ball(l.itemId())) {
+                continue;
+            }
+            String nm = norm(l.name());
+            String first = nm.split(" ")[0];
+            Matcher sm = Pattern.compile("\\b([1-7]) sao\\b").matcher(nm);
+            if (first.length() >= 2 && n.matches(".*\\b" + Pattern.quote(first) + "\\b.*") && (!sm.find() || star(n) == Integer.parseInt(sm.group(1)))) {
+                return l;
+            }
+        }
+        return null;
+    }
+
+    /** Hỏi về hàng đang treo ký gửi: chỗ, tab, cả lô, loại tiền; không giữ riêng hàng công khai; tìm không thấy thì tra lại. */
+    private static String lotTalk(Conv c, String n, Shop s) {
+        Lot hit = matchLot(s.lots(), n);
+        if (hit == null && c.lot < 0) {
+            return null;
+        }
+        Lot cur = hit != null ? hit : s.lot(c.lot);
+        if (hit == null) {
+            if (HOLD_ASK.matcher(n).find()) {
+                return "Tin đang bán công khai, ai mua trước sẽ nhận trước nhé.";
+            }
+            boolean nf = NOT_FOUND.matcher(n).find(), le = n.matches(".*\\ble\\b.*") || qty(n) > 0;
+            if (!nf && !le) {
+                return null;
+            }
+            if (cur == null || cur.sold()) {
+                c.lot = -1;
+                return "Mình vừa kiểm tra lại, lô đó đã bán rồi. Bạn muốn xem lô khác không?";
+            }
+            if (nf) {
+                return "Mình vừa kiểm tra lại, lô vẫn còn: " + cur.line();
+            }
+        }
+        c.lot = cur.id();
+        int want = qty(n);
+        if (want > 0 && want != cur.qty()) {
+            for (Lot o : s.lots()) {
+                if (!o.sold() && o.itemId() == cur.itemId() && o.qty() == want) {
+                    c.lot = o.id();
+                    return o.line();
+                }
+            }
+            return "Tin này bán cả lô " + cur.qty() + ". Để mình xem có lô " + want + " không nhé.";
+        }
+        return cur.line();
+    }
+
     /** Số món còn bán được cho người này: trong túi trừ phần đang giữ cho khách khác. */
     private static int stock(long botId, long plId, int item, int bag, long now) {
         int held = 0;
@@ -301,6 +378,10 @@ public final class BotShop {
                 return r;
             }
             return null;
+        }
+        String lt = lotTalk(c, n, s);
+        if (lt != null) {
+            return lt;
         }
         boolean where = WHERE.matcher(n).find(), confirm = CONFIRM.matcher(n).find();
         if (where && !confirm) {
@@ -902,6 +983,32 @@ public final class BotShop {
             @Override
             public String name(int itemId) {
                 return sample(itemId).template.name;
+            }
+
+            @Override
+            public List<Lot> lots() {
+                List<Lot> r = new ArrayList<>();
+                for (nro.models.shop_ky_gui.ConsignItem c : new ArrayList<>(nro.models.shop_ky_gui.ConsignShopManager.gI().listItem)) {
+                    if (c != null && c.player_sell == b.id) {
+                        r.add(toLot(c));
+                    }
+                }
+                return r;
+            }
+
+            @Override
+            public Lot lot(int id) {
+                for (nro.models.shop_ky_gui.ConsignItem c : new ArrayList<>(nro.models.shop_ky_gui.ConsignShopManager.gI().listItem)) {
+                    if (c != null && c.id == id && c.player_sell == b.id) {
+                        return toLot(c);
+                    }
+                }
+                return null;
+            }
+
+            private Lot toLot(nro.models.shop_ky_gui.ConsignItem c) {
+                nro.models.player_system.Template.ItemTemplate t = nro.models.services.ItemService.gI().getTemplate(c.itemId);
+                return new Lot(c.id, c.itemId, t == null ? "món " + c.itemId : t.name, c.quantity, c.goldSell, c.gemSell, nro.models.shop_ky_gui.ConsignShopService.place(c), c.isBuy);
             }
 
             @Override
