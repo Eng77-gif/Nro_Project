@@ -3089,3 +3089,4 @@ Bản cũ gần như không có tác dụng: điểm map tính bằng sức mạ
 - Hạn mức toàn server để chừa chỗ cho người chơi: mỗi món tối đa 3 tin của bot, tổng tối đa 30 tin của bot.
 - Sổ chợ: giá vốn lô mua ở chợ, lúc đăng tin và các lô đã bán được lưu vào bot_shop_stat (qua khởi động lại; phần đã dùng hết được xoá khỏi bảng, xoá + ghi trong 1 giao dịch). Panel thêm: số lô bán trong 24 giờ, thời gian bán trung vị (tính tới lúc bot nhận tiền), số tin đã bán chờ nhận tiền, món khách hỏi lúc hết hàng (mỗi người đếm 1 lần); khi mua ở chợ bot ưu tiên món nhiều người hỏi.
 - Sửa: lượt đăng / mua đầu tiên của bot được hẹn cả khi bot chưa ở Siêu thị (trước đó hẹn sau bước "chưa ở chợ thì bỏ qua" nên bot không bao giờ thấy có việc ở chợ để đi).
+- Bot chỉ ra Siêu thị khi làm được việc: có tin đã bán chờ nhận tiền, hoặc tới lượt đăng và có thỏi phí đăng + món đăng được, hoặc tới lượt mua và đủ sức mạnh / thỏi / chỗ trống.

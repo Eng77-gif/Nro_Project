@@ -149,11 +149,13 @@ public class BotTrade {
         return b.zone != null && b.zone.map.mapId == MAP_SIEU_THI;
     }
 
-    /** Có việc ở chợ: tin đã bán chờ nhận tiền, hoặc tới lượt đăng / mua. */
+    /** Có việc ở chợ: tin đã bán chờ nhận tiền, hoặc tới lượt đăng / mua và đủ điều kiện làm. */
     boolean marketDue(Bot b) {
         long now = System.currentTimeMillis();
-        return now >= nextSell.getOrDefault(b.id, Long.MAX_VALUE) || now >= nextBuy.getOrDefault(b.id, Long.MAX_VALUE)
-                || ConsignShopManager.gI().listItem.stream().anyMatch(c -> c != null && c.isBuy && c.player_sell == b.id);
+        boolean canSell = thoiVang(b) >= 1 && b.inventory.itemsBag.stream().anyMatch(it -> consignable(it) && free(b, it) > 0);
+        boolean canBuy = b.nPoint.power >= 17_000_000_000L && thoiVang(b) >= 2 && InventoryService.gI().getCountEmptyBag(b) > 2;
+        return (canSell && now >= nextSell.getOrDefault(b.id, Long.MAX_VALUE)) || (canBuy && now >= nextBuy.getOrDefault(b.id, Long.MAX_VALUE))
+                || ConsignShopManager.gI().listItem.stream().anyMatch(c -> c != null && c.isBuy && c.player_sell == b.id); // chỉ đi khi làm được việc: không thỏi phí đăng thì khỏi ra chợ
     }
 
     /** Bot đang muốn đứng ở King Furry (có tin / hàng đồ sự kiện) hay cửa hàng ký gửi thường. */
