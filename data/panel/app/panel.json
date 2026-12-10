@@ -1,1 +1,1 @@
-{"versionCode":18,"versionName":"15.3","notes":"AI thầy: thêm ô Tạm dừng cập nhật (bot vẫn dùng lời khuyên cũ, không hỏi model); tắt AI thầy thì bot chỉ theo số liệu game."}
+{"versionCode":19,"versionName":"15.4","notes":"Trung tâm bot: thêm tab Buôn bán (đơn xong, huỷ theo lý do, doanh thu, giá vốn, phản hồi p95 theo nhóm A/B và kênh; ký gửi; nhật ký gần đây)."}

@@ -90,6 +90,7 @@ public final class BotWorldChat {
         }
         if (sellerFor != null && sellerFor == b && now >= replyAt && b.zone != null) { // khách đang chờ câu trả lời: không theo nhịp chung
             nro.models.services.ChatGlobalService.gI().chat(b, replyText);
+            BotShopLog.add(BotShop.group(b), 2, "tin công khai", 1);
             replyTo = null;
             sellerFor = null;
             nextAt = Math.max(nextAt, now + Util.nextInt(60, 180) * 1000L);

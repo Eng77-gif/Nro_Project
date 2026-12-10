@@ -83,6 +83,7 @@ public final class BotWorld {
             }
             BotLearn.load();
             BotSkillStat.load();
+            BotShopLog.load();
             BotBrain.load();
             BotAI.load();
             st.executeUpdate("create table if not exists bot_account (player_id bigint primary key, account_id int not null default 0)");
@@ -519,6 +520,7 @@ public final class BotWorld {
         }
         clan.tick(acc.stream().filter(x -> allow(x, "clan") && (jobOf(x.id) == null || "skh".equals(jobOf(x.id)))).toList());
         BotTrade.gI().tick(acc.stream().filter(x -> allow(x, "trade")).toList());
+        BotShop.tick();
         BotQuest.gI().tick(acc);
     }
 
@@ -2042,6 +2044,7 @@ public final class BotWorld {
         BotLearn.save();
         BotBrain.save();
         BotSkillStat.save();
+        BotShopLog.save();
         for (Bot b : bots()) {
             save(b);
         }

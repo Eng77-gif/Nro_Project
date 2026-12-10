@@ -127,7 +127,9 @@ public class BotTrade {
     private void claim(Bot b) {
         for (ConsignItem c : new ArrayList<>(ConsignShopManager.gI().listItem)) {
             if (c != null && c.isBuy && c.player_sell == b.id) {
+                int before = thoiVang(b);
                 ConsignShopService.gI().claimOrDel(b, (byte) 2, c.id);
+                BotShopLog.consign("thỏi nhận", Math.max(0, thoiVang(b) - before)); // tiền thực nhận sau phí
             }
         }
     }
@@ -153,6 +155,10 @@ public class BotTrade {
         String name = it.template.name;
         ConsignShopService.gI().KiGui(b, i, price, (byte) 0, qty);
         long after = ConsignShopManager.gI().listItem.stream().filter(c -> c != null && !c.isBuy && c.player_sell == b.id).count();
+        if (after > mine) {
+            BotShopLog.consign("tin đăng", 1);
+            BotShopLog.consign("phí đăng", 1);
+        }
         if (after > mine && mine == 0 && Util.isTrue(30, 100)) { // chỉ rao khi chợ đã nhận tin
             Service.gI().chat(b, "vừa ký gửi " + name + ", ae ghé mua nhé");
         }

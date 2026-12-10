@@ -38,7 +38,7 @@ final class Bots extends Screen {
 
     @Override
     void build(LinearLayout m) {
-        chips(m, new String[][]{{"list", "Bot"}, {"act", "Tổng quan"}, {"perm", "Quyền chung"}, {"new", "Tạo bot"}, {"err", "Lỗi"}}, tab, k -> {
+        chips(m, new String[][]{{"list", "Bot"}, {"act", "Tổng quan"}, {"perm", "Quyền chung"}, {"new", "Tạo bot"}, {"shop", "Buôn bán"}, {"err", "Lỗi"}}, tab, k -> {
             tab = k;
             draw();
         });
@@ -64,6 +64,7 @@ final class Bots extends Screen {
             case "perm": perms(); break;
             case "new": create(); break;
             case "err": errors(); break;
+            case "shop": shop(); break;
             default: listTab();
         }
     }
@@ -283,6 +284,56 @@ final class Bots extends Screen {
                     "Đã tạo bot, vào game dần (20 bot / 30 giây)", r -> a.reload());
         }));
         body.addView(c);
+    }
+
+    /** Sổ buôn bán của bot: nhóm A / B theo kênh, lý do huỷ, ký gửi, nhật ký gần đây. */
+    void shop() {
+        final LinearLayout box = col();
+        body.addView(box);
+        box.addView(skeleton(3));
+        get("bot/shop", box, r -> {
+            JSONObject j = (JSONObject) r;
+            box.removeAllViews();
+            add(box, text(j.optString("note"), 12.5f, SUB, false), 0);
+            LinearLayout c = card();
+            JSONArray l = j.optJSONArray("lines");
+            if (l == null || l.length() == 0) {
+                c.addView(empty("Chưa có hội thoại mua bán nào"));
+            } else {
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < l.length(); i++) {
+                    sb.append(i > 0 ? "\n\n" : "").append(l.optString(i));
+                }
+                c.addView(text(sb.toString(), 13.5f, ON, false));
+            }
+            add(box, c, 10);
+            JSONObject why = j.optJSONObject("cancel");
+            StringBuilder w = new StringBuilder(j.optString("consign"));
+            if (why != null && why.length() > 0) {
+                w.append("\nLý do huỷ:");
+                java.util.Iterator<String> it = why.keys();
+                while (it.hasNext()) {
+                    String k = it.next();
+                    w.append("\n  ").append(k).append(": ").append(why.optLong(k));
+                }
+            }
+            LinearLayout c2 = card();
+            c2.addView(text(w.toString(), 13.5f, ON, false));
+            add(box, c2, 10);
+            JSONArray rc = j.optJSONArray("recent");
+            if (rc != null && rc.length() > 0) {
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < rc.length(); i++) {
+                    sb.append(i > 0 ? "\n" : "").append(rc.optString(i));
+                }
+                LinearLayout c3 = card();
+                c3.addView(mono(sb, 11.5f, SUB));
+                add(box, c3, 10);
+            }
+            LinearLayout c4 = card();
+            btns(c4, btn("Xoá số liệu buôn bán", null, OUT, () -> act("bot/shop/reset", Api.o(), "Đã xoá số liệu", x -> draw())));
+            add(box, c4, 10);
+        });
     }
 
     void errors() {

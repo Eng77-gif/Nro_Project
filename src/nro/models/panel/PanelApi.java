@@ -78,6 +78,11 @@ public class PanelApi {
             case "tasks" -> taskList();
             case "bots" -> Map.of("errors", nro.models.Bot.BotWorld.gI().recentErrors());
             case "bot/accounts" -> botAccounts();
+            case "bot/shop" -> nro.models.Bot.BotShopLog.panel();
+            case "bot/shop/reset" -> {
+                nro.models.Bot.BotShopLog.reset();
+                yield nro.models.Bot.BotShopLog.panel();
+            }
             case "bot/account" -> { // bật / tắt tài khoản bot
                 nro.models.Bot.BotWorld.gI().setAccountBot(lng(b.get("id")), lng(b.getOrDefault("on", 1)) != 0);
                 yield Map.of("ok", true);

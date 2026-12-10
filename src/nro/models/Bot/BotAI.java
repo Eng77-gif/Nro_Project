@@ -157,7 +157,12 @@ public final class BotAI {
         return s.isEmpty() ? null : s;
     }
 
-    private static String clip(String s, int n) {
+    /** Việc nền dùng model (bot bán hàng nhóm B). */
+    static void run(Runnable r) {
+        POOL.execute(r);
+    }
+
+    static String clip(String s, int n) {
         return s.length() > n ? s.substring(0, n) : s;
     }
 
@@ -614,6 +619,12 @@ public final class BotAI {
     // ------------------------------------------------------------------ gọi model
     /** Hỏi model 1 lượt. url kết thúc bằng /v1: kiểu OpenAI (LM Studio, llama.cpp); còn lại: Ollama /api/chat. */
     static String ask(String sys, String user, boolean json, int timeoutMs) throws Exception {
+        return ask(sys, user, json ? COACH_SCHEMA : null, timeoutMs);
+    }
+
+    /** schema: khuôn JSON model phải theo (null = câu chữ thường). */
+    static String ask(String sys, String user, String schema, int timeoutMs) throws Exception {
+        boolean json = schema != null;
         String base = url.replaceAll("/+$", "");
         boolean openai = base.endsWith("/v1");
         JsonObject body = new JsonObject();
@@ -642,7 +653,7 @@ public final class BotAI {
                 return stream(base + "/api/chat", body.toString(), timeoutMs, timeoutMs);
             }
             opt.addProperty("num_ctx", 2048); // số liệu 1 bậc + trả lời vừa đủ; nhỏ hơn thì điện thoại chạy nhanh, ít RAM
-            body.add("format", new JsonParser().parse(COACH_SCHEMA));
+            body.add("format", new JsonParser().parse(schema));
             try {
                 return stream(base + "/api/chat", body.toString(), timeoutMs, timeoutMs);
             } catch (IllegalStateException e) {

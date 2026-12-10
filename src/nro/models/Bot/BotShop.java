@@ -35,6 +35,9 @@ public final class BotShop {
         boolean sells; // khách bán cho bot
         int holdMap = -1, holdZone = -1;
         String boss;
+        String group = "A"; // nhóm thử nghiệm của bot khi bắt đầu hội thoại (BotShopLog)
+        int ch; // kênh của tin gần nhất: 0 khu, 1 riêng, 2 thế giới
+        boolean moved; // đã báo khách bot phải rời chỗ hẹn
 
         boolean quoted(long now) {
             return total > 0 && now < quoteUntil;
@@ -204,18 +207,36 @@ public final class BotShop {
     }
 
     /** Trả lời một tin của người chơi gửi bot; null nếu không phải chuyện mua bán / boss / nhiệm vụ (để chỗ gọi trả lời kiểu khác). */
-    static synchronized String decide(long botId, long plId, String raw, Shop s, long now) {
+    static String decide(long botId, long plId, String raw, Shop s, long now) {
+        return decide(botId, plId, raw, s, now, 0, "A");
+    }
+
+    static synchronized String decide(long botId, long plId, String raw, Shop s, long now, int ch, String group) {
         Map<Long, Conv> m = CONV.computeIfAbsent(botId, k -> new HashMap<>());
         m.values().removeIf(o -> now - o.lastAt > MEMORY_MS && !o.holding(now));
         Conv c = m.get(plId);
+        boolean fresh = c == null;
         if (c == null) {
             c = new Conv();
+            c.group = group;
         }
+        c.ch = ch;
         c.turn++; // câu mới: kết quả chưa gửi của câu cũ bị bỏ
+        long q0 = c.quoteUntil, h0 = c.holdUntil;
         String out = talk(botId, plId, c, norm(raw), s, now);
         if (out != null || c.boss != null || m.containsKey(plId)) { // nhớ cả boss vừa nhắc cho câu hỏi tiếp theo
             c.lastAt = now;
             m.put(plId, c);
+            if (fresh && out != null) {
+                BotShopLog.add(c.group, ch, "hội thoại", 1);
+            }
+            if (c.quoteUntil != q0 && c.total > 0) {
+                BotShopLog.add(c.group, ch, "báo giá", 1);
+            }
+            if (c.holdUntil > h0 && c.holdUntil > now) {
+                BotShopLog.add(c.group, ch, "giữ hàng", 1);
+                c.moved = false;
+            }
         }
         return out;
     }
@@ -258,6 +279,9 @@ public final class BotShop {
         }
         if (CANCEL.matcher(n).find()) {
             if (c.holding(now) || c.quoted(now) || c.item >= 0) {
+                if (c.holding(now) || c.quoted(now)) {
+                    BotShopLog.cancel(c.group, c.ch, "khách huỷ");
+                }
                 String r = c.holding(now) ? "Mình đã hủy giữ " + what(s, c.item, c.qty) + " nhé." : "Ok bạn, khi nào cần cứ nhắn mình.";
                 c.dropQuote();
                 c.item = -1;
@@ -442,11 +466,13 @@ public final class BotShop {
         Shop s = of(bot, pl);
         if (!c.sells) {
             if (!theirItems.isEmpty()) {
+                BotShopLog.cancel(c.group, c.ch, "đặt sai món");
                 decline(t, bot, "Đơn này bạn chỉ cần đặt " + fmt(c.total) + " vàng thôi.");
                 return true;
             }
             String err = payCheck(c.total, theirGold);
             if (err != null) {
+                BotShopLog.cancel(c.group, c.ch, theirGold < c.total ? "thiếu tiền" : "dư tiền");
                 decline(t, bot, err); // đã khoá thì không chỉnh được: huỷ phiên, vẫn giữ hàng để khách mời lại
                 return true;
             }
@@ -463,6 +489,7 @@ public final class BotShop {
                 synchronized (BotShop.class) {
                     c.dropQuote();
                 }
+                BotShopLog.cancel(c.group, c.ch, "hết hàng");
                 decline(t, bot, "Mình chỉ còn " + what(s, c.item, have) + ". Bạn muốn đổi đơn không?");
                 return true;
             }
@@ -472,16 +499,19 @@ public final class BotShop {
             int got = 0;
             for (Item it : theirItems) {
                 if (it.template.id != c.item || !BotTrade.tradeable(it)) {
+                    BotShopLog.cancel(c.group, c.ch, "đặt sai món");
                     decline(t, bot, "Đơn là " + what(s, c.item, c.qty) + ", bạn đặt đúng món nhé.");
                     return true;
                 }
                 got += it.quantity;
             }
             if (got != c.qty || theirGold > 0) {
+                BotShopLog.cancel(c.group, c.ch, "đặt sai số lượng");
                 decline(t, bot, "Đơn là " + what(s, c.item, c.qty) + ", bạn đặt đúng số lượng nhé.");
                 return true;
             }
             if (c.total > bot.inventory.gold || c.total > Trade.MAX_GOLD_TRADE_PER_TIME || InventoryService.gI().getCountEmptyBag(bot) < 1) {
+                BotShopLog.cancel(c.group, c.ch, "bot hết vàng / chỗ");
                 decline(t, bot, "Mình không đủ vàng / hết chỗ rồi.");
                 return true;
             }
@@ -495,13 +525,17 @@ public final class BotShop {
 
     /** Giao dịch thành công (Trade.startTrade): xong đơn, giải phóng hàng giữ. */
     public static void onDone(Bot bot, Player pl) {
-        boolean had;
+        Conv c;
         synchronized (BotShop.class) {
             Map<Long, Conv> m = CONV.get(bot.id);
-            Conv c = m == null ? null : m.remove(pl.id);
-            had = c != null && c.total > 0;
+            c = m == null ? null : m.remove(pl.id);
         }
-        if (had) {
+        if (c != null && c.total > 0) {
+            if (c.sells) {
+                BotShopLog.bought(c.group, c.ch, bot.id, c.item, c.qty, c.total);
+            } else {
+                BotShopLog.sold(c.group, c.ch, bot.id, c.item, c.qty, c.total);
+            }
             Service.gI().chat(bot, "Cảm ơn bạn, chúc chơi vui.");
         }
     }
@@ -542,19 +576,54 @@ public final class BotShop {
         return null;
     }
 
+    /** Nhóm thử nghiệm: A = luật + câu mẫu; B = thêm model hiểu câu khó và viết lời đáp (chỉ khi bật AI chat, không thì mọi bot là A). */
+    static String group(Bot bot) {
+        return BotAI.enabled && BotAI.chat && !BotAI.paused && Math.floorMod(bot.id, 2) == 1 ? "B" : "A";
+    }
+
     /** Chat khu (chỉ người hỏi thấy) hoặc tin riêng; false nếu câu không phải chuyện bot xử lý được. */
     static boolean onChat(Bot bot, Player pl, String text, boolean priv) {
+        long t0 = System.currentTimeMillis();
+        int ch = priv ? 1 : 0;
+        String g = group(bot);
         String clean = bot.name == null ? text : text.replaceAll("(?i)" + Pattern.quote(bot.name), " ");
-        String reply = decide(bot.id, pl.id, clean, of(bot, pl), System.currentTimeMillis());
-        if (reply == null) {
-            return false;
+        String reply = decide(bot.id, pl.id, clean, of(bot, pl), t0, ch, g);
+        if (!"B".equals(g)) {
+            if (reply == null) {
+                return false;
+            }
+            send(bot, pl, reply, priv, t0, g);
+            return true;
         }
-        send(bot, pl, reply, priv);
+        int turn = turn(bot.id, pl.id);
+        BotAI.run(() -> { // nhóm B: model chạy nền, Java vẫn quyết định món / giá / kho
+            String out = reply;
+            if (out == null || asks(out)) { // luật không hiểu hoặc chỉ hỏi lại: nhờ model đọc câu
+                String canon = understand(clean);
+                String got = canon == null ? null : decide(bot.id, pl.id, canon, of(bot, pl), System.currentTimeMillis(), ch, g);
+                if (got != null && !asks(got)) {
+                    BotShopLog.add(g, ch, "model hiểu câu", 1);
+                    out = got;
+                } else if (out == null && turn(bot.id, pl.id) == turn + (canon == null ? 0 : 1)) {
+                    out = BotWorld.reply(text.toLowerCase(), pl.name); // model cũng không hiểu: đáp kiểu tán gẫu
+                }
+            } else {
+                out = reword(out);
+            }
+            if (out != null) {
+                send(bot, pl, out, priv, t0, g);
+            }
+        });
         return true;
     }
 
     static void send(Bot bot, Player pl, String reply, boolean priv) {
+        send(bot, pl, reply, priv, System.currentTimeMillis(), "A");
+    }
+
+    static void send(Bot bot, Player pl, String reply, boolean priv, long t0, String g) {
         int turn = turn(bot.id, pl.id);
+        long wait = Math.max(0, Util.nextInt(1200, 3000) - (System.currentTimeMillis() - t0)); // model chạy lâu thì không chờ thêm
         OUT.schedule(() -> {
             if (turn(bot.id, pl.id) != turn) {
                 return; // khách đã nhắn câu mới (huỷ, đổi món...): bỏ câu trả lời cũ
@@ -563,8 +632,150 @@ public final class BotShop {
                 Service.gI().chatPrivate(bot, pl, reply);
             } else if (bot.zone != null && bot.zone == pl.zone) {
                 Service.gI().chatJustForMe(pl, bot, reply);
+            } else {
+                return;
             }
-        }, Util.nextInt(1200, 3000), java.util.concurrent.TimeUnit.MILLISECONDS);
+            BotShopLog.rt(g, priv ? 1 : 0, System.currentTimeMillis() - t0);
+        }, wait, java.util.concurrent.TimeUnit.MILLISECONDS);
+    }
+
+    /** Câu luật chỉ hỏi lại (chưa hiểu món / tiền). */
+    static boolean asks(String r) {
+        return r.contains("mấy sao?") || r.contains("món nào?") || r.contains("món gì?") || r.contains("phải không?") || r.startsWith("Ý bạn là");
+    }
+
+    /** Nhóm B: model đọc câu khó, trả JSON ý định; Java dựng lại câu chuẩn để decide kiểm tra kho / giá. null nếu không hiểu. */
+    static String understand(String text) {
+        try {
+            String sys = "Bạn phân tích tin nhắn mua bán trong game Ngọc Rồng Online. Chỉ trả JSON: {\"intent\": BUY|PRICE|COUNTER_OFFER|CONFIRM|CANCEL|SELL|LOCATION|OTHER,"
+                    + " \"star\": số sao ngọc rồng 1-7 hoặc null, \"quantity\": số lượng hoặc null, \"offeredTotal\": tổng tiền khách đề nghị (vàng, số nguyên) hoặc null,"
+                    + " \"currency\": GOLD|GEM|BAR hoặc null}. Không đoán khi câu không nói rõ.";
+            String raw = BotAI.ask(sys, "Tin nhắn: \"" + BotAI.clip(text, 150) + "\"", SHOP_SCHEMA, 20_000);
+            return canon(raw);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static final String SHOP_SCHEMA = "{\"type\":\"object\",\"properties\":{"
+            + "\"intent\":{\"type\":\"string\",\"enum\":[\"BUY\",\"PRICE\",\"COUNTER_OFFER\",\"CONFIRM\",\"CANCEL\",\"SELL\",\"LOCATION\",\"OTHER\"]},"
+            + "\"star\":{\"type\":[\"integer\",\"null\"]},\"quantity\":{\"type\":[\"integer\",\"null\"]},"
+            + "\"offeredTotal\":{\"type\":[\"integer\",\"null\"]},\"currency\":{\"type\":[\"string\",\"null\"]}},\"required\":[\"intent\"]}";
+
+    /** JSON ý định -> câu chuẩn mà luật Java đọc được. */
+    static String canon(String json) {
+        if (json == null) {
+            return null;
+        }
+        com.google.gson.JsonObject o;
+        try {
+            o = new com.google.gson.JsonParser().parse(json.substring(Math.max(0, json.indexOf('{')), json.lastIndexOf('}') + 1)).getAsJsonObject();
+        } catch (Exception e) {
+            return null;
+        }
+        String intent = str(o, "intent"), cur = str(o, "currency");
+        int star = num(o, "star"), q = num(o, "quantity");
+        long offer = o.has("offeredTotal") && o.get("offeredTotal").isJsonPrimitive() ? o.get("offeredTotal").getAsLong() : -1;
+        if (intent == null || intent.equals("OTHER")) {
+            return null;
+        }
+        if (cur != null && !cur.equals("GOLD")) {
+            return "trả bằng " + (cur.equals("BAR") ? "thỏi vàng" : "ngọc xanh");
+        }
+        switch (intent) {
+            case "CANCEL":
+                return "thôi không mua nữa";
+            case "CONFIRM":
+                return "chốt";
+            case "LOCATION":
+                return "shop ở đâu";
+            default:
+        }
+        StringBuilder b = new StringBuilder(intent.equals("SELL") ? "mình bán " : "mua ");
+        if (q > 0 && q < 1000) {
+            b.append(q).append(" viên ");
+        }
+        b.append("ngọc ");
+        if (star >= 1 && star <= 7) {
+            b.append(star).append(" sao ");
+        }
+        if (offer > 0) {
+            b.append(offer / 1_000_000).append("tr ");
+        }
+        return b.toString().trim();
+    }
+
+    private static String str(com.google.gson.JsonObject o, String k) {
+        return o.has(k) && o.get(k).isJsonPrimitive() ? o.get(k).getAsString().toUpperCase().trim() : null;
+    }
+
+    private static int num(com.google.gson.JsonObject o, String k) {
+        try {
+            return o.has(k) && o.get(k).isJsonPrimitive() ? o.get(k).getAsInt() : -1;
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    private static final Pattern NUMS = Pattern.compile("\\d+(?:[.,]\\d+)?");
+
+    /** Nhóm B: model viết lại cho tự nhiên; câu mới phải giữ đủ mọi con số và tên địa điểm, không thì dùng câu mẫu. */
+    static String reword(String reply) {
+        try {
+            String sys = "Viết lại câu của người bán trong game cho tự nhiên kiểu game thủ Việt. Giữ nguyên mọi con số, đơn vị (tr, vàng, viên, sao, giây), tên món,"
+                    + " tên map, số khu. Không thêm thông tin, không emoji. 1 câu dưới 110 ký tự. Chỉ trả câu viết lại.";
+            String out = BotAI.clean(BotAI.ask(sys, reply, false, 15_000));
+            return keepsFacts(reply, out) ? out : reply;
+        } catch (Exception e) {
+            return reply;
+        }
+    }
+
+    /** Câu viết lại giữ đủ số liệu của câu gốc (số, "khu N", "N sao"). */
+    static boolean keepsFacts(String orig, String out) {
+        if (out == null || out.length() > 140) {
+            return false;
+        }
+        Matcher m = NUMS.matcher(orig);
+        while (m.find()) {
+            if (!out.contains(m.group())) {
+                return false;
+            }
+        }
+        for (String w : new String[]{"tr", "vàng", "sao", "khu", "giây", "tỷ"}) {
+            if (orig.contains(w) && !out.contains(w)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Mỗi 10 giây (BotWorld.socialTick): giữ hàng hết hạn thì ghi huỷ; bot bị điều đi khỏi chỗ hẹn thì nhắn khách. */
+    static void tick() {
+        long now = System.currentTimeMillis();
+        List<Object[]> tell = new ArrayList<>();
+        synchronized (BotShop.class) {
+            for (Map.Entry<Long, Map<Long, Conv>> e : CONV.entrySet()) {
+                Bot b = BotWorld.gI().find(e.getKey());
+                for (Map.Entry<Long, Conv> f : e.getValue().entrySet()) {
+                    Conv c = f.getValue();
+                    if (c.holdUntil > 0 && c.holdUntil <= now && !c.sells && c.total > 0) {
+                        BotShopLog.cancel(c.group, c.ch, "hết hạn giữ");
+                        c.holdUntil = 0;
+                    } else if (c.holding(now) && !c.moved && b != null && (b.zone == null || b.zone.map.mapId != c.holdMap || b.zone.zoneId != c.holdZone)) {
+                        c.moved = true;
+                        tell.add(new Object[]{b, f.getKey(), b.zone == null ? "Mình phải rời mạng một lát, đơn vẫn giữ tới hết hạn nhé."
+                            : "Mình phải đổi sang " + b.zone.map.mapName + " khu " + b.zone.zoneId + ". Bạn muốn hẹn lại ở đây không?"});
+                    }
+                }
+            }
+        }
+        for (Object[] t : tell) {
+            Player pl = nro.models.server.Client.gI().getPlayer((long) t[1]);
+            if (pl != null) {
+                Service.gI().chatPrivate((Bot) t[0], pl, (String) t[2]);
+            }
+        }
     }
 
     /** Tin riêng gửi tài khoản bot: chuyện mua bán / boss / nhiệm vụ thì đáp theo dữ liệu thật, còn lại đáp kiểu tán gẫu. */
@@ -609,6 +820,9 @@ public final class BotShop {
                 Conv c = new Conv();
                 c.item = item;
                 c.lastAt = now;
+                c.group = group(best);
+                c.ch = 2;
+                BotShopLog.add(c.group, 2, "hội thoại", 1);
                 CONV.computeIfAbsent(best.id, k -> new HashMap<>()).put(p.id, c);
             }
         }
